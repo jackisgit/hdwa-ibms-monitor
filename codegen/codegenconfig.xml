@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="codegen.xsd">
+    <variables>
+        <variable name="developer" value="cgd"/>
+        <variable name="company" value="万达"/>
+        <variable name="system" value="dict"/>
+        <variable name="domain" value="com.redxun"/>
+        <variable name="email" value=""/>
+        <variable name="apiProject" value="api-dict"/>
+        <variable name="javaProject" value=""/>
+<!--        <variable name="frontProject" value="jpaas-web/jpaas-vue"/>-->
+    </variables>
+
+
+    <templates>
+        <template id="dao" path="dao.ftl"/>
+        <template id="manager" path="manager.ftl"/>
+        <template id="mapping" path="mapping.ftl"/>
+        <template id="entity" path="entity.ftl"/>
+        <template id="controller" path="controller.ftl"/>
+        <template id="edit" path="edit.ftl"/>
+        <template id="bpmForm" path="bpmForm.ftl"/>
+        <template id="editFormModel" path="editFormModel.ftl"/>
+        <template id="list" path="list.ftl"/>
+        <template id="doc" path="dbdoc.xml"/>
+        <template id="router" path="router.ftl"/>
+        <template id="serviceTest" path="serviceTest.ftl"/>
+        <template id="apijs" path="api_js.ftl"/>
+        <template id="genSql" path="genSql.ftl"/>
+    </templates>
+
+
+    <files baseDir="/Users/cgd/project/wanda/hdwa-ibms/hdwa-ibms-config">
+        <file refTemplate="mapping" filename="{class}Mapper.xml"
+              dir="{javaProject}/src/main/resources/mapper/{system}/{package}" sub="true" override="true"/>
+        <file refTemplate="entity" filename="{class}.java"
+              dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/entity" sub="true" override="true"/>
+        <file refTemplate="dao" filename="{class}Mapper.java"
+              dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/mapper" sub="false" override="true"/>
+        <file refTemplate="manager" filename="{class}ServiceImpl.java"
+              dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/service" sub="false" override="true"/>
+        <file refTemplate="controller" filename="{class}Controller.java"
+              dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/controller" sub="false" override="true"/>
+        <file refTemplate="serviceTest" filename="{class}ServiceTest.java"
+              dir="{javaProject}/src/test/java/com/redxun/{system}/{package}/" sub="false" override="true"/>
+<!--        <file refTemplate="list" filename="{class}List.vue" dir="{frontProject}/src/views/modules/{system}/{package}"-->
+<!--              sub="false" override="true"/>-->
+<!--        <file refTemplate="edit" filename="{class}Edit.vue" dir="{frontProject}/src/views/modules/{system}/{package}"-->
+<!--              sub="false" override="true"/>-->
+<!--        <file refTemplate="apijs" filename="{classVar}.js" dir="{frontProject}/src/api/{system}/{package}" sub="false"-->
+<!--              override="true"/>-->
+<!--        <file refTemplate="editFormModel" filename="{class}Edit.vue"-->
+<!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
+<!--        <file refTemplate="bpmForm" filename="{class}BpmForm.vue"-->
+<!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
+    </files>
+
+
+    <!--    <table tableName="dwd_space_definition">-->
+    <!--        <variable name="class" value="DwdSpaceDefinition"/>-->
+    <!--        <variable name="package" value="core"/>-->
+    <!--        <variable name="packageName" value="空间元数据层空间信息定义表"></variable>-->
+    <!--    </table>-->
+
+    <!--    <table tableName="dwd_space_info">-->
+    <!--        <variable name="class" value="DwdSpaceInfo"/>-->
+    <!--        <variable name="package" value="core"/>-->
+    <!--        <variable name="packageName" value="空间元数据层空间基础数据"></variable>-->
+    <!--    </table>-->
+
+    <!--    <table tableName="dwd_space_relation">-->
+    <!--        <variable name="class" value="DwdSpaceRelation"/>-->
+    <!--        <variable name="package" value="core"/>-->
+    <!--        <variable name="packageName" value="空间元数据层空间关联关系数据"></variable>-->
+    <!--    </table>-->
+
+
+<!--    <table tableName="w_position_manage_">-->
+<!--        <variable name="class" value="PositionManage"/>-->
+<!--        <variable name="package" value="core.user"/>-->
+<!--        <variable name="packageName" value="岗位精细化管理"></variable>-->
+<!--    </table>-->
+
+    <table tableName="w_dict_type">
+        <variable name="class" value="DictType"/>
+        <variable name="package" value="core"/>
+        <variable name="packageName" value="数据字典"></variable>
+    </table>
+
+
+    <!--    <table tableName="dwd_non_wan_user">-->
+    <!--        <variable name="class" value="DwdNonWanUser"/>-->
+    <!--        <variable name="package" value="core.merchant"/>-->
+    <!--        <variable name="packageName" value="非万人员"></variable>-->
+    <!--    </table>-->
+
+    <!--    <table tableName="dws_non_wan_user">-->
+    <!--        <variable name="class" value="DwsNonWanUser"/>-->
+    <!--        <variable name="package" value="core.merchant"/>-->
+    <!--        <variable name="packageName" value="非万人员"></variable>-->
+    <!--    </table>-->
+    <!--
+
+    -->
+
+<!--    <files>-->
+<!--        <file refTemplate="bpmForm" filename="{class}BpmForm.vue"-->
+<!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
+<!--    </files>-->
+
+<!--    <files baseDir="D:/redxun_git/jpaas_sources">-->
+<!--        <file refTemplate="bpmForm" filename="{class}BpmForm.vue"-->
+<!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
+<!--        <file refTemplate="edit" filename="{class}Edit.vue" dir="{frontProject}/src/views/modules/{system}/{package}"-->
+<!--              sub="false" override="true"/>-->
+<!--        <file refTemplate="editFormModel" filename="{class}Edit.vue"-->
+<!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
+<!--    </files>-->
+
+    <!-- <table tableName="ats_typeset_wizard">
+         <variable name="class" value="AtsTypesetWizard"></variable>
+         <variable name="package" value="ats"></variable>
+         <variable name="packageName" value="考勤"></variable>
+     </table>
+ -->
+    <!--<table tableName="ats_holiday">
+        <variable name="class" value="AtsHoliday"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_import_plan">
+        <variable name="class" value="AtsImportPlan"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_over_time">
+        <variable name="class" value="AtsOverTime"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_salary">
+        <variable name="class" value="AtsSalary"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_trip">
+        <variable name="class" value="AtsTrip"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+
+    <table tableName="ats_attence_cycle">
+        <variable name="class" value="AtsAttenceCycle"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_attence_cycle_detail">
+        <variable name="class" value="AtsattenceCycleDetail"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_attence_group">
+        <variable name="class" value="AtsAttenceGroup"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_attence_group_detail">
+        <variable name="class" value="AtsAttenceGroupDetail"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_attence_policy">
+        <variable name="class" value="AtsAttencePolicy"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_attendance_file">
+        <variable name="class" value="AtsAttendanceFile"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_base_item">
+        <variable name="class" value="AtsBaseItem"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_calendar_templ">
+        <variable name="class" value="AtsCalendarTempl"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_calendar_templ_detail">
+        <variable name="class" value="AtsCalendarTemplDetail"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_card_record">
+        <variable name="class" value="AtsCardRecord"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_card_rule">
+        <variable name="class" value="AtsCardRule"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_holiday_policy">
+        <variable name="class" value="AtsHolidayPolicy"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_holiday_policy_detail">
+        <variable name="class" value="AtsHolidayPolicyDetail"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_holiday_type">
+        <variable name="class" value="AtsHolidayType"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_legal_holiday">
+        <variable name="class" value="AtsLegalHoliday"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_legal_holiday_detail">
+        <variable name="class" value="AtsLegalHolidayDetail"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_salary_account">
+        <variable name="class" value="AtsSalaryAccount"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_salary_attence_days">
+        <variable name="class" value="AtsSalaryAttenceDays"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_salary_change">
+        <variable name="class" value="AtsSalaryChange"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_salary_day">
+        <variable name="class" value="AtsSalaryDay"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_salary_subsidy">
+        <variable name="class" value="AtsSalarySubsidy"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_schedule_apple_flow">
+        <variable name="class" value="AtsScheduleAppleFlow"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_schedule_shift_flow">
+        <variable name="class" value="AtsScheduleShiftFlow"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_shift_rule">
+        <variable name="class" value="AtsShiftRule"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_shift_rule_detail">
+        <variable name="class" value="AtsShiftRuleDetail"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_shift_type">
+        <variable name="class" value="AtsShiftType"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_work_calendar">
+        <variable name="class" value="AtsWorkCalendar"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_work_task">
+        <variable name="class" value="AtsWorkTask"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_schedule_shift">
+        <variable name="class" value="AtsScheduleShift"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_shift_info">
+        <variable name="class" value="AtsShiftInfo"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_shift_rest_time">
+        <variable name="class" value="AtsShiftRestTime"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>
+    <table tableName="ats_shift_time">
+        <variable name="class" value="AtsShiftTime"></variable>
+        <variable name="package" value="ats"></variable>
+        <variable name="packageName" value="考勤"></variable>
+    </table>-->
+
+    <!--
+    <genAll tableNames="os_user,os_dimension,os_rel_type,os_group,os_rank_type,os_inst,os_inst_type">
+        <file refTemplate="genSql" dir="D:/work/redxun/jpaas/jpaas_sources/metadata/sqlgen" genMode="SingleFile" filename="sqlgen_user.xml"></file>
+    </genAll>
+
+    <genAll tableNames="bpm_caltime_block">
+        <file refTemplate="genSql" dir="D:/work/redxun/jpaas/jpaas_sources/metadata/sqlgen" genMode="SingleFile" filename="sqlgen_bpm.xml"></file>
+    </genAll>
+
+    <genAll tableNames="sys_tree_cat,sys_tree,sys_dic,sys_api,sys_app,sys_menu,sys_transfer_setting,sys_routing,sys_route_type">
+        <file refTemplate="genSql" dir="D:/work/redxun/jpaas/jpaas_sources/metadata/sqlgen" genMode="SingleFile" filename="sqlgen_system.xml"></file>
+    </genAll>
+
+    <genAll tableNames="ins_column_def,ins_column_temp,ins_msg_def,ins_msgbox_box_def,ins_msgbox_def,ins_portal_def,ins_remind_def">
+        <file refTemplate="genSql" dir="D:/work/redxun/jpaas/jpaas_sources/metadata/sqlgen" genMode="SingleFile" filename="sqlgen_portal.xml"></file>
+    </genAll>
+    -->
+
+
+</config>
