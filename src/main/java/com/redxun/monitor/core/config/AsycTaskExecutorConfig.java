@@ -1,4 +1,4 @@
-package com.redxun.dict.config;
+package com.redxun.monitor.core.config;
 
 import com.redxun.common.config.DefaultAsycTaskConfig;
 import org.springframework.context.annotation.Configuration;

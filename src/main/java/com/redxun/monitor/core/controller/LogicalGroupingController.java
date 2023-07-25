@@ -1,0 +1,80 @@
+package com.redxun.monitor.core.controller;
+
+import com.redxun.common.annotation.ClassDefine;
+import com.redxun.common.annotation.MethodDefine;
+import com.redxun.common.annotation.ParamDefine;
+import com.redxun.common.base.db.BaseService;
+import com.redxun.common.base.entity.JsonPageResult;
+import com.redxun.common.base.entity.JsonResult;
+import com.redxun.common.constant.HttpMethodConstants;
+import com.redxun.monitor.core.dto.LogicalGroupingDTO;
+import com.redxun.monitor.core.entity.LogicalGrouping;
+import com.redxun.monitor.core.model.StaticFileModel;
+import com.redxun.monitor.core.service.LogicalGroupingServiceImpl;
+import com.redxun.web.controller.BaseController;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@Slf4j
+@RestController
+@RequestMapping("/monitor/core/logicalGrouping")
+@Api(tags = "逻辑编组")
+@ClassDefine(title = "逻辑编组",alias = "LogicalGroupingController",path = "/monitor/core/logicalGrouping",packages = "core",packageName = "子系统名称")
+public class LogicalGroupingController extends BaseController<LogicalGrouping> {
+
+    @Autowired
+    LogicalGroupingServiceImpl logicalGroupingService;
+
+
+    @Override
+    public BaseService getBaseService() {
+        return logicalGroupingService;
+    }
+
+    @Override
+    public String getComment() {
+    return "自定义对象类下的对象组";
+    }
+
+
+    /**
+     * 查询专业-系统类型-逻辑编组
+     *
+     * @param queryData 查询调剂
+     * @return
+     */
+    @MethodDefine(
+            title = "查询逻辑编组",
+            path = "/list",
+            method = HttpMethodConstants.POST,
+            params = {@ParamDefine(
+                    title = "查询条件",
+                    varName = "queryData"
+            )}
+    )
+    @ApiOperation(
+            value = "查询逻辑编组",
+            notes = "根据条件查询查询逻辑编组"
+    )
+    @PostMapping("/queryLogicalGrouping")
+    public JsonResult<List<LogicalGroupingDTO>> queryLogicalGrouping(@RequestBody LogicalGroupingDTO queryData){
+        return logicalGroupingService.queryLogicalGrouping(queryData);
+    }
+
+    /**
+     * 查询专业-系统类型-逻辑编组-未编组设备
+     *
+     * @param queryData 查询未编组设备
+     * @return
+     */
+    @PostMapping("/queryUngroupedDevices")
+    public JsonPageResult queryUngroupedDevices(@RequestBody LogicalGroupingDTO queryData) throws Exception {
+        return logicalGroupingService.queryUngroupedDevices(queryData);
+    }
+}
+

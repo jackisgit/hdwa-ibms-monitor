@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.redxun.monitor.core.mapper.LogicalGroupingMapper">
+
+    <resultMap id="LogicalGrouping" type="com.redxun.monitor.core.entity.LogicalGrouping">
+                <id property="logicalGroupingId" column="logical_grouping_id_" jdbcType="VARCHAR"/>
+                <result property="companyId" column="COMPANY_ID_" jdbcType="VARCHAR"/>
+                <result property="createBy" column="CREATE_BY_" jdbcType="VARCHAR"/>
+                <result property="createDepId" column="CREATE_DEP_ID_" jdbcType="VARCHAR"/>
+                <result property="createTime" column="create_time_" jdbcType="TIMESTAMP"/>
+                <result property="deleted" column="DELETED_" jdbcType="NUMERIC"/>
+                <result property="firstCode" column="first_code_" jdbcType="VARCHAR"/>
+                <result property="floorId" column="floor_id_" jdbcType="VARCHAR"/>
+                <result property="floorName" column="floor_name_" jdbcType="VARCHAR"/>
+                <result property="floorSequenceId" column="floor_sequence_id_" jdbcType="VARCHAR"/>
+                <result property="groupCode" column="group_code_" jdbcType="VARCHAR"/>
+                <result property="ibmsClassCode" column="ibms_class_code_" jdbcType="VARCHAR"/>
+                <result property="ibmsSceneCode" column="ibms_scene_code_" jdbcType="VARCHAR"/>
+                <result property="imgPath" column="img_path_" jdbcType="VARCHAR"/>
+                <result property="logicalGroupingName" column="logical_grouping_name_" jdbcType="VARCHAR"/>
+                <result property="objNum" column="obj_num_" jdbcType="NUMERIC"/>
+                <result property="parentId" column="PARENT_ID_" jdbcType="VARCHAR"/>
+                <result property="projectId" column="project_id_" jdbcType="VARCHAR"/>
+                <result property="remark" column="remark_" jdbcType="VARCHAR"/>
+                <result property="secondCode" column="second_code_" jdbcType="VARCHAR"/>
+                <result property="sequence" column="sequence_" jdbcType="NUMERIC"/>
+                <result property="tenantId" column="TENANT_ID_" jdbcType="VARCHAR"/>
+                <result property="updateBy" column="UPDATE_BY_" jdbcType="VARCHAR"/>
+                <result property="updateTime" column="update_time_" jdbcType="TIMESTAMP"/>
+                <result property="valid" column="valid_" jdbcType="NUMERIC"/>
+    </resultMap>
+
+
+    <select id="query" resultType="com.redxun.monitor.core.entity.LogicalGrouping" parameterType="java.util.Map">
+        select COMPANY_ID_,CREATE_BY_,CREATE_DEP_ID_,create_time_,DELETED_,first_code_,floor_id_,floor_name_,floor_sequence_id_,group_code_,group_extra_,ibms_class_code_,ibms_scene_code_,img_path_,logical_grouping_id_,logical_grouping_name_,obj_num_,PARENT_ID_,project_id_,remark_,second_code_,sequence_,TENANT_ID_,UPDATE_BY_,update_time_,valid_ from w_logical_grouping
+        <where>
+            <if test="@rx.Ognl@isNotEmpty(w.whereSql)">
+                ${w.whereSql}
+            </if>
+        </where>
+        <if test="@rx.Ognl@isNotEmpty(w.orderBySql)">
+            ORDER BY ${w.orderBySql}
+        </if>
+        <if test="@rx.Ognl@isEmpty(w.orderBySql)">
+            ORDER BY  logical_grouping_id_ DESC
+        </if>
+    </select>
+
+</mapper>
+
+

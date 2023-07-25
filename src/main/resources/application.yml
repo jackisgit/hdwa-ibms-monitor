@@ -56,7 +56,7 @@ redxun:
     title: demo项目
     description: demo接口文档
     version: 1.0
-    base-package: com.redxun.user.core.controller
+    base-package: com.redxun.monitor.core.controller
   cache-manager:
     configs:
       - key: menu

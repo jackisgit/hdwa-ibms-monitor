@@ -2,12 +2,12 @@
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="codegen.xsd">
     <variables>
-        <variable name="developer" value="cgd"/>
+        <variable name="developer" value="liurs"/>
         <variable name="company" value="万达"/>
-        <variable name="system" value="dict"/>
+        <variable name="system" value="monitor"/>
         <variable name="domain" value="com.redxun"/>
         <variable name="email" value=""/>
-        <variable name="apiProject" value="api-dict"/>
+        <variable name="apiProject" value="api-monitor"/>
         <variable name="javaProject" value=""/>
 <!--        <variable name="frontProject" value="jpaas-web/jpaas-vue"/>-->
     </variables>
@@ -31,7 +31,7 @@
     </templates>
 
 
-    <files baseDir="/Users/cgd/project/wanda/hdwa-ibms/hdwa-ibms-config">
+    <files baseDir="D:\project\wd\transform\hdwa-ibms-monitor">
         <file refTemplate="mapping" filename="{class}Mapper.xml"
               dir="{javaProject}/src/main/resources/mapper/{system}/{package}" sub="true" override="true"/>
         <file refTemplate="entity" filename="{class}.java"
@@ -82,10 +82,10 @@
 <!--        <variable name="packageName" value="岗位精细化管理"></variable>-->
 <!--    </table>-->
 
-    <table tableName="w_dict_type">
-        <variable name="class" value="DictType"/>
+    <table tableName="W_logical_object">
+        <variable name="class" value="logicalObject"/>
         <variable name="package" value="core"/>
-        <variable name="packageName" value="数据字典"></variable>
+        <variable name="packageName" value="逻辑编组对象"></variable>
     </table>
 
 

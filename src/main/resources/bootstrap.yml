@@ -1,5 +1,5 @@
 server:
-  port: 7001
+  port: 9804
   max-http-header-size: 20480
 
 

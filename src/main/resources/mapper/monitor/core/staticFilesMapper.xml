@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.redxun.monitor.core.mapper.staticFilesMapper">
+
+    <resultMap id="staticFiles" type="com.redxun.monitor.core.entity.staticFiles">
+                <id property="id" column="id" jdbcType="VARCHAR"/>
+                <result property="aliasName" column="ALIAS_NAME_" jdbcType="VARCHAR"/>
+                <result property="companyId" column="COMPANY_ID_" jdbcType="VARCHAR"/>
+                <result property="createBy" column="CREATE_BY_" jdbcType="VARCHAR"/>
+                <result property="createDepId" column="CREATE_DEP_ID_" jdbcType="VARCHAR"/>
+                <result property="encryptionParams" column="ENCRYPTION_PARAMS_" jdbcType="CLOB"/>
+                <result property="imagePath" column="IMAGE_PATH_" jdbcType="VARCHAR"/>
+                <result property="parentId" column="PARENT_ID_" jdbcType="VARCHAR"/>
+                <result property="projectId" column="PROJECT_ID_" jdbcType="VARCHAR"/>
+                <result property="sort" column="SORT_" jdbcType="NUMERIC"/>
+                <result property="subSystemName" column="SUB_SYSTEM_NAME_" jdbcType="VARCHAR"/>
+                <result property="systemType" column="SYSTEM_TYPE_" jdbcType="VARCHAR"/>
+                <result property="tenantId" column="TENANT_ID_" jdbcType="VARCHAR"/>
+    </resultMap>
+
+
+    <select id="query" resultType="com.redxun.monitor.core.entity.staticFiles" parameterType="java.util.Map">
+        select ALIAS_NAME_,COMPANY_ID_,CREATE_BY_,CREATE_DEP_ID_,ENCRYPTION_PARAMS_,id,IMAGE_PATH_,PARENT_ID_,PROJECT_ID_,SORT_,SUB_SYSTEM_NAME_,SYSTEM_TYPE_,TENANT_ID_ from w_static_files
+        <where>
+            <if test="@rx.Ognl@isNotEmpty(w.whereSql)">
+                ${w.whereSql}
+            </if>
+        </where>
+        <if test="@rx.Ognl@isNotEmpty(w.orderBySql)">
+            ORDER BY ${w.orderBySql}
+        </if>
+        <if test="@rx.Ognl@isEmpty(w.orderBySql)">
+            ORDER BY  id DESC
+        </if>
+    </select>
+
+</mapper>
+
+

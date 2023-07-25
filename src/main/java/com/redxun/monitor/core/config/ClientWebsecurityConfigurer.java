@@ -1,4 +1,4 @@
-package com.redxun.dict.config;
+package com.redxun.monitor.core.config;
 
 
 import org.springframework.context.annotation.Bean;
@@ -38,7 +38,7 @@ public class ClientWebsecurityConfigurer extends WebSecurityConfigurerAdapter {
     public void configure(HttpSecurity http) throws Exception {
         http
                 .authorizeRequests()
-                .antMatchers("/", "/login","/demo/**","/dictApi/**","/dict/**","/executor/**",
+                .antMatchers("/", "/login","/demo/**","/dictApi/**","/monitor/**","/executor/**",
                         "/actuator/**","/wxent/**","/dd/**",
                         "/global/**","/druid/**", "/v2/api-docs/**").permitAll()
                 .anyRequest().authenticated()
