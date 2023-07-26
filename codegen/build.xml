@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<project name="JPAAS代码生成" default="gencode" basedir=".">
+<project name="JPAAS-monitor代码生成" default="gencode" basedir=".">
 	
 	<path id="refLib">
 			<fileset dir="lib" includes="*.jar" /> 

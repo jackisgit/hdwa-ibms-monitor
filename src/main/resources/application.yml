@@ -53,8 +53,8 @@ redxun:
   #聚合文档
   swagger:
     enabled: true
-    title: demo项目
-    description: demo接口文档
+    title: 综合服务
+    description: 综合服务接口文档
     version: 1.0
     base-package: com.redxun.monitor.core.controller
   cache-manager:
@@ -113,3 +113,4 @@ spring:
           developer: ray
     stream:
       default-binder: kafka
+
