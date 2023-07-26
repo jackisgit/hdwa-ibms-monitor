@@ -190,11 +190,6 @@
             <groupId>com.redxun</groupId>
             <artifactId>jpaas-job-spring-boot-starter</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.hdwa</groupId>
-            <artifactId>hdwa-core-common</artifactId>
-            <version>1.0.0</version>
-        </dependency>
 
     </dependencies>
 

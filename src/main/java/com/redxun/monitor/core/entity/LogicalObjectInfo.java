@@ -59,34 +59,34 @@ public class LogicalObjectInfo  extends BaseExtEntity<java.lang.String> {
     @TableField(value = "obj_name_")
     private String objName;
     //扩展字段
-    @TableField(value = "group_extra")
+    @TableField(value = "group_extra_")
     private JSONObject groupExtra;
     //楼层id
-    @TableField(value = "floor_id")
+    @TableField(value = "floor_id_")
     private String floorId;
     //楼层名称
-    @TableField(value = "floor_name")
+    @TableField(value = "floor_name_")
     private String floorName;
     //楼层序列号
-    @TableField(value = "floor_sequence_id")
+    @TableField(value = "floor_sequence_id_")
     private String floorSequenceId;
     //空间id
-    @TableField(value = "space_id")
+    @TableField(value = "space_id_")
     private String spaceId;
     //空间名称
-    @TableField(value = "space_name")
+    @TableField(value = "space_name_")
     private String spaceName;
     //建筑id
-    @TableField(value = "build_id")
+    @TableField(value = "build_id_")
     private String buildId;
     //建筑名称
-    @TableField(value = "build_name")
+    @TableField(value = "build_name_")
     private String buildName;
     //有效状态(1-有效；0-无效)
-    @TableField(value = "valid")
+    @TableField(value = "valid_")
     private Short valid;
     //对象名称
-    @TableField(value = "local_id")
+    @TableField(value = "local_id_")
     private String localId;
 
 

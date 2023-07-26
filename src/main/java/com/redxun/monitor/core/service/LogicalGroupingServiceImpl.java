@@ -6,7 +6,6 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
-import com.hdwa.core.utils.BeanDtoVoUtils;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonPageResult;
@@ -15,8 +14,11 @@ import com.redxun.common.service.impl.SuperServiceImpl;
 import com.redxun.monitor.core.dto.LogicalGroupingDTO;
 import com.redxun.monitor.core.entity.LogicalGrouping;
 import com.redxun.monitor.core.mapper.LogicalGroupingMapper;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -60,7 +62,8 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
                     item.eq("logical_grouping_id_", queryData.getLogicalGroupingId()).or().eq("parent_id_", queryData.getLogicalGroupingId());
                 }) .orderBy(true, true, "sequence_");
         List<LogicalGrouping> logicalGroupings = getBaseMapper().selectList(queryWrapper);
-        List<LogicalGroupingDTO> logicalGroupingDTOS = BeanDtoVoUtils.listVo(logicalGroupings, LogicalGroupingDTO.class);
+        List<LogicalGroupingDTO> logicalGroupingDTOS = new ArrayList<>();
+        BeanUtils.copyProperties(logicalGroupings, logicalGroupingDTOS);
         return  JsonResult.Success().setData(logicalGroupingDTOS);
     }
 
