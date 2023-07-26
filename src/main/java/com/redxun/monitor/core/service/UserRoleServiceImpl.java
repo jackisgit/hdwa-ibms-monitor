@@ -1,24 +1,32 @@
 
 package com.redxun.monitor.core.service;
 
-import cn.hutool.core.bean.BeanUtil;
-import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
-import com.redxun.common.tool.IdGenerator;
+import com.redxun.common.base.entity.JsonPageResult;
+import com.redxun.common.base.entity.QueryData;
 import com.redxun.common.service.impl.SuperServiceImpl;
+import com.redxun.monitor.core.client.SystemDiagramClient;
 import com.redxun.monitor.core.entity.UserRole;
 import com.redxun.monitor.core.mapper.UserRoleMapper;
+import com.redxun.monitor.core.vo.ProjectInfoVo;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.stereotype.Service;
-import java.util.ArrayList;
-import java.util.List;
+
 import javax.annotation.Resource;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
 * [w_user_role]业务服务类
 */
 @Service
 public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRole> implements BaseService<UserRole> {
+
+    @Autowired
+    private SystemDiagramClient systemDiagramClient;
 
     @Resource
     private UserRoleMapper userRoleMapper;
@@ -28,4 +36,15 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
         return userRoleMapper;
     }
 
+    public List<ProjectInfoVo> getProjectByUserId(String userId) {
+        List<ProjectInfoVo> list = userRoleMapper.getProjectByUserId(userId);
+        //TODO 请求中台接口，根据项目id获取项目详情
+//        QueryData queryData = new QueryData();
+//        Map params = new HashMap<>();
+//        params.put("projectId","Pj2102110210");
+//        queryData.setParams(params);
+//        JsonPageResult s = systemDiagramClient.getQueryData(queryData);
+//        System.out.println(s);
+        return list;
+    }
 }

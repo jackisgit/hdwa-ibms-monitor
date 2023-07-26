@@ -12,16 +12,15 @@
                 <result property="objName" column="obj_name_" jdbcType="VARCHAR"/>
                 <result property="createTime" column="create_time_" jdbcType="TIMESTAMP"/>
                 <result property="updateTime" column="update_time_" jdbcType="TIMESTAMP"/>
-                <result property="groupExtra" column="group_extra" jdbcType="VARCHAR"/>
-                <result property="floorId" column="floor_id" jdbcType="VARCHAR"/>
-                <result property="floorName" column="floor_name" jdbcType="VARCHAR"/>
-                <result property="floorSequenceId" column="floor_sequence_id" jdbcType="VARCHAR"/>
-                <result property="spaceId" column="space_id" jdbcType="VARCHAR"/>
-                <result property="spaceName" column="space_name" jdbcType="VARCHAR"/>
-                <result property="buildId" column="build_id" jdbcType="VARCHAR"/>
-                <result property="buildName" column="build_name" jdbcType="VARCHAR"/>
-                <result property="valid" column="valid" jdbcType="NUMERIC"/>
-                <result property="localId" column="local_id" jdbcType="VARCHAR"/>
+                <result property="floorId" column="floor_id_" jdbcType="VARCHAR"/>
+                <result property="floorName" column="floor_name_" jdbcType="VARCHAR"/>
+                <result property="floorSequenceId" column="floor_sequence_id_" jdbcType="VARCHAR"/>
+                <result property="spaceId" column="space_id_" jdbcType="VARCHAR"/>
+                <result property="spaceName" column="space_name_" jdbcType="VARCHAR"/>
+                <result property="buildId" column="build_id_" jdbcType="VARCHAR"/>
+                <result property="buildName" column="build_name_" jdbcType="VARCHAR"/>
+                <result property="valid" column="valid_" jdbcType="NUMERIC"/>
+                <result property="localId" column="local_id_" jdbcType="VARCHAR"/>
     </resultMap>
 
 

@@ -1,7 +1,6 @@
 package com.redxun.monitor.core.dto;
 
 import com.alibaba.fastjson.JSONObject;
-import com.hdwa.core.dto.logicalGrouping.LogicalObjectRelationDTO;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
@@ -58,8 +57,8 @@ public class LogicalObjectInfoDTO {
     private transient List<String> delete;
     @ApiModelProperty("添加的对象列表")
     private transient List<String> add;
-    @ApiModelProperty("更新的对象列表")
-    private transient List<LogicalObjectRelationDTO> updateBatch;
+//    @ApiModelProperty("更新的对象列表")
+//    private transient List<LogicalObjectRelationDTO> updateBatch;
     @ApiModelProperty("更新的对象列表")
     private transient List<String> update;
     @ApiModelProperty("页码")

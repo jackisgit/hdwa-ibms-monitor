@@ -1,7 +1,7 @@
 package com.redxun.monitor.core.client;
 
-import com.alibaba.fastjson.JSONObject;
-import com.redxun.monitor.core.model.StaticFileModel;
+import com.redxun.common.base.entity.JsonPageResult;
+import com.redxun.common.base.entity.QueryData;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -17,9 +17,10 @@ public interface SystemDiagramClient {
 
     /***
      *
-     * @param jsonObject
+     * @param
      * @return
      */
-    @PostMapping(value = "")
-    StaticFileModel queryWorkCalendarDateList(@RequestBody JSONObject jsonObject);
+    @PostMapping("/constructionJidian/core/nestConfig/query")
+    JsonPageResult getQueryData(@RequestBody QueryData queryData);
+
 }

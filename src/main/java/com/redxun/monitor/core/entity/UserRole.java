@@ -51,11 +51,6 @@ public class UserRole  extends BaseExtEntity<java.lang.String> {
     //GROUP_CODE_
     @TableField(value = "GROUP_CODE_")
     private String groupCode;
-    //公司ID
-    @TableField(value = "COMPANY_ID_")
-    private String companyId;
-
-
 
     @Override
     public String getPkId() {

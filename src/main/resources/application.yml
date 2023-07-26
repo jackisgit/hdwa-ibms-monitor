@@ -113,3 +113,4 @@ spring:
           developer: ray
     stream:
       default-binder: kafka
+
