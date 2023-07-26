@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.redxun.monitor.core.mapper.logicalObjectMapper">
+<mapper namespace="com.redxun.monitor.core.mapper.LogicalObjectInfoMapper">
 
-    <resultMap id="logicalObject" type="com.redxun.monitor.core.entity.logicalObject">
+    <resultMap id="logicalObject" type="com.redxun.monitor.core.entity.LogicalObjectInfo">
                 <id property="id" column="id_" jdbcType="VARCHAR"/>
                 <result property="groupCode" column="group_code_" jdbcType="VARCHAR"/>
                 <result property="projectId" column="project_id_" jdbcType="VARCHAR"/>
@@ -12,7 +12,7 @@
                 <result property="objName" column="obj_name_" jdbcType="VARCHAR"/>
                 <result property="createTime" column="create_time_" jdbcType="TIMESTAMP"/>
                 <result property="updateTime" column="update_time_" jdbcType="TIMESTAMP"/>
-                <result property="groupExtra" column="group_extra" jdbcType=""/>
+                <result property="groupExtra" column="group_extra" jdbcType="VARCHAR"/>
                 <result property="floorId" column="floor_id" jdbcType="VARCHAR"/>
                 <result property="floorName" column="floor_name" jdbcType="VARCHAR"/>
                 <result property="floorSequenceId" column="floor_sequence_id" jdbcType="VARCHAR"/>
@@ -24,21 +24,6 @@
                 <result property="localId" column="local_id" jdbcType="VARCHAR"/>
     </resultMap>
 
-
-    <select id="query" resultType="com.redxun.monitor.core.entity.logicalObject" parameterType="java.util.Map">
-        select id_,group_code_,project_id_,logical_grouping_id_,obj_id_,obj_type_,obj_name_,create_time_,update_time_,group_extra,floor_id,floor_name,floor_sequence_id,space_id,space_name,build_id,build_name,valid,local_id from W_logical_object
-        <where>
-            <if test="@rx.Ognl@isNotEmpty(w.whereSql)">
-                ${w.whereSql}
-            </if>
-        </where>
-        <if test="@rx.Ognl@isNotEmpty(w.orderBySql)">
-            ORDER BY ${w.orderBySql}
-        </if>
-        <if test="@rx.Ognl@isEmpty(w.orderBySql)">
-            ORDER BY  id_ DESC
-        </if>
-    </select>
 
 </mapper>
 

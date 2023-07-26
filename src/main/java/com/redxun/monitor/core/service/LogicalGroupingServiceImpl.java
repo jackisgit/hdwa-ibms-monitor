@@ -4,8 +4,8 @@ import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.hdwa.core.dto.logicalGrouping.LogicalObjectDTO;
-import com.hdwa.core.service.impl.LogicalObjectServiceImpl;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
 import com.hdwa.core.utils.BeanDtoVoUtils;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
@@ -30,7 +30,7 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
     private LogicalGroupingMapper logicalGroupingMapper;
 
     @Autowired
-    private LogicalObjectServiceImpl logicalObjectService;
+    private LogicalObjectInfoServiceImpl logicalObjectService;
 
     @Override
     public BaseDao<LogicalGrouping> getRepository() {
@@ -77,7 +77,16 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         String ibmsClassCode = queryData.getIbmsClassCode();
         JSONArray allObjectArray = new JSONArray();
         //JSONArray allObjectArray = objectService.queryObjectList(groupCode, projectId, ibmsSceneCode, ibmsClassCode, null).getData(JSONArray.class);
+        /*************mock数据***********/
         // 通过 groupCode, projectId, ibmsSceneCode, ibmsClassCode获取设备列表
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("id","Eq1101050001f04af5f014604d4899cba4f03d3c0fda");
+        jsonObject.put("objName","F23-组合式空调机组-1");
+        JSONObject jsonObject2 = new JSONObject();
+        jsonObject2.put("id","Eq1101050001f04af5f014604d4899cba4f03d3c0fd1");
+        jsonObject2.put("objName","F21-组合式空调机组-2");
+        allObjectArray.add(jsonObject);
+         /**********mock数据*************/
         //TODO
         //查询所有该设备类型下的逻辑编组
         LogicalGroupingDTO param = new LogicalGroupingDTO();
@@ -88,14 +97,32 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         List<LogicalGroupingDTO> groupings = queryLogicalGrouping(param).getData();
         List<String> groupingIds = groupings.stream().map(LogicalGroupingDTO::getLogicalGroupingId).collect(Collectors.toList());
         //查询逻辑编组下所有设备
-        LogicalObjectDTO LogicalObjectParam = new LogicalObjectDTO();
+        LogicalObjectInfoDTO LogicalObjectParam = new LogicalObjectInfoDTO();
         LogicalObjectParam.setLogicalGroupingIds(groupingIds);
-        List<LogicalObjectDTO> groupingLogicalObjects = logicalObjectService.listLogicalObjectDTO(LogicalObjectParam);
-        List<String> groupingObjIds = groupingLogicalObjects.stream().map(LogicalObjectDTO::getObjId).collect(Collectors.toList());
+        List<LogicalObjectInfoDTO> groupingLogicalObjects = logicalObjectService.listLogicalObjectInfoDTO(LogicalObjectParam);
+        List<String> groupingObjIds = groupingLogicalObjects.stream().map(LogicalObjectInfoDTO::getObjId).collect(Collectors.toList());
         //筛选出不在逻辑编组下的设备
         List<JSONObject> notGroupingObjs = allObjectArray.stream().map(item -> (JSONObject) item).filter(item -> !groupingObjIds.contains(item.getString("id"))).collect(Collectors.toList());
         List<String> notGroupingObjIds = notGroupingObjs.stream().map(item -> item.getString("id")).collect(Collectors.toList());
-        return null;
+        /*************mock数据***********/
+
+        /**********mock数据*************/
+        //分页
+        Integer page = queryData.getPage();
+        Integer size = queryData.getSize();
+        int totalSize = notGroupingObjs.size();
+        Page<JSONObject> pageResult = null;
+        if (page != null && size != null) {
+            Integer skip = (page - 1) * size;
+            notGroupingObjs = notGroupingObjs.stream().skip(skip).limit(size).collect(Collectors.toList());
+            pageResult = new Page<>(page, size, totalSize);
+        }else {
+            pageResult = new Page<>(1,totalSize);
+        }
+        pageResult.setRecords(notGroupingObjs);
+        JsonPageResult jsonResult = JsonPageResult.getSuccess("返回数据成功!");
+        jsonResult.setPageData(pageResult);
+        return jsonResult;
     }
 
     /**

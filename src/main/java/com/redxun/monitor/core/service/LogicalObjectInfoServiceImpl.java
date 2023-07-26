@@ -4,7 +4,7 @@ package com.redxun.monitor.core.service;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.hdwa.core.dto.logicalGrouping.LogicalObjectDTO;
+import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.service.impl.SuperServiceImpl;;
@@ -23,17 +23,17 @@ import javax.annotation.Resource;
 public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObjectInfoMapper, LogicalObjectInfo> implements BaseService<LogicalObjectInfo> {
 
     @Resource
-    private LogicalObjectInfoMapper logicalObjectMapper;
+    private LogicalObjectInfoMapper logicalObjectInfoMapper;
 
     @Override
     public BaseDao<LogicalObjectInfo> getRepository() {
-        return logicalObjectMapper;
+        return logicalObjectInfoMapper;
     }
 
     @Autowired
     LogicalGroupingServiceImpl logicalGroupingService;
 
-    public List<LogicalObjectDTO> listLogicalObjectDTO(LogicalObjectDTO logicalObjectParam) {
+    public List<LogicalObjectInfoDTO> listLogicalObjectInfoDTO(LogicalObjectInfoDTO logicalObjectParam) {
         QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<LogicalObjectInfo>();
         getBaseMapper().selectList(queryWrapper);
         List<String> childIds = new ArrayList<>();
