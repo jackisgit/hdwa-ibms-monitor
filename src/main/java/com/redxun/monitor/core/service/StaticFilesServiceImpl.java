@@ -1,6 +1,5 @@
 package com.redxun.monitor.core.service;
 
-import com.alibaba.fastjson.JSONObject;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonPage;
@@ -8,7 +7,7 @@ import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.base.entity.QueryData;
 import com.redxun.common.service.impl.SuperServiceImpl;
-import com.redxun.monitor.core.client.SystemDiagramClient;
+import com.redxun.monitor.feign.SystemDiagramClient;
 import com.redxun.monitor.core.entity.StaticFiles;
 import com.redxun.monitor.core.mapper.StaticFilesMapper;
 import com.redxun.monitor.core.model.StaticFileModel;

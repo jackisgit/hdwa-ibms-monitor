@@ -3,21 +3,16 @@ package com.redxun.monitor.core.service;
 
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
-import com.redxun.common.base.entity.JsonPageResult;
-import com.redxun.common.base.entity.QueryData;
 import com.redxun.common.service.impl.SuperServiceImpl;
-import com.redxun.monitor.core.client.SystemDiagramClient;
+import com.redxun.monitor.feign.SystemDiagramClient;
 import com.redxun.monitor.core.entity.UserRole;
 import com.redxun.monitor.core.mapper.UserRoleMapper;
 import com.redxun.monitor.core.vo.ProjectInfoVo;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
 * [w_user_role]业务服务类

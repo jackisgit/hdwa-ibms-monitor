@@ -1,4 +1,4 @@
-package com.redxun.monitor.core.config;
+package com.redxun.monitor.config;
 
 /**
  * @author Administrator

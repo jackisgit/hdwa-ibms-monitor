@@ -1,4 +1,4 @@
-package com.redxun.monitor.core.config;
+package com.redxun.monitor.config;
 
 import com.redxun.db.config.DefaultMybatisPlusConfig;
 import org.mybatis.spring.annotation.MapperScan;

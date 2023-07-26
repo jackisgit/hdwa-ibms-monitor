@@ -1,9 +1,9 @@
-package com.redxun.monitor.core.client;
+package com.redxun.monitor.feign;
 
 import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.base.entity.QueryData;
-import com.redxun.monitor.core.config.FeignConfiguration;
+import com.redxun.monitor.config.FeignConfiguration;
 import feign.Headers;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
