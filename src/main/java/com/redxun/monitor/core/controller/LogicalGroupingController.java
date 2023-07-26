@@ -50,7 +50,7 @@ public class LogicalGroupingController extends BaseController<LogicalGrouping> {
      */
     @MethodDefine(
             title = "查询逻辑编组",
-            path = "/list",
+            path = "/queryLogicalGrouping",
             method = HttpMethodConstants.POST,
             params = {@ParamDefine(
                     title = "查询条件",

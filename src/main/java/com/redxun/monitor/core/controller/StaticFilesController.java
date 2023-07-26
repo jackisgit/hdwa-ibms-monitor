@@ -47,5 +47,16 @@ public class StaticFilesController extends BaseController<StaticFiles> {
                                                        @RequestParam String subSystemName) {
         return staticFilesService.queryStaticFile(projectId, systemType, subSystemName);
     }
+
+    /**
+     * 查询子系统嵌套url
+     *
+     * @param projectId 项目ID
+     * @return
+     */
+    @GetMapping("/querySubsystemUrl")
+    public JsonResult<StaticFileModel> querySubsystemUrl(@RequestParam String projectId) {
+        return staticFilesService.querySubsystemUrl(projectId);
+    }
 }
 
