@@ -56,7 +56,7 @@
 <!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
 
 
-    <files baseDir="/Users/cgd/project/wanda/hdwa-ibms/hdwa-ibms-monitor">
+    <files baseDir="D:\project\wd\transform\hdwa-ibms-monitor">
         <file refTemplate="mapping" filename="{class}Mapper.xml"
               dir="{javaProject}/src/main/resources/mapper/{system}/{package}" sub="true" override="true"/>
         <file refTemplate="entity" filename="{class}.java"
@@ -65,8 +65,8 @@
               dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/mapper" sub="false" override="true"/>
         <file refTemplate="manager" filename="{class}ServiceImpl.java"
               dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/service" sub="false" override="true"/>
-        <file refTemplate="controller" filename="{class}Controller.java"
-              dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/controller" sub="false" override="true"/>
+<!--        <file refTemplate="controller" filename="{class}Controller.java"-->
+<!--              dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/controller" sub="false" override="true"/>-->
 <!--        <file refTemplate="serviceTest" filename="{class}ServiceTest.java"-->
 <!--              dir="{javaProject}/src/test/java/com/redxun/{system}/{package}/" sub="false" override="true"/>-->
 
@@ -98,10 +98,10 @@
 <!--        <variable name="packageName" value="岗位精细化管理"></variable>-->
 <!--    </table>-->
 
-    <table tableName="w_user_role">
-        <variable name="class" value="UserRole"/>
+    <table tableName="w_report_form_common">
+        <variable name="class" value="ReportFormCommon"/>
         <variable name="package" value="core"/>
-        <variable name="packageName" value="用户角色"></variable>
+        <variable name="packageName" value="常用报表"></variable>
     </table>
 
 

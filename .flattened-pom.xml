@@ -141,6 +141,16 @@
       <groupId>com.redxun</groupId>
       <artifactId>jpaas-job-spring-boot-starter</artifactId>
     </dependency>
+    <dependency>
+      <groupId>com.squareup.okhttp3</groupId>
+      <artifactId>okhttp</artifactId>
+      <version>4.9.3</version>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.iotdb</groupId>
+      <artifactId>iotdb-session</artifactId>
+      <version>1.0.1</version>
+    </dependency>
   </dependencies>
   <build>
     <finalName>${project.artifactId}</finalName>
@@ -190,7 +200,7 @@
               <useUniqueVersions>false</useUniqueVersions>
               <addClasspath>true</addClasspath>
               <classpathPrefix>../lib</classpathPrefix>
-              <mainClass>com.redxun.JpaasUserApplication</mainClass>
+              <mainClass>com.redxun.MonitorApplication</mainClass>
             </manifest>
             <manifestEntries>
               <Class-Path>../conf/jpaas</Class-Path>

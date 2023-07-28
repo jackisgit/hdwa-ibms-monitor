@@ -20,6 +20,12 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/**
+ * @author Liurs
+ * @version 1.0
+ * @description: 逻辑编组
+ * @date 2023/7/27 11:08
+ */
 @Slf4j
 @RestController
 @RequestMapping("/monitor/core/logicalGrouping")
