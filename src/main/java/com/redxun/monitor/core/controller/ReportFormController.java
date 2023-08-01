@@ -2,15 +2,15 @@ package com.redxun.monitor.core.controller;
 
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.entity.JsonResult;
+import com.redxun.monitor.core.dto.EquipListRequestDTO;
+import com.redxun.monitor.core.dto.ReportFormDataDto;
 import com.redxun.monitor.core.entity.ReportFormCommon;
+import com.redxun.monitor.core.model.EquipListModel;
 import com.redxun.monitor.core.service.ReportFormCommonServiceImpl;
 import io.swagger.annotations.Api;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 /**
  * @author Liurs
@@ -41,5 +41,26 @@ public class ReportFormController {
         return reportFormCommonService.queryReportFormCommon(projectId, projectCode);
     }
 
+    /**
+     * 查询设备类型下-设备列表信息
+     *
+     * @param equipListRequestDto
+     * @return
+     */
+    @GetMapping("/queryEquipListByClassCode")
+    public JsonResult<EquipListModel> queryEquipListByClassCode(@RequestBody EquipListRequestDTO equipListRequestDto) {
+        return reportFormCommonService.queryEquipListByClassCode(equipListRequestDto);
+    }
+
+    /**
+     * 查询设备报表数据
+     *
+     * @param reportFormDataDto
+     * @return
+     */
+    @GetMapping("/queryReportFormData")
+    public JsonResult<EquipListModel> queryReportFormData(@RequestBody ReportFormDataDto reportFormDataDto) {
+        return reportFormCommonService.queryReportFormData(reportFormDataDto);
+    }
 
 }

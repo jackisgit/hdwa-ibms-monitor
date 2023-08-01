@@ -1,0 +1,55 @@
+package com.redxun.monitor.core.model;
+
+import lombok.Data;
+
+import java.io.Serializable;
+import java.util.List;
+
+/**
+ * @description: 设备列表信息参数
+ * @author LiuRS
+ * @date: 2023/8/1 10:53
+ */
+@Data
+public class EquipListModel implements Serializable {
+
+    /***
+     * 集团编码
+     */
+    private String groupCode;
+
+    /***
+     * 项目id
+     */
+    private String projectId;
+
+    /***
+     * 设备类型
+     */
+    private String classCode;
+
+    /***
+     * 设备万达编码
+     */
+    private String wdCode;
+
+    /***
+     * 设备名称
+     */
+    private String name;
+
+    /***
+     * 设备ID
+     */
+    private String objectId;
+
+    /***
+     *
+     */
+    private String ibmsClassCode;
+
+    /***
+     *
+     */
+    private String ibmsSceneCode;
+}
