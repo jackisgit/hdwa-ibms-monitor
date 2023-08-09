@@ -35,7 +35,7 @@ public class LogicalGrouping  extends BaseExtEntity<java.lang.String> {
     }
 
     //主键id
-    @TableId(value = "logical_grouping_id_",type = IdType.INPUT)
+    @TableId(value = "logical_grouping_id_",type = IdType.ASSIGN_ID)
 	private String logicalGroupingId;
 
     //公司ID
@@ -79,7 +79,7 @@ public class LogicalGrouping  extends BaseExtEntity<java.lang.String> {
     private String logicalGroupingName;
     //编组下对象数量
     @TableField(value = "obj_num_")
-    private Integer objNum;
+    private int objNum;
     //父ID
     @TableField(value = "PARENT_ID_")
     private String parentId;
@@ -94,7 +94,8 @@ public class LogicalGrouping  extends BaseExtEntity<java.lang.String> {
     private String secondCode;
     //展示顺序
     @TableField(value = "sequence_")
-    private Short sequence;
+//    private Short sequence;
+    private Integer sequence;
     //有效状态
     @TableField(value = "valid_")
     private Short valid;
