@@ -90,7 +90,7 @@ public class LogicalGroupingDTO implements Serializable {
      * 对象数量
      */
     @ApiModelProperty(value="对象数量")
-    private Integer objNum;
+    private int objNum;
 
     /**
      * 创建时间:时间格式为yyyyMMddHHmmss

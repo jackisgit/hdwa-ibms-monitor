@@ -37,7 +37,7 @@ public class LogicalObjectInfo  extends BaseExtEntity<java.lang.String> {
     }
 
     //主键id
-    @TableId(value = "id_",type = IdType.INPUT)
+    @TableId(value = "id_",type = IdType.ASSIGN_ID)
 	private String id;
 
     //集团编码
