@@ -56,7 +56,7 @@ return "逻辑编组对象表";
             notes = "根据条件修改逻辑编组"
     )
     @PostMapping("/updateLogicalObject")
-    public JsonResult updateLogicalObject(LogicalObjectInfoDTO queryData) throws Exception {
+    public JsonResult updateLogicalObject(@RequestBody LogicalObjectInfoDTO queryData) throws Exception {
 
         return logicalObjectService.updateLogicalObject(queryData);
     }

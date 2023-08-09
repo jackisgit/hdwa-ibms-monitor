@@ -54,7 +54,6 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
     }
 
     public JsonResult updateLogicalObject(LogicalObjectInfoDTO objectDTO) throws Exception {
-
         List<String> deleteObjIdList = ObjectUtil.isEmpty(objectDTO.getDelete()) ? new ArrayList<>() : objectDTO.getDelete();
         List<String> addObjList = ObjectUtil.isEmpty(objectDTO.getAdd()) ? new ArrayList<>() : objectDTO.getAdd();
         List<String> updateObjList = ObjectUtil.isEmpty(objectDTO.getUpdate()) ? new ArrayList<>() : objectDTO.getUpdate();
