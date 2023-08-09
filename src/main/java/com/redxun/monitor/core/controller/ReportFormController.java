@@ -12,6 +12,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+
 /**
  * @author Liurs
  * @version 1.0
@@ -47,7 +50,7 @@ public class ReportFormController {
      * @param equipListRequestDto
      * @return
      */
-    @GetMapping("/queryEquipListByClassCode")
+    @PostMapping("/queryEquipListByClassCode")
     public JsonResult<EquipListModel> queryEquipListByClassCode(@RequestBody EquipListRequestDTO equipListRequestDto) {
         return reportFormCommonService.queryEquipListByClassCode(equipListRequestDto);
     }
@@ -58,9 +61,20 @@ public class ReportFormController {
      * @param reportFormDataDto
      * @return
      */
-    @GetMapping("/queryReportFormData")
+    @PostMapping("/queryReportFormData")
     public JsonResult<EquipListModel> queryReportFormData(@RequestBody ReportFormDataDto reportFormDataDto) {
         return reportFormCommonService.queryReportFormData(reportFormDataDto);
+    }
+
+
+    /**
+     * 导出设备报表数据
+     *
+     * @return
+     */
+    @PostMapping("/exportReportFormData")
+    public void exportReportFormData(@RequestBody ReportFormDataDto reportFormDataDto, HttpServletResponse response) throws IOException {
+        reportFormCommonService.exportReportFormData(reportFormDataDto, response);
     }
 
 }

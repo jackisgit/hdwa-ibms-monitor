@@ -67,4 +67,15 @@ public class ReportFormDataDto implements Serializable {
      * 设备类型
      */
     private String classCode;
+
+    /***
+     * 页码
+     */
+    private Integer page;
+
+
+    /***
+     * 条数
+     */
+    private Integer size;
 }

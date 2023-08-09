@@ -7,10 +7,12 @@ import com.alibaba.fastjson.JSONObject;
 import com.redxun.monitor.config.IotdbConfig;
 import com.redxun.monitor.constants.DataConstant;
 import com.redxun.monitor.core.dto.ReportFormDataDto;
+import io.swagger.models.auth.In;
 import org.apache.commons.lang.StringUtils;
 import org.apache.iotdb.isession.IDataIterator;
 import org.apache.iotdb.rpc.IoTDBConnectionException;
 import org.apache.iotdb.rpc.StatementExecutionException;
+import org.apache.iotdb.session.SessionDataSet;
 import org.apache.iotdb.session.pool.SessionDataSetWrapper;
 import org.apache.iotdb.session.pool.SessionPool;
 import org.slf4j.Logger;
@@ -40,13 +42,11 @@ public class IotDBUtil {
         Map<String, String> property2Meter = equipListRequestDto.getProperty2Meter();
         String projectId = equipListRequestDto.getProjectId();
         String deviceId = equipListRequestDto.getObjectId();
-        String classCode = equipListRequestDto.getClassCode();
         //TODO 通过projectId, classCode获取点位信息
         Map<String, JSONArray> funcidMap = new HashMap<>() ;// queryFuncId(projectId, classCode);
         SessionDataSetWrapper sessionDataSetWrapper = null;
         List<Map<String, String>> list = new ArrayList<>();
         SessionPool sessionPool = iotdbConfig.getSessionPool();
-
         try {
             logger.info("查询sql语句为" + sql);
             sessionDataSetWrapper = sessionPool.executeQueryStatement(sql);
@@ -85,6 +85,10 @@ public class IotDBUtil {
         }
         return list;
     }
+
+
+
+
 
     public List<Map<String, String>> queryDataOriginal(String sql, ReportFormDataDto equipListRequestDto) {
         Map<String, String> property2Meter = equipListRequestDto.getProperty2Meter();
@@ -425,6 +429,7 @@ public class IotDBUtil {
         sql.append(" order by time desc");
         return sql.toString();
     }
+
 
     public String assemblingGroupByQuerySql(ReportFormDataDto equipListRequestDto) {
         String startTime = equipListRequestDto.getStartTime();

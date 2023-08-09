@@ -95,7 +95,7 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         JSONArray allObjectArray = new JSONArray();
         //JSONArray allObjectArray = objectService.queryObjectList(groupCode, projectId, ibmsSceneCode, ibmsClassCode, null).getData(JSONArray.class);
         /*************mock数据***********/
-        // 通过 groupCode, projectId, ibmsSceneCode, ibmsClassCode获取设备列表
+        //通过 groupCode, projectId, ibmsSceneCode, ibmsClassCode获取设备列表
         JSONObject jsonObject = new JSONObject();
         jsonObject.put("id","Eq1101050001f04af5f014604d4899cba4f03d3c0fda");
         jsonObject.put("objName","F23-组合式空调机组-1");

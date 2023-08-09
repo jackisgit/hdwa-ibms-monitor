@@ -19,15 +19,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 @FeignClient(name = "construction-jidian", configuration = FeignConfiguration.class)
 public interface SystemDiagramClient {
 
-    /***
-     *
-     * @param queryData
-     * @return
-     */
-
-    @PostMapping(value = "/constructionJidian/core/nestConfig/query")
-    JsonPageResult getQueryData(@RequestBody QueryData queryData);
-
     /**
      * querySubsystemUrl
      * @param projectId
