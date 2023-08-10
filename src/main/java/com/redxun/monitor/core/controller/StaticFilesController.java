@@ -12,6 +12,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * @author Liurs
+ * @version 1.0
+ * @description: 静态文件
+ * @date 2023/7/27 11:08
+ */
 @Slf4j
 @RestController
 @RequestMapping("/monitor/core/staticFiles")

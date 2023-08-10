@@ -9,7 +9,7 @@
         <variable name="email" value=""/>
         <variable name="apiProject" value="api-monitor"/>
         <variable name="javaProject" value=""/>
-<!--        <variable name="frontProject" value="jpaas-web/jpaas-vue"/>-->
+        <!--        <variable name="frontProject" value="jpaas-web/jpaas-vue"/>-->
     </variables>
 
 
@@ -31,32 +31,7 @@
     </templates>
 
 
-<!--    <files baseDir="D:\project\wd\transform\hdwa-ibms-monitor">-->
-<!--        <file refTemplate="mapping" filename="{class}Mapper.xml"-->
-<!--              dir="{javaProject}/src/main/resources/mapper/{system}/{package}" sub="true" override="true"/>-->
-<!--        <file refTemplate="entity" filename="{class}.java"-->
-<!--              dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/entity" sub="true" override="true"/>-->
-<!--        <file refTemplate="dao" filename="{class}Mapper.java"-->
-<!--              dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/mapper" sub="false" override="true"/>-->
-<!--        <file refTemplate="manager" filename="{class}ServiceImpl.java"-->
-<!--              dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/service" sub="false" override="true"/>-->
-<!--        <file refTemplate="controller" filename="{class}Controller.java"-->
-<!--              dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/controller" sub="false" override="true"/>-->
-<!--        <file refTemplate="serviceTest" filename="{class}ServiceTest.java"-->
-<!--              dir="{javaProject}/src/test/java/com/redxun/{system}/{package}/" sub="false" override="true"/>-->
-<!--        <file refTemplate="list" filename="{class}List.vue" dir="{frontProject}/src/views/modules/{system}/{package}"-->
-<!--              sub="false" override="true"/>-->
-<!--        <file refTemplate="edit" filename="{class}Edit.vue" dir="{frontProject}/src/views/modules/{system}/{package}"-->
-<!--              sub="false" override="true"/>-->
-<!--        <file refTemplate="apijs" filename="{classVar}.js" dir="{frontProject}/src/api/{system}/{package}" sub="false"-->
-<!--              override="true"/>-->
-<!--        <file refTemplate="editFormModel" filename="{class}Edit.vue"-->
-<!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
-<!--        <file refTemplate="bpmForm" filename="{class}BpmForm.vue"-->
-<!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
-
-
-    <files baseDir="/Users/cgd/project/wanda/hdwa-ibms/hdwa-ibms-monitor">
+    <files baseDir="D:\project\wd\transform\hdwa-ibms-monitor">
         <file refTemplate="mapping" filename="{class}Mapper.xml"
               dir="{javaProject}/src/main/resources/mapper/{system}/{package}" sub="true" override="true"/>
         <file refTemplate="entity" filename="{class}.java"
@@ -67,9 +42,18 @@
               dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/service" sub="false" override="true"/>
         <file refTemplate="controller" filename="{class}Controller.java"
               dir="{javaProject}/src/main/java/com/redxun/{system}/{package}/controller" sub="false" override="true"/>
-<!--        <file refTemplate="serviceTest" filename="{class}ServiceTest.java"-->
-<!--              dir="{javaProject}/src/test/java/com/redxun/{system}/{package}/" sub="false" override="true"/>-->
-
+        <file refTemplate="serviceTest" filename="{class}ServiceTest.java"
+              dir="{javaProject}/src/test/java/com/redxun/{system}/{package}/" sub="false" override="true"/>
+        <!--        <file refTemplate="list" filename="{class}List.vue" dir="{frontProject}/src/views/modules/{system}/{package}"-->
+        <!--              sub="false" override="true"/>-->
+        <!--        <file refTemplate="edit" filename="{class}Edit.vue" dir="{frontProject}/src/views/modules/{system}/{package}"-->
+        <!--              sub="false" override="true"/>-->
+        <!--        <file refTemplate="apijs" filename="{classVar}.js" dir="{frontProject}/src/api/{system}/{package}" sub="false"-->
+        <!--              override="true"/>-->
+        <!--        <file refTemplate="editFormModel" filename="{class}Edit.vue"-->
+        <!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
+        <!--        <file refTemplate="bpmForm" filename="{class}BpmForm.vue"-->
+        <!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
     </files>
 
 
@@ -92,16 +76,16 @@
     <!--    </table>-->
 
 
-<!--    <table tableName="w_position_manage_">-->
-<!--        <variable name="class" value="PositionManage"/>-->
-<!--        <variable name="package" value="core.user"/>-->
-<!--        <variable name="packageName" value="岗位精细化管理"></variable>-->
-<!--    </table>-->
+    <!--    <table tableName="w_position_manage_">-->
+    <!--        <variable name="class" value="PositionManage"/>-->
+    <!--        <variable name="package" value="core.user"/>-->
+    <!--        <variable name="packageName" value="岗位精细化管理"></variable>-->
+    <!--    </table>-->
 
-    <table tableName="w_user_role">
-        <variable name="class" value="UserRole"/>
+    <table tableName="W_video_screen">
+        <variable name="class" value="VideoScreen"/>
         <variable name="package" value="core"/>
-        <variable name="packageName" value="用户角色"></variable>
+        <variable name="packageName" value="视频屏"></variable>
     </table>
 
 
@@ -120,19 +104,19 @@
 
     -->
 
-<!--    <files>-->
-<!--        <file refTemplate="bpmForm" filename="{class}BpmForm.vue"-->
-<!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
-<!--    </files>-->
+    <!--    <files>-->
+    <!--        <file refTemplate="bpmForm" filename="{class}BpmForm.vue"-->
+    <!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
+    <!--    </files>-->
 
-<!--    <files baseDir="D:/redxun_git/jpaas_sources">-->
-<!--        <file refTemplate="bpmForm" filename="{class}BpmForm.vue"-->
-<!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
-<!--        <file refTemplate="edit" filename="{class}Edit.vue" dir="{frontProject}/src/views/modules/{system}/{package}"-->
-<!--              sub="false" override="true"/>-->
-<!--        <file refTemplate="editFormModel" filename="{class}Edit.vue"-->
-<!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
-<!--    </files>-->
+    <!--    <files baseDir="D:/redxun_git/jpaas_sources">-->
+    <!--        <file refTemplate="bpmForm" filename="{class}BpmForm.vue"-->
+    <!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
+    <!--        <file refTemplate="edit" filename="{class}Edit.vue" dir="{frontProject}/src/views/modules/{system}/{package}"-->
+    <!--              sub="false" override="true"/>-->
+    <!--        <file refTemplate="editFormModel" filename="{class}Edit.vue"-->
+    <!--              dir="{frontProject}/src/views/modules/{system}/{package}" sub="false" override="true"/>-->
+    <!--    </files>-->
 
     <!-- <table tableName="ats_typeset_wizard">
          <variable name="class" value="AtsTypesetWizard"></variable>
