@@ -437,9 +437,6 @@ public class IotDBUtil {
         String projectId = equipListRequestDto.getProjectId();
         String deviceId = equipListRequestDto.getObjectId();
         String period = equipListRequestDto.getPeriod();
-        if (StringUtils.isNotBlank(period) && period.equals("30min")) {
-            period = "30m";
-        }
         Map<String, String> property2Meter = equipListRequestDto.getProperty2Meter();
         String column = ConvertUtil.mapConvertGroupByString(property2Meter);
         startTime = String.valueOf(ConvertUtil.StrFormat2Millis(startTime, "yyyyMMddHHmmss"));

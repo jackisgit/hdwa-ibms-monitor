@@ -1,6 +1,7 @@
 
 package com.redxun.monitor.core.service;
 
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -16,6 +17,7 @@ import com.redxun.common.base.entity.JsonResult;
 import com.redxun.monitor.core.dto.EquipListRequestDTO;
 import com.redxun.monitor.core.dto.EquipPointDTO;
 import com.redxun.monitor.core.dto.ReportFormDataDto;
+import com.redxun.monitor.core.dto.ReportFormDataExportDto;
 import com.redxun.monitor.core.entity.ReportFormCommon;
 import com.redxun.monitor.core.mapper.ReportFormCommonMapper;
 import com.redxun.monitor.core.model.ClassInfoModel;
@@ -28,6 +30,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
@@ -187,7 +190,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         try {
             //注释原来查询逻辑
             String querySql = "";
-            if (StringUtils.isNotEmpty(period) && period.equals("all")) {
+            if (StringUtils.isNotEmpty(period) && period.equals("5m")) {
                 querySql = iotDBUtil.assemblingQuerySql(equipListRequestDto);
                 list = iotDBUtil.queryData(querySql, equipListRequestDto);
             } else {
@@ -197,9 +200,9 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         } catch (Exception e) {
             logger.info("查询iotDB异常：",e.getMessage());
         }
-        List<Map<String, String>> resultlist = null;
         if (list != null && list.size() > 0) {
             if (ObjectUtil.isNotEmpty(page) && ObjectUtil.isNotEmpty(size)) {
+                totalSize = list.size();
                 int skip = (page - 1) * size;
                 list = list.stream().skip(skip).limit(size).collect(Collectors.toList());
             }
@@ -211,19 +214,13 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
     }
 
 
-    public void exportReportFormData(ReportFormDataDto reportFormDataDto, HttpServletResponse response) throws IOException {
-        String objectId = reportFormDataDto.getObjectId();
-        String projectId = reportFormDataDto.getProjectId();
-        String classCode = reportFormDataDto.getClassCode();
-        ArrayList<String> objectIds = new ArrayList<>();
+    public void exportReportFormData(ReportFormDataExportDto reportFormDataExportDto, HttpServletResponse response) throws IOException {
+        List<String> objectIds = reportFormDataExportDto.getObjectId();
+        String projectId = reportFormDataExportDto.getProjectId();
+        String classCode = reportFormDataExportDto.getClassCode();
+        ReportFormDataDto reportFormDataDto = new ReportFormDataDto();
+        BeanUtils.copyProperties(reportFormDataExportDto, reportFormDataDto);
         String xlsFileName = "";
-        if (StringUtils.isNotEmpty(objectId)){
-            objectIds.add(objectId);
-        }else if(StringUtils.isNotEmpty(classCode)){
-            //TODO 通过设备类型获取设备类型下所有设备
-            objectIds.add("Eq11010500019be1af26b6db4e4ea58e9287212b178b");
-            objectIds.add("Eq210211021025ec0249e4fe47ee9f0a283c81beaf7d");
-        }
         //TODO 通过设备ids获取设备信息
         List<EquipListModel> equipList = new ArrayList<>();
         EquipListModel mode = new EquipListModel();

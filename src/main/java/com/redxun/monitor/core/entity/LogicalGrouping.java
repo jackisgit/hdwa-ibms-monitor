@@ -26,7 +26,6 @@ import lombok.experimental.Accessors;
 
 @Setter
 @Getter
-//@Accessors(chain = true)
 @TableName(value = "w_logical_grouping")
 public class LogicalGrouping  extends BaseExtEntity<java.lang.String> {
 

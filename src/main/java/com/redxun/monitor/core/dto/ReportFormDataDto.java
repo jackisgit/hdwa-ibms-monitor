@@ -2,15 +2,9 @@ package com.redxun.monitor.core.dto;
 
 import lombok.Data;
 import java.io.Serializable;
+import java.util.List;
 import java.util.Map;
 
-/**
- * @description: 查询报表对象历史数据
- * @author: xingmaojun
- * @company: Persagy Technology Co.,Ltd
- * @since: 2020/12/8 15:11
- * @version: V1.0
- **/
 /**
  * @description: 查询报表数据
  * @return:

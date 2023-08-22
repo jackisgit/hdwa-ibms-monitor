@@ -4,6 +4,7 @@ import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.monitor.core.dto.EquipListRequestDTO;
 import com.redxun.monitor.core.dto.ReportFormDataDto;
+import com.redxun.monitor.core.dto.ReportFormDataExportDto;
 import com.redxun.monitor.core.entity.ReportFormCommon;
 import com.redxun.monitor.core.model.EquipListModel;
 import com.redxun.monitor.core.service.ReportFormCommonServiceImpl;
@@ -73,8 +74,8 @@ public class ReportFormController {
      * @return
      */
     @PostMapping("/exportReportFormData")
-    public void exportReportFormData(@RequestBody ReportFormDataDto reportFormDataDto, HttpServletResponse response) throws IOException {
-        reportFormCommonService.exportReportFormData(reportFormDataDto, response);
+    public void exportReportFormData(@RequestBody ReportFormDataExportDto reportFormDataExportDto, HttpServletResponse response) throws IOException {
+        reportFormCommonService.exportReportFormData(reportFormDataExportDto, response);
     }
 
 }
