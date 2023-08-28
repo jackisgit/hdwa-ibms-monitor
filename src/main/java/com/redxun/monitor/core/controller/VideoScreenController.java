@@ -7,6 +7,7 @@ import com.redxun.common.annotation.MethodDefine;
 import com.redxun.common.annotation.ParamDefine;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.constant.HttpMethodConstants;
+import com.redxun.monitor.core.dto.VideoScreenDTO;
 import com.redxun.monitor.core.entity.VideoScreen;
 import com.redxun.monitor.core.model.StaticFileModel;
 import com.redxun.monitor.core.service.VideoScreenServiceImpl;
@@ -19,6 +20,8 @@ import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+
+import javax.validation.Valid;
 import java.util.Arrays;
 import java.util.List;
 
@@ -43,7 +46,7 @@ public class VideoScreenController extends BaseController<VideoScreen> {
         return "W_video_screen";
     }
 
-    /**`
+    /**
      * 查询轮询模式接口
      *
      * @param requestParam
@@ -54,7 +57,7 @@ public class VideoScreenController extends BaseController<VideoScreen> {
         return videoScreenService.queryPatrolMode(requestParam);
     }
 
-    /**`
+    /**
      * 新增轮询模式接口
      *
      * @param requestParam
@@ -65,7 +68,8 @@ public class VideoScreenController extends BaseController<VideoScreen> {
         return videoScreenService.savePatrolMode(requestParam);
     }
 
-    /**`
+
+    /**
      * 修改轮询模式接口
      *
      * @param requestParam
@@ -74,6 +78,63 @@ public class VideoScreenController extends BaseController<VideoScreen> {
     @PostMapping("/updatePatrolMode")
     public JsonResult updatePatrolMode(@RequestBody VideoScreen requestParam) {
         return videoScreenService.updatePatrolMode(requestParam);
+    }
+
+
+    /**
+     * 删除轮询模式接口
+     *
+     * @param id
+     * @return
+     */
+    @PostMapping("/removePatrolMode/{id}")
+    public JsonResult removePatrolMode(@PathVariable("id") String id) {
+        return videoScreenService.removePatrolMode(id);
+    }
+
+
+    /**
+     * 预案切换
+     * @param requestParam
+     * @return
+     */
+    @PostMapping("/planSwitch")
+    public JsonResult removePatrolMode(@RequestBody VideoScreenDTO requestParam) {
+        return videoScreenService.planSwitch(requestParam);
+    }
+
+
+    /**
+     * 画面选择
+     * @param requestParam
+     * @return
+     */
+    @ApiOperation(value = "画面选择", notes = "画面选择")
+    @PostMapping("/ScreenSelection")
+    public JsonResult ScreenSelection( @RequestBody VideoScreenDTO requestParam) {
+        return videoScreenService.ScreenSelection(requestParam);
+    }
+
+    /**
+     * 开始轮巡计划
+     * @param requestParam
+     * @return
+     */
+    @ApiOperation(value = "开始轮巡计划", notes = "开始轮巡计划")
+    @PostMapping("/startWindowPolling")
+    public JsonResult startWindowPolling(@Valid @RequestBody VideoScreenDTO requestParam) {
+        return null;//videoScreenService.startWindowPolling(requestParam);
+    }
+
+    /**
+     * 结束轮巡计划
+     * @param requestParam
+     * @return
+     */
+    @ApiOperation(value = "结束轮巡计划", notes = "结束轮巡计划")
+    @PostMapping("/endWindowPolling")
+    public JsonResult endWindowPolling(@Valid @RequestBody VideoScreenDTO requestParam) {
+        return videoScreenService.endWindowPolling(requestParam);
     }
 
 

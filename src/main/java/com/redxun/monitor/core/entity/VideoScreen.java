@@ -2,7 +2,6 @@
 package com.redxun.monitor.core.entity;
 
 import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -76,7 +75,21 @@ public class VideoScreen  extends BaseExtEntity<java.lang.String> {
      */
     @TableField(value = "LAYOUT_")
     private String layout;
-
+    /***
+     * 模式 0单次 1循环（用于大屏控制）
+     */
+    @TableField(value = "MODE_")
+    private String mode;
+    /***
+     * 开始时间（用于大屏控制)
+     */
+    @TableField(value = "START_TIME_")
+    private String startTime;
+    /***
+     * 轮询状态（用于大屏控制)
+     */
+    @TableField(value = "STATUS_")
+    private Integer status;
 
     @Override
     public String getPkId() {
