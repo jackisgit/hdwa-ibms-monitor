@@ -1,29 +1,19 @@
-
 package com.redxun.monitor.core.controller;
 
 import com.alibaba.fastjson.JSONObject;
 import com.redxun.common.annotation.ClassDefine;
-import com.redxun.common.annotation.MethodDefine;
-import com.redxun.common.annotation.ParamDefine;
 import com.redxun.common.base.db.BaseService;
-import com.redxun.common.constant.HttpMethodConstants;
 import com.redxun.monitor.core.dto.VideoScreenDTO;
 import com.redxun.monitor.core.entity.VideoScreen;
-import com.redxun.monitor.core.model.StaticFileModel;
 import com.redxun.monitor.core.service.VideoScreenServiceImpl;
-import com.baomidou.mybatisplus.core.toolkit.ObjectUtils;
 import com.redxun.common.base.entity.JsonResult;
-import com.redxun.common.tool.StringUtils;
 import com.redxun.web.controller.BaseController;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-
 import javax.validation.Valid;
-import java.util.Arrays;
-import java.util.List;
 
 @Slf4j
 @RestController
@@ -52,6 +42,7 @@ public class VideoScreenController extends BaseController<VideoScreen> {
      * @param requestParam
      * @return
      */
+    @ApiOperation(value = "查询轮询模式", notes = "查询轮询模式")
     @PostMapping("/queryPatrolMode")
     public JsonResult<VideoScreen> queryPatrolMode(@RequestBody JSONObject requestParam) {
         return videoScreenService.queryPatrolMode(requestParam);
@@ -63,6 +54,7 @@ public class VideoScreenController extends BaseController<VideoScreen> {
      * @param requestParam
      * @return
      */
+    @ApiOperation(value = "新增轮询模式", notes = "新增轮询模式")
     @PostMapping("/savePatrolMode")
     public JsonResult savePatrolMode(@RequestBody VideoScreen requestParam) {
         return videoScreenService.savePatrolMode(requestParam);
@@ -75,6 +67,7 @@ public class VideoScreenController extends BaseController<VideoScreen> {
      * @param requestParam
      * @return
      */
+    @ApiOperation(value = "修改轮询模式", notes = "修改轮询模式")
     @PostMapping("/updatePatrolMode")
     public JsonResult updatePatrolMode(@RequestBody VideoScreen requestParam) {
         return videoScreenService.updatePatrolMode(requestParam);
@@ -87,6 +80,7 @@ public class VideoScreenController extends BaseController<VideoScreen> {
      * @param id
      * @return
      */
+    @ApiOperation(value = "删除轮询模式", notes = "删除轮询模式")
     @PostMapping("/removePatrolMode/{id}")
     public JsonResult removePatrolMode(@PathVariable("id") String id) {
         return videoScreenService.removePatrolMode(id);
@@ -98,6 +92,7 @@ public class VideoScreenController extends BaseController<VideoScreen> {
      * @param requestParam
      * @return
      */
+    @ApiOperation(value = "预案切换", notes = "预案切换")
     @PostMapping("/planSwitch")
     public JsonResult removePatrolMode(@RequestBody VideoScreenDTO requestParam) {
         return videoScreenService.planSwitch(requestParam);
@@ -122,8 +117,8 @@ public class VideoScreenController extends BaseController<VideoScreen> {
      */
     @ApiOperation(value = "开始轮巡计划", notes = "开始轮巡计划")
     @PostMapping("/startWindowPolling")
-    public JsonResult startWindowPolling(@Valid @RequestBody VideoScreenDTO requestParam) {
-        return null;//videoScreenService.startWindowPolling(requestParam);
+    public JsonResult startWindowPolling(@Valid @RequestBody VideoScreen requestParam) {
+       return videoScreenService.startWindowPolling(requestParam);
     }
 
     /**
@@ -133,10 +128,9 @@ public class VideoScreenController extends BaseController<VideoScreen> {
      */
     @ApiOperation(value = "结束轮巡计划", notes = "结束轮巡计划")
     @PostMapping("/endWindowPolling")
-    public JsonResult endWindowPolling(@Valid @RequestBody VideoScreenDTO requestParam) {
-        return videoScreenService.endWindowPolling(requestParam);
+    public JsonResult endWindowPolling(@Valid @RequestBody VideoScreen requestParam) {
+        return videoScreenService.endWindowByScreenWall(requestParam);
     }
-
 
 }
 

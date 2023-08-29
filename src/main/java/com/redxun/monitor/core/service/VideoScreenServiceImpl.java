@@ -1,4 +1,3 @@
-
 package com.redxun.monitor.core.service;
 
 import cn.hutool.core.lang.Assert;
@@ -18,17 +17,15 @@ import com.redxun.monitor.job.VideoWallJob;
 import com.redxun.monitor.util.ConvertUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.quartz.JobDataMap;
-import org.quartz.ee.jmx.jboss.QuartzService;
+import org.quartz.SchedulerException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
+import org.springframework.util.CollectionUtils;
 import java.util.Date;
 import java.util.List;
 import javax.annotation.Resource;
-
-import static com.hdwa.core.constant.GeneralDictionaryConstant.VIDEO_WALL_LAYOUT;
 
 /**
 * [W_video_screen]业务服务类
@@ -108,23 +105,18 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
     }
 
     public JsonResult startWindowPolling(VideoScreen requestParam) {
-        String dictId = requestParam.getId();
+        String id = requestParam.getId();
         //获取巡视计划详情
-        VideoScreen videoScreen = videoScreenMapper.selectById(dictId);
+        VideoScreen videoScreen = videoScreenMapper.selectById(id);
         JSONArray monitors = videoScreen.getMonitorData();
         //开始======= 增加取值首页->视频屏->大屏控制播放模式 单次：0 循环：1
         String model = videoScreen.getMode();
-        //结束========
-//        GeneralDictionaryDTO videoWallLayoutParam = new GeneralDictionaryDTO();
-//        videoWallLayoutParam.setGroupCode(videoWallDTO.getGroupCode());
-//        videoWallLayoutParam.setProjectId(videoWallDTO.getProjectId());
-//        videoWallLayoutParam.setDictType(VIDEO_WALL_LAYOUT);
         for (Object object : monitors) {
             JSONObject monitor = (JSONObject) JSON.toJSON(object);
             //监视器有窗口才会执行
             if (monitor.getJSONArray("patrols").size() > 0) {
                 JobDataMap jobDataMap = new JobDataMap();
-                jobDataMap.put("dictId", videoScreen.getId());
+                jobDataMap.put("id", videoScreen.getId());
                 jobDataMap.put("projectId", videoScreen.getProjectId());
                 jobDataMap.put("monitor", monitor);
                 jobDataMap.put("model", model);
@@ -141,26 +133,44 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
                 quartzService.addSingleJob(videoScreen.getMode(), startTime, 0, jobName, videoScreen.getId(), jobDataMap, VideoWallJob.class);
             }
         }
-        VideoScreenDTO videoScreenDTO = new VideoScreenDTO();
-
-        //===== TODO 修改轮询计划状态将状态修改为开始 0：开始 1：结束 增加轮训状态
-        // TODO 开始轮询时不判断是否绑定视频屏,需要修改status的状态给到前端作显示判断,2023-01-08
-        VideoScreen generalDictionary = new VideoScreen();
-        generalDictionary.setId(dictId);
-        generalDictionary.setStatus(0);
-        videoScreenMapper.updateById(generalDictionary);
-        //===== TODO 2023-01-8 ==========
-
+        //=====  修改轮询计划状态将状态修改为开始 0：开始 1：结束 增加轮训状态
+        //开始轮询时不判断是否绑定视频屏,需要修改status的状态给到前端作显示判断,2023-01-08
+        requestParam.setStatus(0);
+        videoScreenMapper.updateById(requestParam);
         //切换预案
+        VideoScreenDTO videoScreenDTO = new VideoScreenDTO();
         videoScreenDTO.setCode(1);
         videoScreenDTO.setReservePlanId(requestParam.getLayout());
         JSONObject jsonObject = (JSONObject) JSONObject.toJSON(videoScreenDTO);
         kafkaProducer.send(jsonObject);
         return JsonResult.Success("开始轮询");
-
     }
 
-    public JsonResult endWindowPolling(VideoScreenDTO requestParam) {
-        return null;
+    public JsonResult endWindowByScreenWall(VideoScreen requestParam) {
+        VideoScreen videoScreen = videoScreenMapper.selectById(requestParam.getId());
+        if (videoScreen != null) {
+            Integer status = videoScreen.getStatus();
+                if (status == 0) {
+                    //1.将任务停止 2.修改状态
+                    endWindowPolling(requestParam);
+                }
+            }
+        return JsonResult.Success("停止轮询");
+    }
+
+    /**
+     * 结束视频墙播放
+     *
+     * @param videoScreen
+     * @throws Exception
+     */
+    public void endWindowPolling(VideoScreen videoScreen) {
+        try {
+            quartzService.deleteJobByJobGroupNames(videoScreen.getId());
+        } catch (SchedulerException e) {
+            e.printStackTrace();
+        }
+        videoScreen.setStatus(1);
+        videoScreenMapper.updateById(videoScreen);
     }
 }
