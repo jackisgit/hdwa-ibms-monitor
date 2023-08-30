@@ -1,20 +1,23 @@
 package com.redxun.monitor.core.controller;
 
+import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.entity.JsonResult;
-import com.redxun.monitor.core.dto.EquipListRequestDTO;
-import com.redxun.monitor.core.dto.ReportFormDataDto;
-import com.redxun.monitor.core.dto.ReportFormDataExportDto;
+import com.redxun.monitor.core.dto.*;
 import com.redxun.monitor.core.entity.ReportFormCommon;
 import com.redxun.monitor.core.model.EquipListModel;
 import com.redxun.monitor.core.service.ReportFormCommonServiceImpl;
 import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.Valid;
 import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 
 /**
  * @author Liurs
@@ -39,6 +42,7 @@ public class ReportFormController {
      * @param projectCode 项目编码
      * @return
      */
+    @ApiOperation(value = "查询常用报表模板", notes = "查询常用报表模板")
     @GetMapping("/queryReportFormCommon")
     public JsonResult<ReportFormCommon> queryReportFormCommon(@RequestParam String projectId,
                                                               @RequestParam String projectCode) {
@@ -51,6 +55,7 @@ public class ReportFormController {
      * @param equipListRequestDto
      * @return
      */
+    @ApiOperation(value = "查询设备类型下-设备列表信息", notes = "查询设备类型下-设备列表信息")
     @PostMapping("/queryEquipListByClassCode")
     public JsonResult<EquipListModel> queryEquipListByClassCode(@RequestBody EquipListRequestDTO equipListRequestDto) {
         return reportFormCommonService.queryEquipListByClassCode(equipListRequestDto);
@@ -62,6 +67,7 @@ public class ReportFormController {
      * @param reportFormDataDto
      * @return
      */
+    @ApiOperation(value = "查询设备报表数据", notes = "查询设备报表数据")
     @PostMapping("/queryReportFormData")
     public JsonResult<EquipListModel> queryReportFormData(@RequestBody ReportFormDataDto reportFormDataDto) {
         return reportFormCommonService.queryReportFormData(reportFormDataDto);
@@ -73,9 +79,27 @@ public class ReportFormController {
      *
      * @return
      */
+    @ApiOperation(value = "导出设备报表数据", notes = "导出设备报表数据")
     @PostMapping("/exportReportFormData")
     public void exportReportFormData(@RequestBody ReportFormDataExportDto reportFormDataExportDto, HttpServletResponse response) throws IOException {
         reportFormCommonService.exportReportFormData(reportFormDataExportDto, response);
+    }
+
+    /**
+     * 环境品质平均历史曲线图
+     *
+     * @return
+     */
+    @ApiOperation(value = "环境品质平均历史曲线图", notes = "环境品质平均历史曲线图")
+    @PostMapping("/curveAvg")
+    public JsonResult queryReportHistoryCureAvg(@RequestBody QueryReportHistoryCurveAvgDto queryReportHistoryCurveDto)  {
+        return reportFormCommonService.queryReportHistoryCureAvg(queryReportHistoryCurveDto);
+    }
+
+    @ApiOperation(value = "单点历史曲线图", notes = "单点历史曲线图")
+    @PostMapping("/curve")
+    public JsonResult queryReportHistoryCure(@RequestBody QueryReportHistoryCurveDto queryReportHistoryCurveDto)  {
+        return reportFormCommonService.queryReportHistoryCure(queryReportHistoryCurveDto);
     }
 
 }

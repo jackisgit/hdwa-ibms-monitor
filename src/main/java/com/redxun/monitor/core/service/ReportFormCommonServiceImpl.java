@@ -14,10 +14,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.hdwa.core.util.date.DateUtils;
 import com.redxun.common.base.entity.JsonResult;
-import com.redxun.monitor.core.dto.EquipListRequestDTO;
-import com.redxun.monitor.core.dto.EquipPointDTO;
-import com.redxun.monitor.core.dto.ReportFormDataDto;
-import com.redxun.monitor.core.dto.ReportFormDataExportDto;
+import com.redxun.monitor.core.dto.*;
 import com.redxun.monitor.core.entity.ReportFormCommon;
 import com.redxun.monitor.core.mapper.ReportFormCommonMapper;
 import com.redxun.monitor.core.model.ClassInfoModel;
@@ -310,4 +307,27 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         IoUtil.close(out);
     }
 
+    public JsonResult queryReportHistoryCureAvg(QueryReportHistoryCurveAvgDto queryReportHistoryCurveDto) {
+        JSONObject jsonObject = null;
+        try {
+            //获取多个楼层sql
+            List<String> querySql = iotDBUtil.assemblingCurveAvgSql(queryReportHistoryCurveDto);
+            jsonObject = iotDBUtil.queryCurveAvgData(querySql, queryReportHistoryCurveDto);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return JsonResult.Success().setData(jsonObject);
+    }
+
+    public JsonResult queryReportHistoryCure(QueryReportHistoryCurveDto queryReportHistoryCurveDto) {
+        List<Map<String, String>> list = null;
+        try {
+            String querySql = iotDBUtil.assemblingCurveSql(queryReportHistoryCurveDto);
+            list = iotDBUtil.queryCurveData(querySql, queryReportHistoryCurveDto);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return JsonResult.Success().setData(list);
+    }
 }
