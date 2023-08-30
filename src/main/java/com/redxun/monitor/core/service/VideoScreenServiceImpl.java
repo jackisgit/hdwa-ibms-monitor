@@ -23,6 +23,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+
+import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.List;
 import javax.annotation.Resource;
@@ -121,16 +123,11 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
                 jobDataMap.put("monitor", monitor);
                 jobDataMap.put("model", model);
                 jobDataMap.put("size", monitor.getJSONArray("patrols").size());
-                JSONObject jsonObject = (JSONObject) JSON.toJSON(monitor.getJSONArray("patrols").get(0));
-                jobDataMap.put("period", jsonObject.getInteger("period"));
-                Date startTime = null;
-                if (StringUtils.isNotEmpty(videoScreen.getStartTime())) {
-                    startTime = ConvertUtil.StrFormat2Date(videoScreen.getStartTime(), "yyyy-MM-dd HH:mm:ss");
-                }
+                jobDataMap.put("period", monitor.getInteger("period"));
                 logger.info("定时任务参数：{}", JSONObject.toJSONString(jobDataMap));
                 String jobName = videoScreen.getId() + "_" + monitor.getString("windowNum");
                 //添加定时任务
-                quartzService.addSingleJob(videoScreen.getMode(), startTime, 0, jobName, videoScreen.getId(), jobDataMap, VideoWallJob.class);
+                quartzService.addSingleJob(videoScreen.getMode(), videoScreen.getStartTime(), 0, jobName, videoScreen.getId(), jobDataMap, VideoWallJob.class);
             }
         }
         //=====  修改轮询计划状态将状态修改为开始 0：开始 1：结束 增加轮训状态

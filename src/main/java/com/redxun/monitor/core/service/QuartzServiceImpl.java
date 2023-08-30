@@ -53,8 +53,7 @@ public class QuartzServiceImpl {
 
             //1.重新组装参数 获取播放方式
             JobDataMap dataMap = new JobDataMap();
-            dataMap.put("dictId", jobDataMap.get("dictId"));
-            dataMap.put("groupCode", jobDataMap.getString("groupCode"));
+            dataMap.put("id", jobDataMap.get("id"));
             dataMap.put("projectId", jobDataMap.getString("projectId"));
             dataMap.put("monitor", jobDataMap.get("monitor"));
             JSONArray jsonArray = new JSONArray();
@@ -227,22 +226,6 @@ public class QuartzServiceImpl {
         }
     }
 
-    /**
-     * @param startTime:
-     * @param beforeMinute:
-     * @param jobName:
-     * @param jobGroupName:
-     * @param jobDataMap:
-     * @param jobClass:
-     * @description: 添加单次的定时任务（自动覆盖）
-     * @author: LuoGuangyi
-     * @createTime: 2021/03/30 10:41
-     * @return: void
-     * @expression
-     */
-    public void addSingleJob(String startTime, long beforeMinute, String jobName, String jobGroupName, JobDataMap jobDataMap, Class<? extends Job> jobClass) throws SchedulerException {
-        addSingleJob(null, DateConvertUtil.parseDate(startTime), beforeMinute, jobName, jobGroupName, jobDataMap, jobClass);
-    }
 
     /**
      * @param jobName:job名称
