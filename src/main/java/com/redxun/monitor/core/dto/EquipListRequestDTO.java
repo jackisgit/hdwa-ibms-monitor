@@ -14,7 +14,6 @@ import java.util.List;
 @ApiModel(value = "设备列表信息参数")
 public class EquipListRequestDTO implements Serializable {
 
-
     /***
      * 集团编码
      */

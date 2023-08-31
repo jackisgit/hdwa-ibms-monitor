@@ -1,15 +1,3 @@
-
-/**
- * <pre>
- *
- * 描述：自定义对象类下的对象组实体类定义
- * 表:w_logical_grouping
- * 作者：liurs
- * 邮箱: 
- * 日期:2023-07-24 10:40:27
- * 版权：万达
- * </pre>
- */
 package com.redxun.monitor.core.entity;
 
 import com.alibaba.fastjson.JSONObject;
@@ -21,7 +9,6 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.redxun.common.base.entity.BaseExtEntity;
 import lombok.Getter;
 import lombok.Setter;
-import lombok.experimental.Accessors;
 
 
 @Setter
@@ -36,10 +23,6 @@ public class LogicalGrouping  extends BaseExtEntity<java.lang.String> {
     //主键id
     @TableId(value = "logical_grouping_id_",type = IdType.ASSIGN_ID)
 	private String logicalGroupingId;
-
-    //公司ID
-//    @TableField(value = "COMPANY_ID_")
-//    private String companyId;
 
     /***
      * 状态

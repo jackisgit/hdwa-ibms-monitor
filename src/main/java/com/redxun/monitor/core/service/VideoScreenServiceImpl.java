@@ -14,18 +14,12 @@ import com.redxun.monitor.core.dto.VideoScreenDTO;
 import com.redxun.monitor.core.entity.VideoScreen;
 import com.redxun.monitor.core.mapper.VideoScreenMapper;
 import com.redxun.monitor.job.VideoWallJob;
-import com.redxun.monitor.util.ConvertUtil;
-import org.apache.commons.lang3.StringUtils;
 import org.quartz.JobDataMap;
 import org.quartz.SchedulerException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.util.CollectionUtils;
-
-import java.text.SimpleDateFormat;
-import java.util.Date;
 import java.util.List;
 import javax.annotation.Resource;
 
@@ -52,6 +46,11 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         return videoScreenMapper;
     }
 
+    /***
+     * 查询轮询模式
+     * @param requestParam
+     * @return
+     */
     public JsonResult<VideoScreen> queryPatrolMode(JSONObject requestParam) {
         String projectId = String.valueOf(requestParam.get("projectId"));
         String dictType = String.valueOf(requestParam.get("dictType"));
@@ -64,7 +63,11 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         return  JsonResult.Success().setData(videoScreen);
     }
 
-
+    /***
+     * 保存轮询模式
+     * @param requestParam
+     * @return
+     */
     public JsonResult savePatrolMode(VideoScreen requestParam) {
         try {
             videoScreenMapper.insert(requestParam);
@@ -74,6 +77,11 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         return JsonResult.Success("保存模式成功");
     }
 
+    /***
+     * 修改轮询模式
+     * @param requestParam
+     * @return
+     */
     public JsonResult updatePatrolMode(VideoScreen requestParam) {
         try {
             videoScreenMapper.updateById(requestParam);
@@ -83,6 +91,11 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         return JsonResult.Success("修改模式成功");
     }
 
+    /***
+     * 删除轮询模式
+     * @param id
+     * @return
+     */
     public JsonResult removePatrolMode(String id) {
         try {
             videoScreenMapper.deleteById(id);
@@ -92,6 +105,11 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         return JsonResult.Success("删除模式成功");
     }
 
+    /***
+     * 大屏预案切换（大屏控制）
+     * @param requestParam
+     * @return
+     */
     public JsonResult planSwitch(VideoScreenDTO requestParam) {
         requestParam.setCode(1);
         JSONObject jsonObject = (JSONObject) JSONObject.toJSON(requestParam);
@@ -99,6 +117,11 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         return JsonResult.Success("预案切换成功");
     }
 
+    /***
+     * 单个画面视频切换（大屏控制）
+     * @param requestParam
+     * @return
+     */
     public JsonResult ScreenSelection(VideoScreenDTO requestParam) {
         requestParam.setCode(2);
         JSONObject jsonObject = (JSONObject) JSONObject.toJSON(requestParam);
@@ -106,6 +129,11 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         return JsonResult.Success("画面切换成功");
     }
 
+    /***
+     * 开始轮询（大屏控制）
+     * @param requestParam
+     * @return
+     */
     public JsonResult startWindowPolling(VideoScreen requestParam) {
         String id = requestParam.getId();
         //获取巡视计划详情
@@ -143,6 +171,11 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         return JsonResult.Success("开始轮询");
     }
 
+    /***
+     * 结束轮询（大屏控制）
+     * @param requestParam
+     * @return
+     */
     public JsonResult endWindowByScreenWall(VideoScreen requestParam) {
         VideoScreen videoScreen = videoScreenMapper.selectById(requestParam.getId());
         if (videoScreen != null) {
@@ -156,7 +189,7 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
     }
 
     /**
-     * 结束视频墙播放
+     * 结束视频墙播放（大屏控制）
      *
      * @param videoScreen
      * @throws Exception

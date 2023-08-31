@@ -1,8 +1,6 @@
-
 package com.redxun.monitor.core.entity;
 
 import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.annotation.JSONField;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -15,22 +13,9 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.springframework.format.annotation.DateTimeFormat;
-
 import java.io.Serializable;
-import java.time.LocalDateTime;
 import java.util.Date;
 
-/**
- * <pre>
- *
- * 描述：W_video_screen实体类定义
- * 表:W_video_screen
- * 作者：liurs
- * 邮箱:
- * 日期:2023-08-10 09:11:13
- * 版权：万达
- * </pre>
- */
 @Setter
 @Getter
 @Accessors(chain = true)

@@ -1,4 +1,3 @@
-
 package com.redxun.monitor.core.service;
 
 import com.redxun.common.base.db.BaseDao;

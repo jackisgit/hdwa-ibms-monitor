@@ -8,6 +8,7 @@ import com.redxun.monitor.core.model.StaticFileModel;
 import com.redxun.monitor.core.service.StaticFilesServiceImpl;
 import com.redxun.web.controller.BaseController;
 import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -39,20 +40,6 @@ public class StaticFilesController extends BaseController<StaticFiles> {
     return "系统图维护";
     }
 
-    /**
-     * 查询背景图片及系统图接口
-     *
-     * @param projectId 项目ID
-     * @param systemType
-     * @param subSystemName 背景图传config
-     * @return
-     */
-    @GetMapping("/queryStaticFile")
-    public JsonResult<StaticFileModel> queryStaticFile(@RequestParam String projectId,
-                                                       @RequestParam String systemType,
-                                                       @RequestParam String subSystemName) {
-        return staticFilesService.queryStaticFile(projectId, systemType, subSystemName);
-    }
 
     /**
      * 查询子系统嵌套url
@@ -60,6 +47,7 @@ public class StaticFilesController extends BaseController<StaticFiles> {
      * @param projectId 项目ID
      * @return
      */
+    @ApiOperation(value = "子系统嵌套", notes = "子系统嵌套")
     @GetMapping("/querySubsystemUrl")
     public JsonResult<StaticFileModel> querySubsystemUrl(@RequestParam String projectId) {
         return staticFilesService.querySubsystemUrl(projectId);

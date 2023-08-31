@@ -18,13 +18,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import static org.quartz.SimpleScheduleBuilder.simpleSchedule;
 
-/**
- * @description:报警定时任务服务
- * @author:LuoGuanhyi
- * @company:PersagyTechnologyCo.,Ltd
- * @since:2020/9/18 001820:11
- * @version:V1.0
- **/
 @Slf4j
 @Service
 public class QuartzServiceImpl {
@@ -178,81 +171,6 @@ public class QuartzServiceImpl {
         }
 
     }
-
-    /**
-     * @param startTime:
-     * @param endTime:
-     * @param beforeMinute:
-     * @param jobName:
-     * @param jobGroupName:
-     * @param jobDataMap:
-     * @param jobClass:
-     * @param timeInterval: 例子：DateBuilder.IntervalUnit.DAY
-     * @param unit:
-     * @description: 循环的定时任务
-     * @author: LuoGuangyi
-     * @createTime: 2021/03/30 16:56
-     * @return: void
-     * @expression
-     */
-    public void addCycleJob(Date startTime, Date endTime, long beforeMinute, String jobName, String jobGroupName, JobDataMap jobDataMap, Class<? extends Job> jobClass, int timeInterval, DateBuilder.IntervalUnit unit) throws SchedulerException {
-        JobKey jobKey = new JobKey(jobName, jobGroupName);
-        if (startTime.before(new Date())) {
-            log.error("执行时间【{}】为历史时间，没有机会执行；{}", DateConvertUtil.formatDate(startTime), jobKey);
-            return;
-        }
-        //处理提前执行时间
-        Date warnTime = beforeMinute == 0 ? startTime : DateConvertUtil.localDateTime2Date(DateConvertUtil.date2LocalDateTime(startTime).minusMinutes(beforeMinute));
-        //不加同步控制，并发添加修改很大几率报错！！！！
-        synchronized (jobKey.toString().intern()) {
-            JobDetail jobDetail = JobBuilder.newJob(jobClass).withIdentity(jobKey).requestRecovery().build();
-            CalendarIntervalTrigger trigger = TriggerBuilder.newTrigger()
-                    .withIdentity("trigger_" + jobName, jobGroupName)
-                    .withSchedule(CalendarIntervalScheduleBuilder.calendarIntervalSchedule()
-                            .withInterval(timeInterval, unit).withMisfireHandlingInstructionIgnoreMisfires())
-                    .startAt(warnTime)
-                    .endAt(endTime)
-                    .usingJobData(jobDataMap).build();
-            //已经存在的job实例和触发器自动覆盖 job实 例 唯 一标识：
-            HashSet<Trigger> triggerSet = new HashSet<Trigger>();
-            Date fireTime = trigger.getFireTimeAfter(DateUtil.offsetMinute(warnTime, -1).toJdkDate());
-            if (fireTime != null) {
-                log.info("{}执行时间为:【{}】，设置时间为【{}】,提前分钟数：{}", jobKey, DateConvertUtil.formatDate(fireTime), DateConvertUtil.formatDate(warnTime), beforeMinute);
-            } else {
-                log.warn("执行时间为 空!,添加的任务没有机会执行{}", jobKey);
-            }
-            triggerSet.add(trigger);
-            quartzScheduler.scheduleJob(jobDetail, triggerSet, true);
-        }
-    }
-
-
-    /**
-     * @param jobName:job名称
-     * @param jobGroupName:job分组名称
-     * @description:删除定时任务
-     * @exception:
-     * @author: LuoGuangyi
-     * @company: Persagy Technology Co.,Ltd
-     * @return: java.lang.String
-     * @since: 2020/09/29 9:23
-     * @version: V1.0
-     */
-    public String deleteJob(String jobName, String jobGroupName) throws SchedulerException {
-        JobKey jobKey = new JobKey(jobName, jobGroupName);
-        synchronized (jobKey.toString().intern()) {
-            boolean checkExists = quartzScheduler.checkExists(jobKey);
-            if (checkExists) {
-                quartzScheduler.deleteJob(jobKey);
-                log.warn("删除定时任务{}", jobKey);
-            } else {
-                log.warn("定时任务不存在{}", jobKey);
-            }
-
-        }
-        return "success!";
-    }
-
 
     public synchronized String deleteJobByJobGroupNames(String jobGroupName) throws SchedulerException {
         GroupMatcher<JobKey> matcher = GroupMatcher.groupEquals(jobGroupName);

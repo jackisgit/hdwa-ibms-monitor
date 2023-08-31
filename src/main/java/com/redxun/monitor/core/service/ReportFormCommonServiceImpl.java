@@ -1,7 +1,5 @@
-
 package com.redxun.monitor.core.service;
 
-import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -31,11 +29,9 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
-
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -211,6 +207,13 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
     }
 
 
+    /**
+     * @description: 导出报表数据
+     * @param: reportFormDataExportDto
+     * @return:
+     * @author LiuRS
+     * @date: 2023/8/1 15:18
+     */
     public void exportReportFormData(ReportFormDataExportDto reportFormDataExportDto, HttpServletResponse response) throws IOException {
         List<String> objectIds = reportFormDataExportDto.getObjectId();
         String projectId = reportFormDataExportDto.getProjectId();
@@ -307,6 +310,11 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         IoUtil.close(out);
     }
 
+    /**
+     * @description: 查询楼层平均曲线（环境品质）
+     * @param: queryReportHistoryCurveDto
+     * @return:
+     */
     public JsonResult queryReportHistoryCureAvg(QueryReportHistoryCurveAvgDto queryReportHistoryCurveDto) {
         JSONObject jsonObject = null;
         try {
@@ -320,6 +328,11 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         return JsonResult.Success().setData(jsonObject);
     }
 
+    /**
+     * @description: 查询单个点位历史曲线（趋势图）
+     * @param: queryReportHistoryCurveDto
+     * @return:
+     */
     public JsonResult queryReportHistoryCure(QueryReportHistoryCurveDto queryReportHistoryCurveDto) {
         List<Map<String, String>> list = null;
         try {

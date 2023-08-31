@@ -1,15 +1,3 @@
-
-/**
- * <pre>
- *
- * 描述：系统图维护实体类定义
- * 表:w_static_files
- * 作者：liurs
- * 邮箱: 
- * 日期:2023-07-24 16:14:12
- * 版权：万达
- * </pre>
- */
 package com.redxun.monitor.core.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
@@ -44,11 +32,6 @@ public class StaticFiles  extends BaseExtEntity<java.lang.String> {
     @TableField(value = "ALIAS_NAME_")
     private String aliasName;
 
-//    /***
-//     * 公司ID
-//     */
-//    @TableField(value = "COMPANY_ID_")
-//    private String companyId;
     /***
      * 加密系统图配置参数json
      */

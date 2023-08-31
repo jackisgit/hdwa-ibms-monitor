@@ -5,6 +5,11 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * @description: 结束视频墙轮询
+ * @author liurs
+ * @date: 2023/08/31 10:53
+ */
 @Data
 @ApiModel(value = "开启/结束视频墙轮询")
 @NoArgsConstructor

@@ -1,8 +1,8 @@
 package com.redxun.monitor.core.dto;
 
+import io.swagger.annotations.ApiModel;
 import lombok.Data;
 import java.io.Serializable;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -12,6 +12,7 @@ import java.util.Map;
  * @date: 2023/8/1 15:25
  */
 @Data
+@ApiModel(value = "报表数据dto")
 public class ReportFormDataDto implements Serializable {
 
 

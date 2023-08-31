@@ -1,6 +1,5 @@
 package com.redxun.monitor.core.controller;
 
-import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.monitor.core.dto.*;
@@ -12,12 +11,9 @@ import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-
 import javax.servlet.http.HttpServletResponse;
-import javax.validation.Valid;
 import java.io.IOException;
-import java.util.List;
-import java.util.Map;
+
 
 /**
  * @author Liurs
