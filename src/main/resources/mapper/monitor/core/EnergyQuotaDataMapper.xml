@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.redxun.monitor.core.mapper.EnergyQuotaDataMapper">
+
+    <select id="queryRatedData" resultType="com.redxun.monitor.core.dto.RatedData" parameterType="java.lang.String">
+        select id_,ratedValue_,`time_`
+        from `energy_rated_data`
+        where CONCAT(YEAR(time),SUBSTR(time,6,2)) = #{queryTime}
+        and projectId= #{projectId}
+  	</select>
+
+    <select id="queryMonthSumRatedData" resultType="com.redxun.monitor.core.dto.RatedData" parameterType="java.lang.String">
+        select sum(ratedValue_) ratedValue
+        from `energy_rated_data`
+        where CONCAT(YEAR(time),SUBSTR(time,6,2)) = #{queryTime}
+        and projectId= #{projectId}
+  	</select>
+
+    <select id="queryYearSumRatedData" resultType="com.redxun.monitor.core.dto.RatedData" parameterType="java.lang.String">
+        select sum(ratedValue_) ratedValue
+        from `energy_rated_data`
+        where CONCAT(YEAR(time)) = left(#{queryTime},4)
+        and projectId= #{projectId}
+  	</select>
+
+    <select id="queryDaySumRatedData" resultType="com.redxun.monitor.core.dto.RatedData" parameterType="java.lang.String">
+        select ratedValue_
+        from `energy_rated_data`
+        where CONCAT(YEAR(time),SUBSTR(time,6,2),SUBSTR(time,9,2)) = #{queryTime}
+        and projectId= #{projectId}
+  	</select>
+
+</mapper>

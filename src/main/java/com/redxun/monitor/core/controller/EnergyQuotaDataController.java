@@ -4,7 +4,9 @@ import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.monitor.core.dto.EnergyQuotaParamDTO;
+import com.redxun.monitor.core.dto.RatedData;
 import com.redxun.monitor.core.entity.EnergyQuotaData;
+import com.redxun.monitor.core.mapper.EnergyQuotaDataMapper;
 import com.redxun.monitor.core.service.EnergyQuotaDataServiceImpl;
 import com.redxun.web.controller.BaseController;
 import io.swagger.annotations.Api;
@@ -37,6 +39,8 @@ public class EnergyQuotaDataController extends BaseController<EnergyQuotaData> {
     @Autowired
     EnergyQuotaDataServiceImpl energyQuotaDataService;
 
+    @Autowired
+    private EnergyQuotaDataMapper ratedDataMapper;
 
     @Override
     public BaseService getBaseService() {
@@ -88,6 +92,50 @@ public class EnergyQuotaDataController extends BaseController<EnergyQuotaData> {
             return JsonResult.Fail("导入日期不能为空");
         }
         return  energyQuotaDataService.importExcel(file, projectId, quotaTime);
+    }
+
+    /**
+     * 查询日能耗额定值
+     * @param queryTime
+     * @return
+     */
+    @ApiOperation(value = "查询日能耗额定值", notes = "查询日能耗额定值")
+    @GetMapping("/queryRatedData")
+    List<RatedData> queryRatedData(String queryTime,String projectId){
+        List<RatedData> ratedData = ratedDataMapper.queryRatedData(queryTime,projectId);
+        return ratedData;
+    }
+
+
+    @ApiOperation(value = "查询月能耗额定值", notes = "查询月能耗额定值")
+    @PostMapping("/queryMonthSumRatedData")
+    public RatedData queryMonthSumRatedData(String queryTime,String projectId) {
+        RatedData monthSumRatedData = ratedDataMapper.queryMonthSumRatedData(queryTime,projectId);
+        return monthSumRatedData;
+    }
+
+    /**
+     * 查询年能耗额定值
+     * @param queryTime
+     * @return
+     */
+    @ApiOperation(value = "查询年能耗额定值", notes = "查询年能耗额定值")
+    @GetMapping("/queryYearSumRatedData")
+    RatedData queryYearSumRatedData(String queryTime,String projectId){
+        RatedData yearSumRatedData = ratedDataMapper.queryYearSumRatedData(queryTime,projectId);
+        return yearSumRatedData;
+    }
+
+    /**
+     * 查询今日能耗额定值
+     * @param queryTime
+     * @return
+     */
+    @ApiOperation(value = "查询今日能耗额定值", notes = "查询今日能耗额定值")
+    @GetMapping("/queryDaySumRatedData")
+    RatedData queryDaySumRatedData(String queryTime,String projectId){
+        RatedData daySumRatedData = ratedDataMapper.queryDaySumRatedData(queryTime,projectId);
+        return daySumRatedData;
     }
 }
 
