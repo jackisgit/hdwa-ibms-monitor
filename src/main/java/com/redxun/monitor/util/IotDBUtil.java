@@ -1,7 +1,5 @@
 package com.redxun.monitor.util;
 
-
-import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.redxun.monitor.config.IotdbConfig;
@@ -9,19 +7,16 @@ import com.redxun.monitor.constants.DataConstant;
 import com.redxun.monitor.core.dto.QueryReportHistoryCurveAvgDto;
 import com.redxun.monitor.core.dto.QueryReportHistoryCurveDto;
 import com.redxun.monitor.core.dto.ReportFormDataDto;
-import io.swagger.models.auth.In;
 import org.apache.commons.lang.StringUtils;
 import org.apache.iotdb.isession.IDataIterator;
 import org.apache.iotdb.rpc.IoTDBConnectionException;
 import org.apache.iotdb.rpc.StatementExecutionException;
-import org.apache.iotdb.session.SessionDataSet;
 import org.apache.iotdb.session.pool.SessionDataSetWrapper;
 import org.apache.iotdb.session.pool.SessionPool;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,10 +28,6 @@ public class IotDBUtil {
 
     @Autowired
     IotdbConfig iotdbConfig;
-    
-
-
-    private String groupCode = "WD";
 
     private final static Logger logger = LoggerFactory.getLogger(IotDBUtil.class);
 
@@ -138,8 +129,6 @@ public class IotDBUtil {
 
     public List<Map<String, String>> queryGroupByData(String sql, ReportFormDataDto equipListRequestDto) {
         Map<String, String> property2Meter = equipListRequestDto.getProperty2Meter();
-        String projectId = equipListRequestDto.getProjectId();
-        String classCode = equipListRequestDto.getClassCode();
         //TODO 通过projectId, classCode获取点位信息
         Map<String, JSONArray> funcidMap = new HashMap<>() ;// queryFuncId(projectId, classCode);
         SessionDataSetWrapper sessionDataSetWrapper = null;
@@ -165,10 +154,6 @@ public class IotDBUtil {
                         devicePointsMap.put(property, null);
                     }
                 }
-                //空值过滤
-//                if(ConvertUtil.checkObjAllFieldsIsNull(devicePointsMap)){
-//                    continue;
-//                }
                 devicePointsMap.put("time", iterator.getString("Time"));
                 list.add(devicePointsMap);
             }
@@ -460,37 +445,10 @@ public class IotDBUtil {
             sql.append("),");
             sql.append(period);
             sql.append(") ");
-//            sql.append("without null any");
         }
-//        sql.append(" order by time desc");
         return sql.toString();
     }
-//
-//
-//    public String assemblingCurveFlow(QueryReportHistoryCurveDto queryReportHistoryCurveDto) {
-//        String projectId = queryReportHistoryCurveDto.getProjectId();
-//        String property = queryReportHistoryCurveDto.getProperty();
-//        String objectId = queryReportHistoryCurveDto.getObjectId();
-//        String weekTime = String.valueOf(ConvertUtil.getWeekAwayTime());
-//        String nowTime = String.valueOf(ConvertUtil.geNowDayTime());
-//        StringBuffer sql = new StringBuffer("select  MAX_VALUE(");
-//        sql.append(property);
-//        sql.append(")");
-//        sql.append(" as " + property);
-//        sql.append(" from ");
-//        sql.append(DataConstant.IOTDB_ROOT + ".");
-//        sql.append(DataConstant.IOTDB_GROUP + ".");
-//        sql.append(projectId + ".");
-//        sql.append(objectId);
-//        if (StringUtils.isNotBlank(weekTime) && StringUtils.isNotBlank(nowTime)) {
-//            sql.append(" group by ([ ");
-//            sql.append(weekTime);
-//            sql.append(",");
-//            sql.append(nowTime);
-//            sql.append("),24h)");
-//        }
-//        return sql.toString();
-//    }
+
 
 
     /**

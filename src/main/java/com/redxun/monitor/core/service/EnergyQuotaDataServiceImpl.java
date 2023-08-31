@@ -1,0 +1,168 @@
+
+package com.redxun.monitor.core.service;
+
+import cn.afterturn.easypoi.excel.ExcelExportUtil;
+import cn.afterturn.easypoi.excel.ExcelImportUtil;
+import cn.afterturn.easypoi.excel.entity.ExportParams;
+import cn.afterturn.easypoi.excel.entity.ImportParams;
+import cn.afterturn.easypoi.excel.entity.enmus.ExcelType;
+import cn.afterturn.easypoi.excel.entity.params.ExcelExportEntity;
+import cn.hutool.core.date.DateUtil;
+import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.redxun.common.base.db.BaseDao;
+import com.redxun.common.base.db.BaseService;
+import com.redxun.common.base.entity.JsonResult;
+import com.redxun.common.service.impl.SuperServiceImpl;
+import com.redxun.monitor.core.dto.EnergyQuotaExcelDTO;
+import com.redxun.monitor.core.dto.EnergyQuotaParamDTO;
+import com.redxun.monitor.core.entity.EnergyQuotaData;
+import com.redxun.monitor.core.mapper.EnergyQuotaDataMapper;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.URLEncoder;
+import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
+
+/**
+* [w_energy_quota_data]业务服务类
+*/
+@Service
+public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaDataMapper, EnergyQuotaData> implements BaseService<EnergyQuotaData> {
+
+    @Resource
+    private EnergyQuotaDataMapper energyQuotaDataMapper;
+
+    @Override
+    public BaseDao<EnergyQuotaData> getRepository() {
+        return energyQuotaDataMapper;
+    }
+
+    public JsonResult<List<EnergyQuotaData>> queryEnergyQuotaData(EnergyQuotaParamDTO param) {
+        LocalDate quotaTime = param.getQuotaTime();
+        String projectId = param.getProjectId();
+        // 本月第一天
+        LocalDate firstDay = LocalDate.of(quotaTime.getYear(), quotaTime.getMonthValue(), 1);
+        // 本月最后一天
+        LocalDate lastDay = quotaTime.with(TemporalAdjusters.lastDayOfMonth());
+        LambdaUpdateWrapper<EnergyQuotaData> wrapper = Wrappers.lambdaUpdate();
+        wrapper.between(EnergyQuotaData::getTime,firstDay,lastDay);
+        wrapper.eq(EnergyQuotaData::getProjectId,projectId);
+        List<EnergyQuotaData> list = energyQuotaDataMapper.selectList(wrapper);
+        return JsonResult.Success().setData(list);
+    }
+
+    public JsonResult<Object> updateEnergyQuotaData(String id, Double ratedValue) {
+        EnergyQuotaData energyQuotaData = new EnergyQuotaData();
+        energyQuotaData.setId(Long.parseLong(id));
+        energyQuotaData.setRatedValue(ratedValue);
+        energyQuotaDataMapper.updateById(energyQuotaData);
+        return JsonResult.Success().setData("修改成功");
+    }
+
+
+    public void exportTemplate(HttpServletResponse response, String projectId, LocalDate quotaTime) {
+        String title = String.format("%d年%d月", quotaTime.getYear(), quotaTime.getMonth().getValue());
+        ExportParams exportParams = new ExportParams(title, "能源定额表");
+        exportParams.setType(ExcelType.XSSF);
+        Workbook workbook = ExcelExportUtil.exportExcel(exportParams, getExcelStyle(projectId, quotaTime), new ArrayList<>());
+        trackToEXCEL(response, workbook, title + "能源定额表");
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public JsonResult<Object> importExcel(MultipartFile file, String projectId, LocalDate quotaTime)  {
+        LocalDate firstDay = LocalDate.of(quotaTime.getYear(), quotaTime.getMonthValue(), 1);
+        LocalDate lastDay = quotaTime.with(TemporalAdjusters.lastDayOfMonth());
+        ImportParams importParams = new ImportParams();
+        // 表格标题行数,默认0
+        importParams.setTitleRows(1);
+        try {
+            // 导出数据 参数1:当如excel文件  参数2:导入对象的类型 参数3:导入参数配置
+            List<EnergyQuotaExcelDTO> excelDataList = ExcelImportUtil.importExcel(file.getInputStream(), EnergyQuotaExcelDTO.class, importParams);
+            if (CollectionUtils.isEmpty(excelDataList)) {
+                return JsonResult.Fail("导入数据为空");
+            }
+            List<EnergyQuotaData> insertList = new ArrayList<>();
+            for (EnergyQuotaExcelDTO energyRatedExcel:excelDataList){
+                EnergyQuotaData data = new EnergyQuotaData();
+                data.setRatedValue(Double.valueOf(energyRatedExcel.getRated()));
+                data.setTime(DateUtil.parse(energyRatedExcel.getTime()));
+                data.setProjectId(projectId);
+                insertList.add(data);
+            }
+            // 删除当月定额
+            LambdaQueryWrapper<EnergyQuotaData> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(EnergyQuotaData::getProjectId, projectId);
+            wrapper.ge(EnergyQuotaData::getTime, firstDay);
+            wrapper.le(EnergyQuotaData::getTime, lastDay);
+            energyQuotaDataMapper.delete(wrapper);
+            saveBatch(insertList);
+        }catch (Exception e){
+            return JsonResult.Fail("导入失败");
+        }
+        return JsonResult.Success().setData("导入成功");
+    }
+
+    /**
+     * 导出单元格样式
+     *
+     * @param projectId
+     * @param nowDate
+     * @return
+     */
+    private List<ExcelExportEntity> getExcelStyle(String projectId, LocalDate nowDate) {
+        List<ExcelExportEntity> colList = new ArrayList<>();
+        ExcelExportEntity colEntity = new ExcelExportEntity("时间", "time", 8);
+        colEntity.setNeedMerge(true);
+        colList.add(colEntity);
+
+        colEntity = new ExcelExportEntity("实际能耗", "real", 16);
+        colEntity.setNeedMerge(true);
+        colList.add(colEntity);
+
+        colEntity = new ExcelExportEntity("计划能耗", "rated", 12);
+        colEntity.setNeedMerge(true);
+        colList.add(colEntity);
+
+        return colList;
+    }
+
+    /**
+     * 文件写入下载流
+     *
+     * @param response
+     * @param wb
+     * @param sheetName
+     */
+    public static void trackToEXCEL(HttpServletResponse response, Workbook wb, String sheetName) {
+
+        OutputStream out = null;
+        try {
+            out = response.getOutputStream();
+            response.setContentType("application/vnd.ms-excel");
+            response.setHeader("Content-Disposition", "attachment; filename="
+                    + URLEncoder.encode(sheetName + ".xlsx", "UTF-8"));
+            wb.write(out);
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            try {
+                out.close();
+            } catch (IOException e) {
+                e.printStackTrace();
+            }
+        }
+    }
+}
