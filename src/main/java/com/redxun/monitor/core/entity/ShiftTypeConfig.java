@@ -9,8 +9,6 @@ import com.redxun.common.base.entity.BaseExtEntity;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-import java.util.ArrayList;
-import java.util.List;
 
 
 @Setter
@@ -26,7 +24,7 @@ public class ShiftTypeConfig  extends BaseExtEntity<java.lang.String> {
     /***
      * 交接班班次
      */
-    @TableId(value = "SHIFT_TYPE_",type = IdType.INPUT)
+    @TableId(value = "SHIFT_TYPE_",type = IdType.ASSIGN_ID)
 	private String shiftType;
 
     /***
@@ -45,13 +43,13 @@ public class ShiftTypeConfig  extends BaseExtEntity<java.lang.String> {
      * 顺序
      */
     @TableField(value = "SEQUENCE_")
-    private Short sequence;
+    private Integer sequence;
 
     /***
      * 有效状态
      */
     @TableField(value = "VALID_")
-    private Short valid;
+    private Integer valid;
 
     /***
      * 开始时间
