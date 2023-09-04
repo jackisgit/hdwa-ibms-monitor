@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.redxun.monitor.core.mapper.SchedulePlanMapper">
+
+    <resultMap id="SchedulePlan" type="com.redxun.monitor.core.entity.SchedulePlan">
+                <id property="id" column="id_" jdbcType="NUMERIC"/>
+                <result property="projectId" column="project_id_" jdbcType="VARCHAR"/>
+                <result property="shiftType" column="shift_type_" jdbcType="VARCHAR"/>
+                <result property="username" column="username_" jdbcType="VARCHAR"/>
+                <result property="employeeName" column="employee_name_" jdbcType="VARCHAR"/>
+                <result property="jobName" column="job_name_" jdbcType="VARCHAR"/>
+                <result property="scheduleDate" column="schedule_date_" jdbcType="DATE"/>
+                <result property="weekNo" column="week_no_" jdbcType="NUMERIC"/>
+                <result property="createTime" column="create_time_" jdbcType="TIMESTAMP"/>
+                <result property="updateTime" column="update_time_" jdbcType="TIMESTAMP"/>
+                <result property="delFlag" column="del_flag_" jdbcType="NUMERIC"/>
+    </resultMap>
+
+    <resultMap id="ListResultMap" type="com.redxun.monitor.core.dto.SchedulePlanDTO">
+        <result column="username" property="username"/>
+        <result column="employee_name" property="employeeName"/>
+        <result column="job_name" property="jobName"/>
+        <collection property="calendarList" ofType="com.redxun.monitor.core.dto.EmployeeCalendarDTO">
+            <id column="id" property="id"/>
+            <result column="schedule_date" property="scheduleDate"/>
+            <result column="week_no" property="weekNo"/>
+            <result column="shift_type" property="shiftType"/>
+            <result column="shift_name" property="shiftName"/>
+        </collection>
+    </resultMap>
+
+
+    <select id="query" resultType="com.redxun.monitor.core.entity.SchedulePlan" parameterType="java.util.Map">
+        select id_,project_id_,shift_type_,username_,employee_name_,job_name_,schedule_date_,week_no_,create_time_,update_time_,del_flag_ from w_schedule_plan
+        <where>
+            <if test="@rx.Ognl@isNotEmpty(w.whereSql)">
+                ${w.whereSql}
+            </if>
+        </where>
+        <if test="@rx.Ognl@isNotEmpty(w.orderBySql)">
+            ORDER BY ${w.orderBySql}
+        </if>
+        <if test="@rx.Ognl@isEmpty(w.orderBySql)">
+            ORDER BY  id_ DESC
+        </if>
+    </select>
+
+
+    <select id="queryList" resultMap="ListResultMap">
+        select
+            sp.id_ id , sp.username_ username, sp.employee_name_ employee_name, sp.job_name_ job_name, sp.schedule_date_ schedule_date, sp.week_no_ week_no, st.shift_type_ shift_type, st.shift_name_ shift_name
+        from
+            w_schedule_plan sp
+        inner join w_shift_type st on st.shift_type_ = sp.shift_type_
+        where
+            st.project_id_ = #{projectId}
+            and sp.schedule_date_ between #{startDate} and #{endDate}
+            and sp.del_flag_ = 0
+        order by sp.schedule_date_
+    </select>
+
+</mapper>
+
+

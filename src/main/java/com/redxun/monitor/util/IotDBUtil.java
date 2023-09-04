@@ -218,6 +218,7 @@ public class IotDBUtil {
         List<Map<String, String>> list = new ArrayList<>();
         SessionPool sessionPool = iotdbConfig.getSessionPool();
         try {
+            logger.info("查询sql语句为" + sql);
             sessionDataSetWrapper = sessionPool.executeQueryStatement(sql);
             List<String> columnNames = sessionDataSetWrapper.getColumnNames();
             IDataIterator iterator = sessionDataSetWrapper.iterator();
@@ -297,7 +298,7 @@ public class IotDBUtil {
 ////            sessionDataSetWrapper.close();
 ////            sessionPool.closeResultSet(sessionDataSetWrapper);
 //        }
-//        return resultList;
+//        return resultList;X
 //    }
 //
 //
@@ -308,6 +309,7 @@ public class IotDBUtil {
         String classCode = queryReportHistoryCurveDto.getClassCode();
         List<String> floorObject = queryReportHistoryCurveDto.getFloorObject();
         Long sameTime = ConvertUtil.getSameDayTime();
+
         Long nowTime = ConvertUtil.geNowDayTime();
         for (String floorId : floorObject) {
             StringBuffer sql = new StringBuffer("select ");

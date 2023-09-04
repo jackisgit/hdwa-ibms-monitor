@@ -18,6 +18,7 @@ import com.redxun.monitor.core.dto.EnergyQuotaExcelDTO;
 import com.redxun.monitor.core.dto.EnergyQuotaParamDTO;
 import com.redxun.monitor.core.entity.EnergyQuotaData;
 import com.redxun.monitor.core.mapper.EnergyQuotaDataMapper;
+import com.redxun.monitor.util.ExcelUtil;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -92,7 +93,7 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
         ExportParams exportParams = new ExportParams(title, "能源定额表");
         exportParams.setType(ExcelType.XSSF);
         Workbook workbook = ExcelExportUtil.exportExcel(exportParams, getExcelStyle(projectId, quotaTime), new ArrayList<>());
-        trackToEXCEL(response, workbook, title + "能源定额表");
+        ExcelUtil.trackToEXCEL(response, workbook, title + "能源定额表");
     }
 
     /***
@@ -158,32 +159,5 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
         colList.add(colEntity);
 
         return colList;
-    }
-
-    /**
-     * 文件写入下载流
-     *
-     * @param response
-     * @param wb
-     * @param sheetName
-     */
-    public static void trackToEXCEL(HttpServletResponse response, Workbook wb, String sheetName) {
-
-        OutputStream out = null;
-        try {
-            out = response.getOutputStream();
-            response.setContentType("application/vnd.ms-excel");
-            response.setHeader("Content-Disposition", "attachment; filename="
-                    + URLEncoder.encode(sheetName + ".xlsx", "UTF-8"));
-            wb.write(out);
-        } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
-            try {
-                out.close();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
-        }
     }
 }

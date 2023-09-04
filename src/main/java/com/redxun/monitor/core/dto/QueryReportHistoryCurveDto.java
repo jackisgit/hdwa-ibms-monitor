@@ -16,18 +16,18 @@ import java.io.Serializable;
 @NoArgsConstructor
 public class QueryReportHistoryCurveDto  implements Serializable {
 
-    @ApiModelProperty(value = "项目id", position = 2, required = true)
+    @ApiModelProperty(value = "项目id")
     private String projectId;
 
-    @ApiModelProperty(value = "属性标识", position = 3, required = true)
+    @ApiModelProperty(value = "属性标识")
     private String property;
 
-    @ApiModelProperty(value = "设备id", position = 5, required = true)
+    @ApiModelProperty(value = "设备id")
     private String objectId;
 
-    @ApiModelProperty(value = "开始时间", position = 6, required = true)
+    @ApiModelProperty(value = "开始时间")
     private Long startTime;
 
-    @ApiModelProperty(value = "结束时间", position = 7, required = true)
+    @ApiModelProperty(value = "结束时间")
     private Long endTime;
 }

@@ -18,16 +18,16 @@ import java.util.List;
 @NoArgsConstructor
 public class QueryReportHistoryCurveAvgDto implements Serializable {
 
-    @ApiModelProperty(value = "项目id", position = 2, required = true)
+    @ApiModelProperty(value = "项目id")
     private String projectId;
 
-    @ApiModelProperty(value = "属性标识", position = 3, required = true)
+    @ApiModelProperty(value = "属性标识")
     private String property;
 
-    @ApiModelProperty(value = "设备类型", position = 4, required = true)
+    @ApiModelProperty(value = "设备类型")
     private String classCode;
 
-    @ApiModelProperty(value = "楼层ids", position = 5, required = true)
+    @ApiModelProperty(value = "楼层ids")
     private List<String> floorObject;
 
 }
