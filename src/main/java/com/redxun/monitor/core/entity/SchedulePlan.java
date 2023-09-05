@@ -10,6 +10,8 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
+import java.util.Date;
+
 
 @Setter
 @Getter
@@ -61,7 +63,7 @@ public class SchedulePlan  extends BaseExtEntity<java.lang.String> {
      * 排班日期
      */
     @TableField(value = "schedule_date_")
-    private java.util.Date scheduleDate;
+    private Date scheduleDate;
 
     /***
      * 星期几

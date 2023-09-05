@@ -2,32 +2,41 @@
 package com.redxun.monitor.core.service;
 
 import cn.afterturn.easypoi.excel.ExcelExportUtil;
+import cn.afterturn.easypoi.excel.ExcelImportUtil;
 import cn.afterturn.easypoi.excel.entity.ExportParams;
+import cn.afterturn.easypoi.excel.entity.ImportParams;
 import cn.afterturn.easypoi.excel.entity.enmus.ExcelType;
 import cn.afterturn.easypoi.excel.entity.params.ExcelExportEntity;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
-import com.redxun.monitor.core.dto.EmployeeCalendarDTO;
-import com.redxun.monitor.core.dto.SchedulePlanDTO;
+import com.redxun.monitor.core.dto.*;
 import com.redxun.monitor.core.entity.SchedulePlan;
 import com.redxun.monitor.core.entity.ShiftTypeConfig;
 import com.redxun.monitor.core.mapper.SchedulePlanMapper;
 import com.redxun.monitor.util.ExcelUtil;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.annotation.Resource;
+import javax.json.Json;
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.lang.reflect.Field;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -113,7 +122,9 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
      */
     private List<ExcelExportEntity> getExcelStyle(String projectId, LocalDate nowDate) {
         List<ShiftTypeConfig> shiftTypeDTOList = getAndValidShiftType(projectId);
-
+//        if (CollectionUtils.isEmpty(shiftTypeDTOList)) {
+//            return JsonResult.Fail("请先设置交接班班次");
+//        }
         Date date = Date.from(nowDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
         int daysOfMonth = getDaysOfMonth(date);
 
@@ -175,12 +186,88 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
     private List<ShiftTypeConfig> getAndValidShiftType(String projectId) {
         ShiftTypeConfig shiftTypeDTO = new ShiftTypeConfig();
         shiftTypeDTO.setProjectId(projectId);
-        List<ShiftTypeConfig> shiftTypeDTOList = new ArrayList<>();
-
-//        List<ShiftTypeConfig> shiftTypeDTOList = shiftTypeConfigService.listShiftType(shiftTypeDTO);
-//        if (CollectionUtils.isEmpty(shiftTypeDTOList)) {
-//            return JsonResult.Fail("请先设置交接班班次");
-//        }
+        List<ShiftTypeConfig> shiftTypeDTOList = shiftTypeConfigService.queryShiftTypeConfig(shiftTypeDTO).getData();
         return shiftTypeDTOList;
+    }
+
+    public JsonResult importSchedulePlanTemplate(MultipartFile file, String projectId, LocalDate scheduleMonth) throws Exception {
+
+        ImportParams importParams = new ImportParams();
+        // 表格标题行数,默认0
+        importParams.setTitleRows(1);
+        // 表头行数,默认1
+        importParams.setHeadRows(2);
+        // 导出数据 参数1:当如excel文件  参数2:导入对象的类型 参数3:导入参数配置
+        List<SchedulePlanExcelDTO> excelDataList = ExcelImportUtil.importExcel(file.getInputStream(), SchedulePlanExcelDTO.class, importParams);
+        if (CollectionUtils.isEmpty(excelDataList)) {
+            return JsonResult.Fail("无导入数据");
+        }
+        if (excelDataList.stream().anyMatch(d -> StringUtils.isBlank(d.getUsername()))) {
+            return JsonResult.Fail("请检查万信账号是否有空数据");
+
+        } else if (excelDataList.stream().anyMatch(d -> StringUtils.isBlank(d.getEmployeeName()))) {
+            return JsonResult.Fail("请检查姓名是否有空数据");
+        } else if (excelDataList.stream().anyMatch(d -> StringUtils.isBlank(d.getJobName()))) {
+            return JsonResult.Fail("请检查职位是否有空数据");
+        }
+        Set<String> duplicateNumberSet = new HashSet<>();
+        Map<String, Long> map = excelDataList.stream().collect(Collectors.groupingBy(SchedulePlanExcelDTO::getUsername, Collectors.counting()));
+        map.entrySet().stream().filter(entry -> entry.getValue() > 1).map(Map.Entry::getKey).forEach(duplicateNumberSet::add);
+        if (!CollectionUtils.isEmpty(duplicateNumberSet)) {
+            return JsonResult.Fail(String.format("万信账号[%s]重复，请检查后重新输入", String.join(",", duplicateNumberSet)));
+        }
+        // 查询排班班次
+        List<ShiftTypeConfig> shiftTypeDTOList = getAndValidShiftType(projectId);
+        Date date = Date.from(scheduleMonth.atStartOfDay(ZoneId.systemDefault()).toInstant());
+        int daysOfMonth = getDaysOfMonth(date);
+        // 万信账号id
+        //TODO
+        Set<String> allNumberSet = new HashSet();//userDao.getIdNumberSet();
+        // 待新增记录
+        List<SchedulePlan> insertList = new ArrayList<>();
+        for (SchedulePlanExcelDTO dto : excelDataList) {
+            if (!allNumberSet.contains(dto.getUsername())) {
+                return JsonResult.Fail(String.format("万信账号%s不存在，请检查后重新输入", dto.getUsername()));
+            }
+            CalendarExcelDTO calendarDTO = dto.getCalenderList().get(0);
+            Field[] calendarField = calendarDTO.getClass().getDeclaredFields();
+            for (Field field : calendarField) {
+                field.setAccessible(true);
+                int dateNo = Integer.parseInt(field.getName().substring(4));
+                if (dateNo > daysOfMonth) {
+                    continue;
+                }
+                String shiftName = (String) field.get(calendarDTO);
+                if (StringUtils.isBlank(shiftName)) {
+                    return JsonResult.Fail(String.format(String.format("当前导入%d年%d月，共%d天，请检查%d号排班是否为空", scheduleMonth.getYear(), scheduleMonth.getMonth().getValue(), daysOfMonth, dateNo));
+                }
+                ShiftTypeConfig shiftTypeDTO = shiftTypeDTOList.stream().filter(s -> Objects.equals(s.getShiftName(), shiftName)).findAny().orElse(null);
+                if (Objects.isNull(shiftTypeDTO)) {
+                    return JsonResult.Fail(String.format("请检查%d号排班[%s]是否正确，或下载最新导入模板", dateNo, shiftName));
+                }
+                Calendar calendar = Calendar.getInstance();
+                calendar.set(scheduleMonth.getYear(), scheduleMonth.getMonth().minus(1).getValue(), dateNo); // 月份需要减1，因为Calendar中月份从0开始计数
+                SchedulePlan plan = new SchedulePlan();
+                plan.setProjectId(projectId);
+                plan.setShiftType(shiftTypeDTO.getShiftType());
+                plan.setUsername(dto.getUsername());
+                plan.setEmployeeName(dto.getEmployeeName());
+                plan.setJobName(dto.getJobName());
+                plan.setScheduleDate(calendar.getTime());
+                plan.setWeekNo(plan.getScheduleDate().getDayOfWeek().getValue());
+                plan.setCreateTime(new Date());
+                insertList.add(plan);
+            }
+        }
+        // 删除当月排班重新导入
+        LocalDate firstDay = LocalDate.of(scheduleMonth.getYear(), scheduleMonth.getMonthValue(), 1);
+        LocalDate lastDay = scheduleMonth.with(TemporalAdjusters.lastDayOfMonth());
+        LambdaQueryWrapper<SchedulePlan> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(SchedulePlan::getProjectId, projectId);
+        wrapper.ge(SchedulePlan::getScheduleDate, firstDay);
+        wrapper.le(SchedulePlan::getScheduleDate, lastDay);
+        schedulePlanMapper.delete(wrapper);
+        saveBatch(insertList);
+        return JsonResult.Success().setData("导入成功");
     }
 }

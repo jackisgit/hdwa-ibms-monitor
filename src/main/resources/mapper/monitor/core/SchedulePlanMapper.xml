@@ -51,7 +51,7 @@
             sp.id_ id , sp.username_ username, sp.employee_name_ employee_name, sp.job_name_ job_name, sp.schedule_date_ schedule_date, sp.week_no_ week_no, st.shift_type_ shift_type, st.shift_name_ shift_name
         from
             w_schedule_plan sp
-        inner join w_shift_type st on st.shift_type_ = sp.shift_type_
+        inner join w_shift_type_config st on st.shift_type_ = sp.shift_type_
         where
             st.project_id_ = #{projectId}
             and sp.schedule_date_ between #{startDate} and #{endDate}
