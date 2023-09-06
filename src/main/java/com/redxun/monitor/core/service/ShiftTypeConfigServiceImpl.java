@@ -10,7 +10,10 @@ import com.redxun.common.service.impl.SuperServiceImpl;
 import com.redxun.monitor.core.entity.ShiftTypeConfig;
 import com.redxun.monitor.core.mapper.ShiftTypeConfigMapper;
 import org.springframework.stereotype.Service;
+
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import javax.annotation.Resource;
 
@@ -35,6 +38,19 @@ public class ShiftTypeConfigServiceImpl extends SuperServiceImpl<ShiftTypeConfig
         .orderByAsc("SEQUENCE_");
         List<ShiftTypeConfig> shiftTypeConfigList = shiftTypeConfigMapper.selectList(queryWrapper);
         return JsonResult.Success().setData(shiftTypeConfigList);
+    }
+
+    public Map<String, String> queryShiftTypeConfigMap(ShiftTypeConfig shiftType) {
+        QueryWrapper<ShiftTypeConfig> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("PROJECT_ID_", shiftType.getProjectId())
+                .eq("VALID_", "1")
+                .orderByAsc("SEQUENCE_");
+        List<ShiftTypeConfig> shiftTypeConfigList = shiftTypeConfigMapper.selectList(queryWrapper);
+        Map<String, String> shiftTypeMap = new HashMap<>();
+        shiftTypeConfigList.forEach(shiftTypeConfig -> {
+            shiftTypeMap.put(shiftTypeConfig.getShiftType(), shiftTypeConfig.getShiftName());
+        });
+        return shiftTypeMap;
     }
 
     public JsonResult saveShiftTypeConfig(ShiftTypeConfig shiftType) {

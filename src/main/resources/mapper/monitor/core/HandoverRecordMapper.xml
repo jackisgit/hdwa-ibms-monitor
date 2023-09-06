@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.redxun.monitor.core.mapper.HandoverRecordMapper">
+
+    <resultMap id="HandoverRecord" type="com.redxun.monitor.core.entity.HandoverRecord">
+                <id property="handoverShiftId" column="HANDOVER_SHIFT_ID_" jdbcType="VARCHAR"/>
+                <result property="projectId" column="PROJECT_ID_" jdbcType="VARCHAR"/>
+                <result property="handoverPersonId" column="HANDOVER_PERSON_ID_" jdbcType="VARCHAR"/>
+                <result property="handoverPersonName" column="HANDOVER_PERSON_NAME_" jdbcType="VARCHAR"/>
+                <result property="shiftType" column="SHIFT_TYPE_" jdbcType="VARCHAR"/>
+                <result property="handoverPostionId" column="HANDOVER_POSTION_ID_" jdbcType="VARCHAR"/>
+                <result property="handoverPostionName" column="HANDOVER_POSTION_NAME_" jdbcType="VARCHAR"/>
+                <result property="handoverContent" column="HANDOVER_CONTENT_" jdbcType="VARCHAR"/>
+                <result property="handoverAlarm" column="HANDOVER_ALARM_" jdbcType="VARCHAR"/>
+                <result property="handoverTime" column="HANDOVER_TIME_" jdbcType="TIMESTAMP"/>
+                <result property="recipientId" column="RECIPIENT_ID_" jdbcType="VARCHAR"/>
+                <result property="recipientName" column="RECIPIENT_NAME_" jdbcType="VARCHAR"/>
+                <result property="recipientTime" column="RECIPIENT_TIME_" jdbcType="TIMESTAMP"/>
+                <result property="remark" column="REMARK_" jdbcType="VARCHAR"/>
+<!--                <result property="comments" column="COMMENTS_" jdbcType="VARCHAR"/>-->
+                <result property="handoverState" column="HANDOVER_STATE_" jdbcType="VARCHAR"/>
+                <result property="version" column="VERSION_" jdbcType="NUMERIC"/>
+                <result property="createTime" column="CREATE_TIME_" jdbcType="TIMESTAMP"/>
+                <result property="updateTime" column="UPDATE_TIME_" jdbcType="TIMESTAMP"/>
+                <result property="valid" column="VALID_" jdbcType="NUMERIC"/>
+                <result property="tenantId" column="TENANT_ID_" jdbcType="VARCHAR"/>
+                <result property="companyId" column="COMPANY_ID_" jdbcType="VARCHAR"/>
+                <result property="createBy" column="CREATE_BY_" jdbcType="VARCHAR"/>
+                <result property="updateBy" column="UPDATE_BY_" jdbcType="VARCHAR"/>
+                <result property="createDepId" column="CREATE_DEP_ID_" jdbcType="VARCHAR"/>
+    </resultMap>
+
+
+    <select id="query" resultType="com.redxun.monitor.core.entity.HandoverRecord" parameterType="java.util.Map">
+        select HANDOVER_SHIFT_ID_,PROJECT_ID_,HANDOVER_PERSON_ID_,HANDOVER_PERSON_NAME_,SHIFT_TYPE_,HANDOVER_POSTION_ID_,HANDOVER_POSTION_NAME_,HANDOVER_CONTENT_,HANDOVER_ALARM_,HANDOVER_TIME_,RECIPIENT_ID_,RECIPIENT_NAME_,RECIPIENT_TIME_,REMARK_,COMMENTS_,HANDOVER_STATE_,VERSION_,CREATE_TIME_,UPDATE_TIME_,VALID_,TENANT_ID_,COMPANY_ID_,CREATE_BY_,UPDATE_BY_,CREATE_DEP_ID_ from w_handover_record
+        <where>
+            <if test="@rx.Ognl@isNotEmpty(w.whereSql)">
+                ${w.whereSql}
+            </if>
+        </where>
+        <if test="@rx.Ognl@isNotEmpty(w.orderBySql)">
+            ORDER BY ${w.orderBySql}
+        </if>
+        <if test="@rx.Ognl@isEmpty(w.orderBySql)">
+            ORDER BY  HANDOVER_SHIFT_ID_ DESC
+        </if>
+    </select>
+
+</mapper>
+
+

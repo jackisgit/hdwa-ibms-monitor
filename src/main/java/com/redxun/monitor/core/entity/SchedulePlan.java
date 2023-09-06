@@ -26,7 +26,7 @@ public class SchedulePlan  extends BaseExtEntity<java.lang.String> {
     /***
      * id
      */
-    @TableId(value = "id_",type = IdType.INPUT)
+    @TableId(value = "id_",type = IdType.ASSIGN_ID)
 	private Long id;
 
     /***

@@ -1,8 +1,11 @@
 package com.redxun.monitor.util;
 
 
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.BeanUtils;
+
 import java.io.UnsupportedEncodingException;
 import java.math.BigDecimal;
 import java.text.ParseException;
@@ -1365,5 +1368,48 @@ public class ConvertUtil {
         }
         StringBuffer stringBuffer = convertString.deleteCharAt(convertString.length() - 1);
         return stringBuffer.toString();
+    }
+
+    //TODO  Page<Entity> 分页对象转 Page<Vo>  ( list 循环)
+    public static <T, V> IPage<V> pageVo(IPage<T> page, Class<V> v) {
+        IPage<V> vs = page.convert(item -> {
+            try {
+                V newv = (V) convert(item, v.newInstance().getClass());
+                return newv;
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            return null;
+        });
+        return vs;
+    }
+
+    /**
+     * TODO  dot ,Do ,entity 相互转换
+     * 同：BeanUtils.copyProperties(dtoEntity, newInstance);
+     *
+     * @param oldClass 原数据--Dto，Vo，entity
+     * @param newClass 转换为--Dto，Vo，entity
+     * @return
+     */
+    public static <E> E convert(Object oldClass, Class<E> newClass) {
+        // 判断oldClass 是否为空!
+        if (oldClass == null) {
+            return null;
+        }
+        // 判断newClass 是否为空
+        if (newClass == null) {
+            return null;
+        }
+        try {
+            // 创建新的对象实例
+            E newInstance = newClass.newInstance();
+            // 把原对象数据拷贝到新的对象
+            BeanUtils.copyProperties(oldClass, newInstance);
+            // 返回新对象
+            return newInstance;
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

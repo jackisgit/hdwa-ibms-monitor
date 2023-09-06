@@ -31,6 +31,7 @@ import javax.json.Json;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -226,9 +227,9 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
         // 待新增记录
         List<SchedulePlan> insertList = new ArrayList<>();
         for (SchedulePlanExcelDTO dto : excelDataList) {
-            if (!allNumberSet.contains(dto.getUsername())) {
+            /*if (!allNumberSet.contains(dto.getUsername())) {
                 return JsonResult.Fail(String.format("万信账号%s不存在，请检查后重新输入", dto.getUsername()));
-            }
+            }*/
             CalendarExcelDTO calendarDTO = dto.getCalenderList().get(0);
             Field[] calendarField = calendarDTO.getClass().getDeclaredFields();
             for (Field field : calendarField) {
@@ -239,14 +240,15 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
                 }
                 String shiftName = (String) field.get(calendarDTO);
                 if (StringUtils.isBlank(shiftName)) {
-                    return JsonResult.Fail(String.format(String.format("当前导入%d年%d月，共%d天，请检查%d号排班是否为空", scheduleMonth.getYear(), scheduleMonth.getMonth().getValue(), daysOfMonth, dateNo));
+                    return JsonResult.Fail(String.format(String.format("当前导入%d年%d月，共%d天，请检查%d号排班是否为空", scheduleMonth.getYear(), scheduleMonth.getMonth().getValue(), daysOfMonth, dateNo)));
                 }
                 ShiftTypeConfig shiftTypeDTO = shiftTypeDTOList.stream().filter(s -> Objects.equals(s.getShiftName(), shiftName)).findAny().orElse(null);
                 if (Objects.isNull(shiftTypeDTO)) {
                     return JsonResult.Fail(String.format("请检查%d号排班[%s]是否正确，或下载最新导入模板", dateNo, shiftName));
                 }
                 Calendar calendar = Calendar.getInstance();
-                calendar.set(scheduleMonth.getYear(), scheduleMonth.getMonth().minus(1).getValue(), dateNo); // 月份需要减1，因为Calendar中月份从0开始计数
+                // 月份需要减1，因为Calendar中月份从0开始计数
+                calendar.set(scheduleMonth.getYear(), scheduleMonth.getMonth().minus(1).getValue(), dateNo);
                 SchedulePlan plan = new SchedulePlan();
                 plan.setProjectId(projectId);
                 plan.setShiftType(shiftTypeDTO.getShiftType());
@@ -254,7 +256,7 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
                 plan.setEmployeeName(dto.getEmployeeName());
                 plan.setJobName(dto.getJobName());
                 plan.setScheduleDate(calendar.getTime());
-                plan.setWeekNo(plan.getScheduleDate().getDayOfWeek().getValue());
+                plan.setWeekNo(calendar.get(Calendar.DAY_OF_WEEK));
                 plan.setCreateTime(new Date());
                 insertList.add(plan);
             }
