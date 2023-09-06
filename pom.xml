@@ -35,6 +35,11 @@
             <groupId>com.redxun</groupId>
             <artifactId>jpaas-share</artifactId>
         </dependency>
+        <!-- 中台feign接口公共依赖 -->
+        <dependency>
+            <groupId>com.redxun</groupId>
+            <artifactId>jpaas-common-api</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>com.redxun</groupId>
