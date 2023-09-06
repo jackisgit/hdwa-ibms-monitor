@@ -1,7 +1,10 @@
 package com.redxun.monitor.core.dto;
 
 import com.alibaba.fastjson.JSONObject;
+import io.swagger.annotations.ApiModel;
 import lombok.Data;
+
+import java.io.Serializable;
 
 /**
  * @author Liurs
@@ -10,7 +13,8 @@ import lombok.Data;
  * @date 2023/8/7 15:06
  */
 @Data
-public class EquipPointDTO {
+@ApiModel(value = "设备点位信息")
+public class EquipPointDTO implements Serializable {
 
     /***
      * 信息点编码,同类型下唯一
@@ -37,7 +41,9 @@ public class EquipPointDTO {
      */
     private String formatter;
 
-    //数据类型
+    /***
+     * 数据类型
+     */
     private String dataType;
 
     @Override

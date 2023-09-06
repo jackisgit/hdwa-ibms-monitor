@@ -13,13 +13,18 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+
 /**
-* 逻辑编组dto
-*/
+ * @author huangxiang
+ * @version 1.0
+ * @description: 逻辑编组dto
+ * @date 2023/8/7 15:06
+ */
 @Data
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
+@ApiModel(value = "逻辑编组dto")
 public class LogicalGroupingDTO implements Serializable {
     /**
      * 主键id

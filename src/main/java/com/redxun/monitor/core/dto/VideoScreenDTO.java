@@ -1,15 +1,15 @@
 package com.redxun.monitor.core.dto;
 
-import lombok.Getter;
-import lombok.Setter;
+import io.swagger.annotations.ApiModel;
+import lombok.Data;
 
 /**
  * @description: 大屏控制dto
  * @author LiuRS
  * @date 2023/8/24 15:58
  */
-@Setter
-@Getter
+@Data
+@ApiModel(value = "大屏控制dto")
 public class VideoScreenDTO  {
 
     /***

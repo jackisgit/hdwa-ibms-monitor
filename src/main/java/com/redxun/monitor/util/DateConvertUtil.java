@@ -65,9 +65,6 @@ public class DateConvertUtil {
         return Date.from(localDateTime.atZone(ZoneId.systemDefault()).toInstant());
     }
 
-    public static Date parseDate(String dateStr) {
-        return localDateTime2Date(LocalDateTime.parse(dateStr, FORMATTER));
-    }
 
     // 日期加上一个数,根据field不同加不同值,field为ChronoUnit.*
     public static LocalDateTime plus(LocalDateTime time, long number, TemporalUnit field) {

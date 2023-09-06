@@ -1,25 +1,22 @@
 package com.redxun.monitor.util;
 
-
-import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.redxun.monitor.config.IotdbConfig;
 import com.redxun.monitor.constants.DataConstant;
+import com.redxun.monitor.core.dto.QueryReportHistoryCurveAvgDto;
+import com.redxun.monitor.core.dto.QueryReportHistoryCurveDto;
 import com.redxun.monitor.core.dto.ReportFormDataDto;
-import io.swagger.models.auth.In;
 import org.apache.commons.lang.StringUtils;
 import org.apache.iotdb.isession.IDataIterator;
 import org.apache.iotdb.rpc.IoTDBConnectionException;
 import org.apache.iotdb.rpc.StatementExecutionException;
-import org.apache.iotdb.session.SessionDataSet;
 import org.apache.iotdb.session.pool.SessionDataSetWrapper;
 import org.apache.iotdb.session.pool.SessionPool;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,10 +28,6 @@ public class IotDBUtil {
 
     @Autowired
     IotdbConfig iotdbConfig;
-    
-
-
-    private String groupCode = "WD";
 
     private final static Logger logger = LoggerFactory.getLogger(IotDBUtil.class);
 
@@ -136,8 +129,6 @@ public class IotDBUtil {
 
     public List<Map<String, String>> queryGroupByData(String sql, ReportFormDataDto equipListRequestDto) {
         Map<String, String> property2Meter = equipListRequestDto.getProperty2Meter();
-        String projectId = equipListRequestDto.getProjectId();
-        String classCode = equipListRequestDto.getClassCode();
         //TODO 通过projectId, classCode获取点位信息
         Map<String, JSONArray> funcidMap = new HashMap<>() ;// queryFuncId(projectId, classCode);
         SessionDataSetWrapper sessionDataSetWrapper = null;
@@ -163,10 +154,6 @@ public class IotDBUtil {
                         devicePointsMap.put(property, null);
                     }
                 }
-                //空值过滤
-//                if(ConvertUtil.checkObjAllFieldsIsNull(devicePointsMap)){
-//                    continue;
-//                }
                 devicePointsMap.put("time", iterator.getString("Time"));
                 list.add(devicePointsMap);
             }
@@ -182,86 +169,87 @@ public class IotDBUtil {
         return list;
     }
 
-//    public JSONObject queryCurveAvgData(List<String> sqlList, QueryReportHistoryCurveAvgDto queryReportHistoryCurveDto) {
-//        SessionDataSetWrapper sessionDataSetWrapper = null;
-//        String property = queryReportHistoryCurveDto.getProperty();
-//        JSONObject jsonObject = new JSONObject();
-//        SessionPool sessionPool = iotdbConfig.getSessionPool();
-//        try {
-//            for (String sql : sqlList) {
-//                List<Map<String, String>> list = new ArrayList<>();
-//                logger.info("查询sql语句为" + sql);
-//                //获取楼层ID
-//                String floorId = getFloorId(sql);
-//                sessionDataSetWrapper = sessionPool.executeQueryStatement(sql);
-//                List<String> columnNames = sessionDataSetWrapper.getColumnNames();
-//                IDataIterator iterator = sessionDataSetWrapper.iterator();
-//                while (iterator.next()) {
-//                    String columnName = queryReportHistoryCurveDto.getProperty();
-//                    Map<String, String> devicePointsMap = new HashMap<>();
-//                    devicePointsMap.put("time", iterator.getString("Time"));
-//                    if (columnNames.contains(columnName)) {
-//                        String value = iterator.getString(columnName);
-//                        if (StringUtils.isBlank(value)) {
-//                            value = "0";
-//                        }
-//                        devicePointsMap.put(property, value);
-//                    } else {
-//                        devicePointsMap.put(property, "0");
-//                    }
-//                    list.add(devicePointsMap);
-//                }
-//                jsonObject.put(floorId, list);
-//                sessionDataSetWrapper.close();
-//            }
-//        } catch (IoTDBConnectionException e) {
-//            e.printStackTrace();
-//        } catch (StatementExecutionException e) {
-//            e.printStackTrace();
-//        } catch (Exception e) {
-//            e.printStackTrace();
-//        } finally {
-//        }
-//        return jsonObject;
-//    }
-//
-//    public List<Map<String, String>> queryCurveData(String sql, QueryReportHistoryCurveDto queryReportHistoryCurveDto) {
-//        SessionDataSetWrapper sessionDataSetWrapper = null;
-//        String property = queryReportHistoryCurveDto.getProperty();
-//        List<Map<String, String>> list = new ArrayList<>();
-//        SessionPool sessionPool = iotdbConfig.getSessionPool();
-//        try {
-//            sessionDataSetWrapper = sessionPool.executeQueryStatement(sql);
-//            List<String> columnNames = sessionDataSetWrapper.getColumnNames();
-//            IDataIterator iterator = sessionDataSetWrapper.iterator();
-//            while (iterator.next()) {
-//                Map<String, String> devicePointsMap = new HashMap<>();
-//                String columnName = queryReportHistoryCurveDto.getProperty();
-//                devicePointsMap.put("time", iterator.getString("Time"));
-//                if (columnNames.contains(columnName)) {
-//                    String value = iterator.getString(columnName);
-//                    if (StringUtils.isBlank(value)) {
-//                        value = "0";
-//                    }
-//                    devicePointsMap.put(property, value);
-//                } else {
-//                    devicePointsMap.put(property, "0");
-//                }
-//                list.add(devicePointsMap);
-//            }
-//        } catch (IoTDBConnectionException e) {
-//            e.printStackTrace();
-//        } catch (StatementExecutionException e) {
-//            e.printStackTrace();
-//        } catch (Exception e) {
-//            e.printStackTrace();
-//        } finally {
-//            sessionDataSetWrapper.close();
-//        }
-//        return list;
-//    }
-//
-//
+    public JSONObject queryCurveAvgData(List<String> sqlList, QueryReportHistoryCurveAvgDto queryReportHistoryCurveDto) {
+        SessionDataSetWrapper sessionDataSetWrapper = null;
+        String property = queryReportHistoryCurveDto.getProperty();
+        JSONObject jsonObject = new JSONObject();
+        SessionPool sessionPool = iotdbConfig.getSessionPool();
+        try {
+            for (String sql : sqlList) {
+                List<Map<String, String>> list = new ArrayList<>();
+                logger.info("查询sql语句为" + sql);
+                //获取楼层ID
+                String floorId = getFloorId(sql);
+                sessionDataSetWrapper = sessionPool.executeQueryStatement(sql);
+                List<String> columnNames = sessionDataSetWrapper.getColumnNames();
+                IDataIterator iterator = sessionDataSetWrapper.iterator();
+                while (iterator.next()) {
+                    String columnName = queryReportHistoryCurveDto.getProperty();
+                    Map<String, String> devicePointsMap = new HashMap<>();
+                    devicePointsMap.put("time", iterator.getString("Time"));
+                    if (columnNames.contains(columnName)) {
+                        String value = iterator.getString(columnName);
+                        if (StringUtils.isBlank(value)) {
+                            value = "0";
+                        }
+                        devicePointsMap.put(property, value);
+                    } else {
+                        devicePointsMap.put(property, "0");
+                    }
+                    list.add(devicePointsMap);
+                }
+                jsonObject.put(floorId, list);
+                sessionDataSetWrapper.close();
+            }
+        } catch (IoTDBConnectionException e) {
+            e.printStackTrace();
+        } catch (StatementExecutionException e) {
+            e.printStackTrace();
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+        }
+        return jsonObject;
+    }
+
+    public List<Map<String, String>> queryCurveData(String sql, QueryReportHistoryCurveDto queryReportHistoryCurveDto) {
+        SessionDataSetWrapper sessionDataSetWrapper = null;
+        String property = queryReportHistoryCurveDto.getProperty();
+        List<Map<String, String>> list = new ArrayList<>();
+        SessionPool sessionPool = iotdbConfig.getSessionPool();
+        try {
+            logger.info("查询sql语句为" + sql);
+            sessionDataSetWrapper = sessionPool.executeQueryStatement(sql);
+            List<String> columnNames = sessionDataSetWrapper.getColumnNames();
+            IDataIterator iterator = sessionDataSetWrapper.iterator();
+            while (iterator.next()) {
+                Map<String, String> devicePointsMap = new HashMap<>();
+                String columnName = queryReportHistoryCurveDto.getProperty();
+                devicePointsMap.put("time", iterator.getString("Time"));
+                if (columnNames.contains(columnName)) {
+                    String value = iterator.getString(columnName);
+                    if (StringUtils.isBlank(value)) {
+                        value = "0";
+                    }
+                    devicePointsMap.put(property, value);
+                } else {
+                    devicePointsMap.put(property, "0");
+                }
+                list.add(devicePointsMap);
+            }
+        } catch (IoTDBConnectionException e) {
+            e.printStackTrace();
+        } catch (StatementExecutionException e) {
+            e.printStackTrace();
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            sessionDataSetWrapper.close();
+        }
+        return list;
+    }
+
+
 //    public List<Map<String, String>> queryListPlaybackData(List<Map<String, String>> listSqlMap, QueryReportHistoryListPlaybackDto queryReportHistoryCurveDto) {
 //        SessionDataSetWrapper sessionDataSetWrapper = null;
 //        List<Map<String, String>> resultList = new ArrayList<>();
@@ -310,66 +298,65 @@ public class IotDBUtil {
 ////            sessionDataSetWrapper.close();
 ////            sessionPool.closeResultSet(sessionDataSetWrapper);
 //        }
-//        return resultList;
+//        return resultList;X
 //    }
 //
 //
-//    public List<String> assemblingCurveAvgSql(QueryReportHistoryCurveAvgDto queryReportHistoryCurveDto) throws ParseException {
-//        List<String> sqlList = new ArrayList<>();
-//        String projectId = queryReportHistoryCurveDto.getProjectId();
-//        String property = queryReportHistoryCurveDto.getProperty();
-//        String classCode = queryReportHistoryCurveDto.getClassCode();
-//        List<String> floorObject = queryReportHistoryCurveDto.getFloorObject();
-//        Long sameTime = ConvertUtil.getSameDayTime();
-//        Long nowTime = ConvertUtil.geNowDayTime();
-//        for (String floorId : floorObject) {
-//            StringBuffer sql = new StringBuffer("select ");
-//            sql.append("AVG(");
-//            sql.append(property);
-//            sql.append(")");
-//            sql.append("as " + property);
-//            sql.append(" from ");
-//            sql.append(DataConstant.IOTDB_ROOT + ".");
-//            sql.append(DataConstant.IOTDB_GROUP + ".");
-//            sql.append(projectId + ".");
-//            sql.append(classCode + ".");
-//            sql.append(floorId + ".* ");
-//            sql.append("group by ([");
-//            sql.append(sameTime);
-//            sql.append(",");
-//            sql.append(nowTime);
-//            sql.append("),15m),level = 4");
-//            sqlList.add(sql.toString());
-//        }
-//        return sqlList;
-//    }
-//
-//    public String assemblingCurveSql(QueryReportHistoryCurveDto queryReportHistoryCurveDto) throws ParseException {
-//        String projectId = queryReportHistoryCurveDto.getProjectId();
-//        String property = queryReportHistoryCurveDto.getProperty();
-//        String objectId = queryReportHistoryCurveDto.getObjectId();
-//        Long startTime = queryReportHistoryCurveDto.getStartTime();
-//        Long endTime = queryReportHistoryCurveDto.getEndTime();
-////        String sameTime = String.valueOf(ConvertUtil.getSameDayTime());
-////        String nowTime = String.valueOf(ConvertUtil.geNowDayTime());
-//        StringBuffer sql = new StringBuffer("select ");
-//        sql.append(property);
-//        sql.append(" as " + property);
-//        sql.append(" from ");
-//        sql.append(DataConstant.IOTDB_ROOT + ".");
-//        sql.append(DataConstant.IOTDB_GROUP + ".");
-//        sql.append(projectId + ".");
-//        sql.append(objectId);
-//        if (startTime != null && endTime != null) {
-//            sql.append(" where ");
-//            sql.append("time>=");
-//            sql.append(startTime);
-//            sql.append(" and time<=");
-//            sql.append(endTime);
-//        }
-//        return sql.toString();
-//    }
-//
+    public List<String> assemblingCurveAvgSql(QueryReportHistoryCurveAvgDto queryReportHistoryCurveDto) throws ParseException {
+        List<String> sqlList = new ArrayList<>();
+        String projectId = queryReportHistoryCurveDto.getProjectId();
+        String property = queryReportHistoryCurveDto.getProperty();
+        String classCode = queryReportHistoryCurveDto.getClassCode();
+        List<String> floorObject = queryReportHistoryCurveDto.getFloorObject();
+        Long sameTime = ConvertUtil.getSameDayTime();
+
+        Long nowTime = ConvertUtil.geNowDayTime();
+        for (String floorId : floorObject) {
+            StringBuffer sql = new StringBuffer("select ");
+            sql.append("AVG(");
+            sql.append(property);
+            sql.append(")");
+            sql.append("as " + property);
+            sql.append(" from ");
+            sql.append(DataConstant.IOTDB_ROOT + ".");
+            sql.append(DataConstant.IOTDB_GROUP + ".");
+            sql.append(projectId + ".");
+            sql.append(classCode + ".");
+            sql.append(floorId + ".* ");
+            sql.append("group by ([");
+            sql.append(sameTime);
+            sql.append(",");
+            sql.append(nowTime);
+            sql.append("),15m),level = 4");
+            sqlList.add(sql.toString());
+        }
+        return sqlList;
+    }
+
+    public String assemblingCurveSql(QueryReportHistoryCurveDto queryReportHistoryCurveDto) throws ParseException {
+        String projectId = queryReportHistoryCurveDto.getProjectId();
+        String property = queryReportHistoryCurveDto.getProperty();
+        String objectId = queryReportHistoryCurveDto.getObjectId();
+        Long startTime = queryReportHistoryCurveDto.getStartTime();
+        Long endTime = queryReportHistoryCurveDto.getEndTime();
+        StringBuffer sql = new StringBuffer("select ");
+        sql.append(property);
+        sql.append(" as " + property);
+        sql.append(" from ");
+        sql.append(DataConstant.IOTDB_ROOT + ".");
+        sql.append(DataConstant.IOTDB_GROUP + ".");
+        sql.append(projectId + ".");
+        sql.append(objectId);
+        if (startTime != null && endTime != null) {
+            sql.append(" where ");
+            sql.append("time>=");
+            sql.append(startTime);
+            sql.append(" and time<=");
+            sql.append(endTime);
+        }
+        return sql.toString();
+    }
+
 //    public List<Map<String, String>> assemblingListPlaybackSql(QueryReportHistoryListPlaybackDto queryReportHistoryCurveDto) {
 //        String projectId = queryReportHistoryCurveDto.getProjectId();
 //        List<ListPlaybackDto> listPlaybackDto = queryReportHistoryCurveDto.getListPlaybackDto();
@@ -460,54 +447,27 @@ public class IotDBUtil {
             sql.append("),");
             sql.append(period);
             sql.append(") ");
-//            sql.append("without null any");
         }
-//        sql.append(" order by time desc");
         return sql.toString();
     }
-//
-//
-//    public String assemblingCurveFlow(QueryReportHistoryCurveDto queryReportHistoryCurveDto) {
-//        String projectId = queryReportHistoryCurveDto.getProjectId();
-//        String property = queryReportHistoryCurveDto.getProperty();
-//        String objectId = queryReportHistoryCurveDto.getObjectId();
-//        String weekTime = String.valueOf(ConvertUtil.getWeekAwayTime());
-//        String nowTime = String.valueOf(ConvertUtil.geNowDayTime());
-//        StringBuffer sql = new StringBuffer("select  MAX_VALUE(");
-//        sql.append(property);
-//        sql.append(")");
-//        sql.append(" as " + property);
-//        sql.append(" from ");
-//        sql.append(DataConstant.IOTDB_ROOT + ".");
-//        sql.append(DataConstant.IOTDB_GROUP + ".");
-//        sql.append(projectId + ".");
-//        sql.append(objectId);
-//        if (StringUtils.isNotBlank(weekTime) && StringUtils.isNotBlank(nowTime)) {
-//            sql.append(" group by ([ ");
-//            sql.append(weekTime);
-//            sql.append(",");
-//            sql.append(nowTime);
-//            sql.append("),24h)");
-//        }
-//        return sql.toString();
-//    }
-//
-//    /**
-//     * 切割楼层ID
-//     *
-//     * @param sql
-//     * @return
-//     */
-//    public String getFloorId(String sql) {
-//        String[] split = sql.split("\\.");
-//        String floorId = "";
-//        if (split.length == 6) {
-//            floorId = split[4];
-//        }
-//        return floorId;
-//    }
-//
-//
+
+
+
+    /**
+     * 切割楼层ID
+     *
+     * @param sql
+     * @return
+     */
+    public String getFloorId(String sql) {
+        String[] split = sql.split("\\.");
+        String floorId = "";
+        if (split.length == 6) {
+            floorId = split[4];
+        }
+        return floorId;
+    }
+
 //    public void perfectParams(String projectId, String objectId, String property, Map<String, String> devicePointsMap) throws Exception {
 //        String classCode = objectService.queryClassCode(groupCode, projectId, objectId);
 //        QueryFuncId queryFuncId = new QueryFuncId();

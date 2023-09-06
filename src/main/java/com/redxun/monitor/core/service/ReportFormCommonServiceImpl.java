@@ -1,7 +1,5 @@
-
 package com.redxun.monitor.core.service;
 
-import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -14,10 +12,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.hdwa.core.util.date.DateUtils;
 import com.redxun.common.base.entity.JsonResult;
-import com.redxun.monitor.core.dto.EquipListRequestDTO;
-import com.redxun.monitor.core.dto.EquipPointDTO;
-import com.redxun.monitor.core.dto.ReportFormDataDto;
-import com.redxun.monitor.core.dto.ReportFormDataExportDto;
+import com.redxun.monitor.core.dto.*;
 import com.redxun.monitor.core.entity.ReportFormCommon;
 import com.redxun.monitor.core.mapper.ReportFormCommonMapper;
 import com.redxun.monitor.core.model.ClassInfoModel;
@@ -34,11 +29,9 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
-
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -214,6 +207,13 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
     }
 
 
+    /**
+     * @description: 导出报表数据
+     * @param: reportFormDataExportDto
+     * @return:
+     * @author LiuRS
+     * @date: 2023/8/1 15:18
+     */
     public void exportReportFormData(ReportFormDataExportDto reportFormDataExportDto, HttpServletResponse response) throws IOException {
         List<String> objectIds = reportFormDataExportDto.getObjectId();
         String projectId = reportFormDataExportDto.getProjectId();
@@ -310,4 +310,37 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         IoUtil.close(out);
     }
 
+    /**
+     * @description: 查询楼层平均曲线（环境品质）
+     * @param: queryReportHistoryCurveDto
+     * @return:
+     */
+    public JsonResult queryReportHistoryCureAvg(QueryReportHistoryCurveAvgDto queryReportHistoryCurveDto) {
+        JSONObject jsonObject = null;
+        try {
+            //获取多个楼层sql
+            List<String> querySql = iotDBUtil.assemblingCurveAvgSql(queryReportHistoryCurveDto);
+            jsonObject = iotDBUtil.queryCurveAvgData(querySql, queryReportHistoryCurveDto);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return JsonResult.Success().setData(jsonObject);
+    }
+
+    /**
+     * @description: 查询单个点位历史曲线（趋势图）
+     * @param: queryReportHistoryCurveDto
+     * @return:
+     */
+    public JsonResult queryReportHistoryCure(QueryReportHistoryCurveDto queryReportHistoryCurveDto) {
+        List<Map<String, String>> list = null;
+        try {
+            String querySql = iotDBUtil.assemblingCurveSql(queryReportHistoryCurveDto);
+            list = iotDBUtil.queryCurveData(querySql, queryReportHistoryCurveDto);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return JsonResult.Success().setData(list);
+    }
 }

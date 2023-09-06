@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.redxun.monitor.core.mapper.ShiftTypeConfigMapper">
+
+    <resultMap id="ShiftTypeConfig" type="com.redxun.monitor.core.entity.ShiftTypeConfig">
+                <id property="shiftType" column="shift_type_" jdbcType="VARCHAR"/>
+                <result property="shiftName" column="shift_name_" jdbcType="VARCHAR"/>
+                <result property="projectId" column="project_id_" jdbcType="VARCHAR"/>
+                <result property="sequence" column="sequence_" jdbcType="NUMERIC"/>
+                <result property="valid" column="valid_" jdbcType="NUMERIC"/>
+                <result property="startTime" column="start_time_" jdbcType="TIMESTAMP"/>
+                <result property="endTime" column="end_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+
+    <select id="query" resultType="com.redxun.monitor.core.entity.ShiftTypeConfig" parameterType="java.util.Map">
+        select shift_type_,shift_name_,project_id_,sequence_,valid_,start_time_,end_time from w_shift_type_config
+        <where>
+            <if test="@rx.Ognl@isNotEmpty(w.whereSql)">
+                ${w.whereSql}
+            </if>
+        </where>
+        <if test="@rx.Ognl@isNotEmpty(w.orderBySql)">
+            ORDER BY ${w.orderBySql}
+        </if>
+        <if test="@rx.Ognl@isEmpty(w.orderBySql)">
+            ORDER BY  shift_type_ DESC
+        </if>
+    </select>
+
+</mapper>
+
+
