@@ -123,10 +123,10 @@ public class HandoverRecordDTO  {
     private String companyId;
 
 
-    private Integer page;
+    private Integer page = 1;
 
 
-    private Integer size;
+    private Integer size = 10000;
 
     /***
      * 开始时间

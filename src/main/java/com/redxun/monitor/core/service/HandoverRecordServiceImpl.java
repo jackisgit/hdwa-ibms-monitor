@@ -2,8 +2,6 @@ package com.redxun.monitor.core.service;
 
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.lang.Assert;
-import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.poi.excel.ExcelUtil;
 import cn.hutool.poi.excel.ExcelWriter;
@@ -15,9 +13,10 @@ import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.redxun.api.feign.OrgPosClient;
-import com.redxun.api.feign.SpaceClient;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
+import com.redxun.common.base.entity.JsonPage;
+import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
 import com.redxun.monitor.core.dto.HandoverRecordDTO;
@@ -27,14 +26,17 @@ import com.redxun.monitor.core.entity.HandoverRecordComment;
 import com.redxun.monitor.core.entity.ShiftTypeConfig;
 import com.redxun.monitor.core.mapper.HandoverRecordMapper;
 import com.redxun.monitor.util.ConvertUtil;
+import com.redxun.monitor.util.DateConvertUtil;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.time.DateUtils;
 import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import javax.annotation.Resource;
 import javax.servlet.ServletOutputStream;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -59,7 +61,7 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
         return handoverRecordMapper;
     }
 
-    public JsonResult<HandoverRecordDTO> queryHandoverRecord(HandoverRecordDTO handoverRecordDto) {
+    public JsonPageResult queryHandoverRecord(HandoverRecordDTO handoverRecordDto) {
         IPage<HandoverRecord> memberPage = new Page<>(handoverRecordDto.getPage(), handoverRecordDto.getSize(), true);
         QueryWrapper<HandoverRecord> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq(StringUtils.isNotEmpty(handoverRecordDto.getProjectId()),"PROJECT_ID_",handoverRecordDto.getProjectId())
@@ -87,7 +89,9 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
             handoverRecord.setShiftName(data.get(handoverRecord.getShiftType()));
             handoverRecord.setHandoverStateName(HandoverShiftStateMap.get(handoverRecord.getHandoverState()));
         });
-        return JsonResult.Success().setData(handoverShiftDTOIPage);
+        JsonPageResult result = JsonPageResult.getSuccess("");
+        result.setPageData(handoverShiftDTOIPage);
+        return result;
     }
 
     public JsonResult<HandoverRecordDTO> saveHandoverRecord(HandoverRecordDTO handoverRecordDto) {
@@ -182,68 +186,80 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
 
     }
 
-    public void exportHandoverRecord(HandoverRecordDTO handoverRecord) {
-//        IPage<HandoverRecordDTO> handoverShiftDTOIPage = listHandoverShift(handoverShiftDTO);
-//        JSONObject fields = new JSONObject();
-//        fields.put("remark","备注");
-//        fields.put("comments","批注");
-//        fields.put("shiftName","班次");
-//        fields.put("shiftType","班次");
-//        fields.put("recipientId","接班人Id");
-//        fields.put("handoverTime","交班时间");
-//        fields.put("handoverAlarm","报警处理交接内容");
-//        fields.put("handoverState","交接班状态");
-//        fields.put("recipientName","接班人名称");
-//        fields.put("recipientTime","接班时间");
-//        fields.put("handoverContent","交班工作内容");
-//        fields.put("handoverShiftId","交接班记录唯一标识");
-//        fields.put("handoverPersonId","交班人id");
-//        fields.put("handoverStateName","交接班状态");
-//        fields.put("handoverPersonName","交班人");
-//        JSONArray headers = new JSONArray();
-//        String name = "交接班";
-//        LocalDateTime now = LocalDateTime.now();
-//        String xlsFileName = StrUtil.format("{}-{}.xlsx", name, DateUtils.format(now, "yyyy-MM-dd HHmmss"));
-//        ExcelWriter writer = ExcelUtil.getBigWriter();
-//        // 设置所有列为自动宽度，不考虑合并单元格
-//        SXSSFSheet sheet = (SXSSFSheet) writer.getSheet();
-//        sheet.trackAllColumnsForAutoSizing();
-//        List<String> rowHead = new ArrayList<>();
-//        for (int i = 0; i < headers.size(); i++) {
-//            String headerCode = headers.getString(i);
-//            String headerName = StringUtil.getString(generalFields.getString(headerCode));
-//            writer.addHeaderAlias(headerCode, headerName);
-//            rowHead.add(headerName);
-//        }
-//        int mergeSize = headers.size() > 2 ? headers.size() - 1 : 2;
-//        writer.merge(mergeSize, "交接班记录表");
-//        String formatNow = DateUtils.format(now, "yyyy/MM/dd");
-//        String describe = "报表类型:交接班 {} 导出时间:{}";
-//        describe = StrUtil.format(describe, System.lineSeparator(), formatNow);
-//        writer.merge(mergeSize, describe);
-//        //isWriteKeyAsHead为true的时候自动添加表头，与writeHeadRow不能同时存在，否则为双表头
-//        writer.writeHeadRow(rowHead);
-//        //表头冻结
-//        writer.setFreezePane(3);
-//        writer.setOnlyAlias(true);
-//        //setOnlyAlias必须在Write之前添加，否则总会在第一列多产生一个表头，也就是是说事后诸葛亮是不生效的
-//        List<HandoverShiftExportDTO> handoverShiftExportList = HandoverShiftExportDTO.convertHandoverShiftExports(records);
-//        writer.write(handoverShiftExportList, false);
-//        // 此方法必须在指定列数据完全写出后调用才有效
-//        //   writer.autoSizeColumnAll();  write方法中列数量变成了-1，导致autoSizeColumnAll不生效
-//        for (int i = 0; i < headers.size(); i++) {
-//            // 调整每一列宽度
-//            sheet.autoSizeColumn((short) i);
-//            // 解决自动设置列宽中文失效的问题
-//            int columnWidth = (sheet.getColumnWidth(i) * 16 / 10) > 30000 ? 30000 : (sheet.getColumnWidth(i) * 16 / 10);
-//            sheet.setColumnWidth(i, columnWidth);
-//        }
-//        xlsFileName = URLEncoder.encode(xlsFileName, "UTF-8");
-//        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8");
-//        response.setHeader("Content-Disposition", "attachment;filename=" + xlsFileName);
-//        ServletOutputStream out = response.getOutputStream();
-//        writer.flush(out, true);
-//        writer.close();
-//        IoUtil.close(out);
+    public void exportHandoverRecord(HandoverRecordDTO handoverRecord , HttpServletResponse response) throws IOException {
+        JsonPageResult result = queryHandoverRecord(handoverRecord);
+        List<HandoverRecordDTO> listRecord = new ArrayList<>();
+        if (result !=null && result.getResult()!=null){
+            listRecord = result.getResult().getData();
+        }
+        JSONObject fields = new JSONObject();
+        fields.put("remark","备注");
+        fields.put("comments","批注");
+        fields.put("shiftName","班次");
+        fields.put("shiftType","班次");
+        fields.put("recipientId","接班人Id");
+        fields.put("handoverTime","交班时间");
+        fields.put("handoverAlarm","报警处理交接内容");
+        fields.put("handoverState","交接班状态");
+        fields.put("recipientName","接班人名称");
+        fields.put("recipientTime","接班时间");
+        fields.put("handoverContent","交班工作内容");
+        fields.put("handoverShiftId","交接班记录唯一标识");
+        fields.put("handoverPersonId","交班人id");
+        fields.put("handoverStateName","交接班状态");
+        fields.put("handoverPersonName","交班人");
+        JSONArray headers = new JSONArray();
+        headers.add("shiftName");
+        headers.add("handoverTime");
+        headers.add("handoverPersonName");
+        headers.add("recipientTime");
+        headers.add("recipientName");
+        headers.add("handoverAlarm");
+        headers.add("handoverContent");
+        headers.add("remark");
+        headers.add("comments");
+        headers.add("handoverStateName");
+        String name = "交接班";
+        LocalDateTime now = LocalDateTime.now();
+        String xlsFileName = StrUtil.format("{}-{}.xlsx", name, DateConvertUtil.format(now, "yyyy-MM-dd"));
+        ExcelWriter writer = ExcelUtil.getBigWriter();
+        // 设置所有列为自动宽度，不考虑合并单元格
+        SXSSFSheet sheet = (SXSSFSheet) writer.getSheet();
+        sheet.trackAllColumnsForAutoSizing();
+        List<String> rowHead = new ArrayList<>();
+        for (int i = 0; i < headers.size(); i++) {
+            String headerCode = headers.getString(i);
+            String headerName = fields.getString(headerCode);
+            writer.addHeaderAlias(headerCode, headerName);
+            rowHead.add(headerName);
+        }
+        int mergeSize = headers.size() > 2 ? headers.size() - 1 : 2;
+        writer.merge(mergeSize, "交接班记录表");
+        String formatNow = DateConvertUtil.format(now, "yyyy/MM/dd");
+        String describe = "报表类型:交接班 {} 导出时间:{}";
+        describe = StrUtil.format(describe, System.lineSeparator(), formatNow);
+        writer.merge(mergeSize, describe);
+        //isWriteKeyAsHead为true的时候自动添加表头，与writeHeadRow不能同时存在，否则为双表头
+        writer.writeHeadRow(rowHead);
+        //表头冻结
+        writer.setOnlyAlias(true);
+        //setOnlyAlias必须在Write之前添加，否则总会在第一列多产生一个表头，也就是是说事后诸葛亮是不生效的
+        writer.write(listRecord, false);
+        // 此方法必须在指定列数据完全写出后调用才有效
+        //   writer.autoSizeColumnAll();  write方法中列数量变成了-1，导致autoSizeColumnAll不生效
+        for (int i = 0; i < headers.size(); i++) {
+            // 调整每一列宽度
+            sheet.autoSizeColumn((short) i);
+            // 解决自动设置列宽中文失效的问题
+            int columnWidth = (sheet.getColumnWidth(i) * 16 / 10) > 30000 ? 30000 : (sheet.getColumnWidth(i) * 16 / 10);
+            sheet.setColumnWidth(i, columnWidth);
+        }
+        xlsFileName = URLEncoder.encode(xlsFileName, "UTF-8");
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8");
+        response.setHeader("Content-Disposition", "attachment;filename=" + xlsFileName);
+        ServletOutputStream out = response.getOutputStream();
+        writer.flush(out, true);
+        writer.close();
+        IoUtil.close(out);
     }
 }

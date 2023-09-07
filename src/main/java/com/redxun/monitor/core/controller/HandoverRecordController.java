@@ -2,8 +2,8 @@ package com.redxun.monitor.core.controller;
 
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.db.BaseService;
+import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
-import com.redxun.monitor.core.dto.EmployeeCalendarDTO;
 import com.redxun.monitor.core.dto.HandoverRecordDTO;
 import com.redxun.monitor.core.entity.HandoverRecord;
 import com.redxun.monitor.core.service.HandoverRecordServiceImpl;
@@ -12,11 +12,10 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
-
 import javax.servlet.http.HttpServletResponse;
-import java.time.LocalDate;
+import java.io.IOException;
+import java.util.List;
 
 /**
  * @author Liurs
@@ -47,7 +46,7 @@ public class HandoverRecordController extends BaseController<HandoverRecord> {
 
     @ApiOperation(value = "查询接班记录", notes = "查询接班记录")
     @PostMapping("/queryHandoverRecord")
-    public JsonResult<HandoverRecordDTO> queryHandoverRecord(@RequestBody HandoverRecordDTO handoverRecord) {
+    public JsonPageResult queryHandoverRecord(@RequestBody HandoverRecordDTO handoverRecord) {
         return handoverRecordService.queryHandoverRecord(handoverRecord);
     }
 
@@ -83,8 +82,8 @@ public class HandoverRecordController extends BaseController<HandoverRecord> {
 
     @ApiOperation(value = "导出交接班记录", notes = "导出交接班记录")
     @PostMapping("/exportHandoverRecord")
-    public void exportHandoverRecord(@RequestBody HandoverRecordDTO handoverRecord, HttpServletResponse respons) {
-        handoverRecordService.exportHandoverRecord(handoverRecord);
+    public void exportHandoverRecord(@RequestBody HandoverRecordDTO handoverRecord, HttpServletResponse response) throws IOException {
+        handoverRecordService.exportHandoverRecord(handoverRecord, response);
     }
 
 
