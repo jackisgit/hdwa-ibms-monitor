@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletResponse;
 import java.time.LocalDate;
 
 /**
@@ -56,10 +57,37 @@ public class HandoverRecordController extends BaseController<HandoverRecord> {
         return handoverRecordService.saveHandoverRecord(handoverRecord);
     }
 
-    @ApiOperation(value = "修改接班记录", notes = "新增接班记录")
+    @ApiOperation(value = "添加批注", notes = "添加批注")
+    @PostMapping("/addAnnotation")
+    public JsonResult addAnnotation(@RequestBody HandoverRecordDTO handoverRecord) {
+        return handoverRecordService.addAnnotation(handoverRecord);
+    }
+
+    @ApiOperation(value = "修改接班记录", notes = "修改接班记录")
     @PostMapping("/updateHandoverRecord")
-    public JsonResult<HandoverRecordDTO> updateHandoverRecord(@RequestBody HandoverRecordDTO handoverRecord) {
+    public JsonResult<HandoverRecordDTO> updateHandoverRecord(@RequestBody HandoverRecord handoverRecord) {
         return handoverRecordService.updateHandoverRecord(handoverRecord);
     }
+
+    @ApiOperation(value = "交接班人员", notes = "交接班人员")
+    @PostMapping("/queryHandoverUser")
+    public JsonResult queryHandoverUser(@RequestBody HandoverRecordDTO handoverRecord) {
+        return handoverRecordService.queryHandoverUser(handoverRecord);
+    }
+
+    @ApiOperation(value = "接班记录", notes = "接班记录")
+    @PostMapping("/saveRecipientRecord")
+    public JsonResult saveRecipientRecord(@RequestBody HandoverRecordDTO handoverRecord) {
+        return handoverRecordService.saveRecipientRecord(handoverRecord);
+    }
+
+    @ApiOperation(value = "导出交接班记录", notes = "导出交接班记录")
+    @PostMapping("/exportHandoverRecord")
+    public void exportHandoverRecord(@RequestBody HandoverRecordDTO handoverRecord, HttpServletResponse respons) {
+        handoverRecordService.exportHandoverRecord(handoverRecord);
+    }
+
+
+
 }
 

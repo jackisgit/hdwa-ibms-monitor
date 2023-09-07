@@ -1,5 +1,6 @@
 package com.redxun.monitor.core.dto;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
@@ -70,6 +71,8 @@ public class HandoverRecordDTO  {
     /***
      * 交班时间:时间格式为yyyyMMddHHmmss
      */
+    @DateTimeFormat(pattern = "yyyyMMddHHmmss")
+    @JsonFormat(timezone = "GMT+8", pattern = "yyyyMMddHHmmss")
     private java.util.Date handoverTime;
 
     /***
@@ -85,6 +88,8 @@ public class HandoverRecordDTO  {
     /***
      * 接班时间:时间格式为yyyyMMddHHmmss
      */
+    @DateTimeFormat(pattern = "yyyyMMddHHmmss")
+    @JsonFormat(timezone = "GMT+8", pattern = "yyyyMMddHHmmss")
     private java.util.Date recipientTime;
 
     /***
@@ -95,7 +100,7 @@ public class HandoverRecordDTO  {
     /***
      * 批注
      */
-    private JSONObject comments;
+    private JSONArray comments;
 
     /***
      * 交接班状态:0-待接班；1-已接班
@@ -147,6 +152,14 @@ public class HandoverRecordDTO  {
      * 交接班状态:0-待接班；1-已接班
      */
     private String handoverStateName;
+
+    @ApiModelProperty(value = "批注详情")
+    private String commentDetail;
+
+    /***
+     * 操作人员ID
+     */
+    private String personId;
 }
 
 

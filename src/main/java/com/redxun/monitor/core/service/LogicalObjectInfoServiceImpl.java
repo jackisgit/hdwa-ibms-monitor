@@ -4,6 +4,7 @@ package com.redxun.monitor.core.service;
 import cn.hutool.core.lang.Assert;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
 import com.redxun.common.base.db.BaseDao;
@@ -150,5 +151,19 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                 .eq(ObjectUtil.isNotEmpty(objIds), LogicalObjectInfo::getLogicalGroupingId, logicalGroupingId).remove();
         return remove;
 
+    }
+
+    public JsonResult queryLogicalObjectDTO(LogicalObjectInfoDTO logicalObject) {
+        QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
+        List<String> childByIds = null;
+        if(ObjectUtil.isNotEmpty(logicalObject.getLogicalGroupingId())){
+            childByIds = logicalGroupingService.selectChildByIdNotRecursive(logicalObject.getLogicalGroupingId());
+        }
+        queryWrapper.eq(ObjectUtil.isNotEmpty(logicalObject.getProjectId()), "", logicalObject.getProjectId())
+                .in(ObjectUtil.isNotEmpty(childByIds), "", childByIds)
+                .in(ObjectUtil.isNotEmpty(logicalObject.getLogicalGroupingIds()), "", logicalObject.getLogicalGroupingIds())
+                .eq(ObjectUtil.isNotEmpty(logicalObject.getFloorId()), "", logicalObject.getFloorId());
+        List<LogicalObjectInfo> logicalObjectInfos = logicalObjectInfoMapper.selectList(queryWrapper);
+        return JsonResult.Success().setData(logicalObjectInfos);
     }
 }

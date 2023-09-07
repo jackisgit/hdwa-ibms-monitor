@@ -1,23 +1,26 @@
 package com.redxun.monitor.core.entity;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.redxun.common.base.entity.BaseExtEntity;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import java.util.Date;
+import java.util.List;
 
 
 @Setter
 @Getter
 @Accessors(chain = true)
-@TableName(value = "w_handover_record")
-public class HandoverRecord  extends BaseExtEntity<java.lang.String> {
+@TableName(value = "w_handover_record",autoResultMap = true)
+public class HandoverRecord  extends BaseExtEntity<java.lang.String>  {
 
     @JsonCreator
     public HandoverRecord() {
@@ -110,8 +113,8 @@ public class HandoverRecord  extends BaseExtEntity<java.lang.String> {
     /***
      * 批注
      */
-    @TableField(value = "COMMENTS_")
-    private JSONObject comments;
+    @TableField(value = "COMMENTS_", typeHandler = JacksonTypeHandler.class)
+    private JSONArray comments;
 
     /***
      * 交接班状态:0-待接班；1-已接班
@@ -129,7 +132,7 @@ public class HandoverRecord  extends BaseExtEntity<java.lang.String> {
      * 有效状态
      */
     @TableField(value = "VALID_")
-    private Short valid;
+    private String valid;
 
 
     @Override

@@ -46,6 +46,18 @@
         </if>
     </select>
 
+    <select id="selectHandoverUser" resultType="com.redxun.monitor.core.dto.UserDto" >
+        SELECT DISTINCT RECIPIENT_ID_ userNo,RECIPIENT_NAME_ fullName
+        FROM `w_handover_record`
+        WHERE PROJECT_ID_ = #{projectId, jdbcType=VARCHAR} AND HANDOVER_TIME_ BETWEEN #{startTime, jdbcType=DATE} AND #{endTime, jdbcType=DATE}
+  	</select>
+
+    <select id="selectRecipientUser" resultType="com.redxun.monitor.core.dto.UserDto" >
+        SELECT DISTINCT HANDOVER_PERSON_ID_ userNo,HANDOVER_PERSON_NAME_ fullName
+        FROM `w_handover_record`
+        WHERE PROJECT_ID_ = #{projectId, jdbcType=VARCHAR} AND RECIPIENT_TIME_ BETWEEN #{startTime, jdbcType=DATE} AND #{endTime, jdbcType=DATE}
+  	</select>
+
 </mapper>
 
 

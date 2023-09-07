@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import javax.validation.Valid;
 import java.util.List;
 
 
@@ -61,5 +62,11 @@ return "逻辑编组对象表";
         return logicalObjectService.updateLogicalObject(queryData);
     }
 
+
+    @ApiOperation(value = "查询逻辑编组下设备", notes = "查询逻辑编组下设备")
+    @PostMapping("/queryLogicalObjectDTO")
+    public JsonResult queryLogicalObjectDTO(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) throws Exception {
+        return logicalObjectService.queryLogicalObjectDTO(logicalObjectDTO);
+    }
 }
 
