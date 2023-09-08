@@ -28,7 +28,19 @@ public enum ProjectModule {
     bjyy("背景音乐"),
     zwy("植物园"),
     fkgl("访客管理"),
-    lzbh("冷源百货");
+    lzbh("冷源百货"),
+    general("通用"),
+    shop("开闭店自检"),
+    alarmdefinition("报警定义"),
+    permission("权限管理"),
+    modelmanagement("模式管理"),
+    hadnover("交接班"),
+    reportforms("报表管理"),
+    systemlog("运行日志"),
+    zhaoming("照明"),
+    alarmtowork("报警转工单"),
+    videoMonitor("视频监控"),
+    calendar("系统日历");
 
     private final String typeName;
 
@@ -51,4 +63,5 @@ public enum ProjectModule {
         }
         return StrUtil.EMPTY;
     }
+
 }

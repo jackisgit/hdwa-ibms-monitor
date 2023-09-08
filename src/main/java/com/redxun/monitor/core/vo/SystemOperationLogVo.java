@@ -44,7 +44,7 @@ public class SystemOperationLogVo {
     /**
      * 用户名，logType为user时需要
      */
-    private String userName;
+    private String logUserName;
 
     /**
      * 角色名，logType为user时需要

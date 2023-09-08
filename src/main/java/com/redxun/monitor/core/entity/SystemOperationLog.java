@@ -20,7 +20,7 @@ import java.time.format.DateTimeFormatter;
 
 @Data
 @Accessors(chain = true)
-@Document(indexName = "ibms_operator_log")
+@Document(indexName = "ibms_operator_log", createIndex = false)
 public class SystemOperationLog implements Serializable {
 
     private static final long serialVersionUID = -375082677003939773L;

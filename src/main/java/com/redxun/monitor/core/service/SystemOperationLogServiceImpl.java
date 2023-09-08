@@ -1,17 +1,30 @@
 package com.redxun.monitor.core.service;
 
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.date.DatePattern;
+import cn.hutool.core.lang.UUID;
 import cn.hutool.core.util.StrUtil;
+import com.alibaba.excel.EasyExcel;
+import com.alibaba.excel.ExcelWriter;
+import com.alibaba.excel.write.metadata.WriteSheet;
 import com.google.common.base.Enums;
+import com.redxun.api.feign.OrgPosClient;
+import com.redxun.api.feign.UserClient;
+import com.redxun.core.util.date.DateUtils;
 import com.redxun.monitor.constants.SystemOperationLogConstant;
 import com.redxun.monitor.core.dto.SystemOperationLogRequestDto;
+import com.redxun.monitor.core.dto.SystemOperationLogSaveDto;
 import com.redxun.monitor.core.entity.SystemOperationLog;
+import com.redxun.monitor.core.vo.SysLogExportVo;
 import com.redxun.monitor.core.vo.SystemOperationLogVo;
+import com.redxun.monitor.core.vo.UserLogExportVo;
 import com.redxun.monitor.enums.LogSystemType;
 import com.redxun.monitor.enums.ProjectModule;
+import com.redxun.monitor.util.UserInfoUtil;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
 import org.apache.commons.lang3.ObjectUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.elasticsearch.index.query.BoolQueryBuilder;
 import org.elasticsearch.index.query.QueryBuilders;
 import org.elasticsearch.search.sort.SortBuilders;
@@ -20,14 +33,21 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.elasticsearch.core.ElasticsearchRestTemplate;
+import org.springframework.data.elasticsearch.core.query.IndexQuery;
+import org.springframework.data.elasticsearch.core.query.IndexQueryBuilder;
 import org.springframework.data.elasticsearch.core.query.NativeSearchQuery;
 import org.springframework.data.elasticsearch.core.query.NativeSearchQueryBuilder;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -43,28 +63,34 @@ public class SystemOperationLogServiceImpl {
     @Autowired
     private ElasticsearchRestTemplate elasticsearchRestTemplate;
 
+    @Autowired
+    UserInfoUtil userInfoUtil;
+
     /**
      * 运行日志分页查询
      * @param operationLogRequestDto
      * @return
      */
     public Map<String, Object> queryPage(SystemOperationLogRequestDto operationLogRequestDto) {
-        NativeSearchQuery searchQueryBuilder = buildMySearchQuery(operationLogRequestDto);
+        NativeSearchQuery searchQueryBuilder = buildMySearchQuery(operationLogRequestDto, true);
         final val search = elasticsearchRestTemplate.search(searchQueryBuilder, SystemOperationLog.class);
         long count = elasticsearchRestTemplate.count(searchQueryBuilder, SystemOperationLog.class);
         final val collect = search.get().map(item -> item.getContent()).collect(Collectors.toList());
-        return transforDict(count, collect);
+        List<SystemOperationLogVo> logVoList = transforDict(collect);
+        Map<String, Object> res = new HashMap<>();
+        res.put("list", logVoList);
+        res.put("total", count);
+        return res;
     }
 
-    private Map<String, Object> transforDict(long count, List<SystemOperationLog> logList) {
-        Map<String, Object> res = new HashMap<>();
+    private List<SystemOperationLogVo> transforDict(List<SystemOperationLog> logList) {
         List<SystemOperationLogVo> logVoList = new ArrayList<>();
         if (CollectionUtil.isNotEmpty(logList)) {
             for (SystemOperationLog log : logList) {
                 SystemOperationLogVo operatorLogVo = new SystemOperationLogVo();
                 BeanUtils.copyProperties(log, operatorLogVo);
                 operatorLogVo.setLoginUserId(ObjectUtils.defaultIfNull(log.getUserId(), "-").toString());
-                operatorLogVo.setUserName(ObjectUtils.defaultIfNull(log.getUserName(), "-").toString());
+                operatorLogVo.setLogUserName(ObjectUtils.defaultIfNull(log.getUserName(), "-").toString());
                 operatorLogVo.setRoleName(ObjectUtils.defaultIfNull(log.getRoleName(), "-").toString());
                 operatorLogVo.setIpAddress(ObjectUtils.defaultIfNull(log.getIpAddress(), "-").toString());
                 operatorLogVo.setSceneCode(ObjectUtils.defaultIfNull(log.getIbmsSceneCode(), "").toString());
@@ -72,23 +98,21 @@ public class SystemOperationLogServiceImpl {
                 operatorLogVo.setClassName(ObjectUtils.defaultIfNull(log.getIbmsClassName(), "").toString());
                 operatorLogVo.setDeviceCode(ObjectUtils.defaultIfNull(log.getDeviceCode(), "").toString());
                 operatorLogVo.setDeviceName(ObjectUtils.defaultIfNull(log.getDeviceName(), "").toString());
-                operatorLogVo.setSystemModule(Enums.getIfPresent(ProjectModule.class, ObjectUtils.defaultIfNull(log.getIbmsSceneCode(), "")).isPresent() ? ProjectModule.getTextByCode(log.getIbmsSceneName()) : "");
+                operatorLogVo.setSystemModule(Enums.getIfPresent(ProjectModule.class, ObjectUtils.defaultIfNull(log.getIbmsSceneCode(), "")).isPresent() ? ProjectModule.getTextByCode(log.getIbmsSceneCode()) : "");
                 operatorLogVo.setSystemType(Enums.getIfPresent(LogSystemType.class, ObjectUtils.defaultIfNull(log.getSystemType(), "")).isPresent() ? LogSystemType.getTextByCode(log.getSystemType()) : "");
                 //todo 是否需要转换
                 //operatorLogVo.setSceneName(nameMap.getOrDefault(log.getIbmsSceneCode(), ""));
                 logVoList.add(operatorLogVo);
             }
         }
-        res.put("list", logVoList);
-        res.put("total", count);
-        return res;
+        return logVoList;
     }
 
     /**
      * 构建查询条件
      * @return
      */
-    private NativeSearchQuery buildMySearchQuery(SystemOperationLogRequestDto operationLogRequestDto) {
+    private NativeSearchQuery buildMySearchQuery(SystemOperationLogRequestDto operationLogRequestDto, boolean queryType) {
 
         BoolQueryBuilder boolQueryBuilder = QueryBuilders.boolQuery();
 
@@ -120,8 +144,102 @@ public class SystemOperationLogServiceImpl {
 
         int pageIndex = operationLogRequestDto.getPageIndex() == null ? 1 : operationLogRequestDto.getPageIndex();
         int pageSize = operationLogRequestDto.getPageSize() == null ? 20 : operationLogRequestDto.getPageSize();
-        searchQueryBuilder.withSort(SortBuilders.fieldSort("createTime").order(SortOrder.DESC))
-                .withPageable(PageRequest.of(pageIndex - 1, pageSize));
+        searchQueryBuilder.withSort(SortBuilders.fieldSort("createTime").order(SortOrder.DESC));
+        if (queryType) {
+            searchQueryBuilder.withPageable(PageRequest.of(pageIndex - 1, pageSize));
+        }
         return searchQueryBuilder.withQuery(boolQueryBuilder).build();
+    }
+
+    /**
+     * 日志导出
+     * @param operationLogRequestDto
+     * @param response
+     */
+    public void logExport(SystemOperationLogRequestDto operationLogRequestDto, HttpServletResponse response) throws IOException {
+        NativeSearchQuery searchQueryBuilder = buildMySearchQuery(operationLogRequestDto, false);
+        final val search = elasticsearchRestTemplate.search(searchQueryBuilder, SystemOperationLog.class);
+        final val collect = search.get().map(item -> item.getContent()).collect(Collectors.toList());
+        List<SystemOperationLogVo> logVoList = transforDict(collect);
+
+        //设置 Excel 文件名和表格名
+        String source = operationLogRequestDto.getSource();
+        String sheetName = SystemOperationLogConstant.LOG_SOURCE_USER.equals(source) ? "用户操作日志":"系统运行日志";
+        String fileName = sheetName + DateUtils.formatStr(DatePattern.NORM_DATE_PATTERN, new Date()) + StringUtils.SPACE + DateUtils.formatStr(DatePattern.PURE_TIME_PATTERN, new Date()) + ".xlsx"; // 文件名称
+        fileName = java.net.URLEncoder.encode(fileName, "UTF-8");
+        response.addHeader("Content-Disposition", "attachment;filename=" + fileName);
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8");
+
+        ExcelWriter excelWriter = EasyExcel.write(response.getOutputStream()).build();
+        //用户操作日志
+        if (SystemOperationLogConstant.LOG_SOURCE_USER.equals(source)) {
+            List<UserLogExportVo> exportVoList = new ArrayList<>();
+            for (int i = 0; i < logVoList.size(); i++) {
+                UserLogExportVo vo = new UserLogExportVo();
+                BeanUtils.copyProperties(logVoList.get(i), vo);
+                exportVoList.add(vo);
+            }
+            WriteSheet writeSheet = EasyExcel.writerSheet(0, sheetName).head(UserLogExportVo.class).build();
+            excelWriter.write(exportVoList, writeSheet);
+        } else {
+            List<SysLogExportVo> exportVoList = new ArrayList<>();
+            for (int i = 0; i < logVoList.size(); i++) {
+                SysLogExportVo vo = new SysLogExportVo();
+                BeanUtils.copyProperties(logVoList.get(i), vo);
+                exportVoList.add(vo);
+            }
+            WriteSheet writeSheet = EasyExcel.writerSheet(0, sheetName).head(SysLogExportVo.class).build();
+            excelWriter.write(exportVoList, writeSheet);
+        }
+        excelWriter.finish();
+    }
+
+    /**
+     * 运行日志批量保存
+     * @param logSaveDtoList
+     * @return
+     */
+    @Async("ESBatchInsertTaskExecutor")
+    public void insertBatch(List<SystemOperationLogSaveDto> logSaveDtoList) {
+        List<IndexQuery> queryList = convertAndBuildLogEntity(logSaveDtoList);
+        elasticsearchRestTemplate.bulkIndex(queryList, elasticsearchRestTemplate.getIndexCoordinatesFor(SystemOperationLog.class));
+    }
+
+    private List<IndexQuery> convertAndBuildLogEntity(List<SystemOperationLogSaveDto> logSaveDtoList) {
+        List<IndexQuery> res = new ArrayList<>();
+        if (CollectionUtil.isNotEmpty(logSaveDtoList)) {
+            for (SystemOperationLogSaveDto logSaveDto : logSaveDtoList) {
+                SystemOperationLog log = new SystemOperationLog();
+                BeanUtils.copyProperties(logSaveDto, log);
+                if (StrUtil.isBlank(log.getCreateTime())) {
+                    log.setCreateTime(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").format(LocalDateTime.now()));
+                }
+                log.setId(UUID.fastUUID().toString(true));
+                final val userInfo = userInfoUtil.getUserInfoByUserId(logSaveDto.getUserId());
+                if (ObjectUtils.isNotEmpty(userInfo)) {
+                    log.setDetails(log.getDetails().replace("user", "【" + userInfo.getFullName() + "】（" + userInfo.getUserNo() + "）"));
+                }
+                final val build = new IndexQueryBuilder().withObject(log).build();
+                res.add(build);
+            }
+        }
+        return res;
+    }
+
+    /**
+     * 保存导出日志
+     * @param operationLogRequestDto
+     */
+    public void insertExportLog(SystemOperationLogRequestDto operationLogRequestDto) {
+        HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
+        SystemOperationLogSaveDto log = new SystemOperationLogSaveDto(request, operationLogRequestDto.getProjectGroup(),
+                operationLogRequestDto.getProjectId(), operationLogRequestDto.getLoginUserId(), SystemOperationLogConstant.LOG_SOURCE_USER, LogSystemType.exportFile.name(), ProjectModule.reportforms.name(), operationLogRequestDto.getDetails());
+        final val userInfo = userInfoUtil.getUserInfoByUserId(operationLogRequestDto.getLoginUserId());
+        if (ObjectUtils.isNotEmpty(userInfo)) {
+            log.setUserId(userInfo.getUserNo());
+            log.setUserName(userInfo.getFullName());
+            //todo 添加角色
+        }
+        insertBatch(Arrays.asList(log));
     }
 }
