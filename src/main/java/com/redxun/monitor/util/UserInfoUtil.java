@@ -37,7 +37,7 @@ public class UserInfoUtil {
             return null;
         }
         final val userInfo = userClient.getUserByUserNo(Arrays.asList(userId));
-        log.info("查询的人员信息3为{}", userInfo.toString());
+        log.info("查询的人员信息为{}", userInfo.toString());
         if (!userInfo.getSuccess()) {
             log.info("查询人员信息异常【{}】", userInfo.getMessage());
         }

@@ -7,11 +7,9 @@ import com.redxun.monitor.constants.SystemOperationLogConstant;
 import com.redxun.monitor.core.dto.SystemOperationLogRequestDto;
 import com.redxun.monitor.core.dto.SystemOperationLogSaveDto;
 import com.redxun.monitor.core.service.SystemOperationLogServiceImpl;
-import com.redxun.monitor.util.UserInfoUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.logging.LogSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,7 +18,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
 
@@ -53,7 +50,7 @@ public class SystemOperationLogController {
 
     @ApiOperation(value = "导出日志")
     @PostMapping("/logExport")
-    public void logExport(@RequestBody SystemOperationLogRequestDto operationLogRequestDto, HttpServletResponse response) {
+    public void logExport(@RequestBody SystemOperationLogRequestDto operationLogRequestDto, HttpServletResponse response, HttpServletRequest request) {
         boolean exportFlag = true;
         try {
             operationLogService.logExport(operationLogRequestDto, response);
@@ -65,7 +62,7 @@ public class SystemOperationLogController {
                 String source = SystemOperationLogConstant.LOG_SOURCE_USER.equals(operationLogRequestDto.getSource()) ? "用户操作日志" : "系统运行日志";
                 String content = StrUtil.format("user导出文件：{}*{}", source, exportFlag ? "成功" : "失败");
                 operationLogRequestDto.setDetails(content);
-                operationLogService.insertExportLog(operationLogRequestDto);
+                operationLogService.insertExportLog(operationLogRequestDto, request);
             } catch (Exception e) {
                 log.error("导出运行日志，记录日志失败：{}", e.getMessage(), e);
             }
@@ -95,6 +92,5 @@ public class SystemOperationLogController {
         }
         return JsonResult.getFailResult("运行日志保存异常");
     }
-
 
 }
