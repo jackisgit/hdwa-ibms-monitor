@@ -1,13 +1,12 @@
-
 package com.redxun.monitor.core.controller;
 
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.annotation.MethodDefine;
 import com.redxun.common.annotation.ParamDefine;
 import com.redxun.common.base.db.BaseService;
+import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.constant.HttpMethodConstants;
-import com.redxun.monitor.core.dto.LogicalGroupingDTO;
 import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
 import com.redxun.monitor.core.entity.LogicalObjectInfo;
 import com.redxun.monitor.core.service.LogicalObjectInfoServiceImpl;
@@ -17,9 +16,7 @@ import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-
 import javax.validation.Valid;
-import java.util.List;
 
 
 @Slf4j
@@ -33,40 +30,41 @@ public class LogicalObjectInfoController extends BaseController<LogicalObjectInf
     LogicalObjectInfoServiceImpl logicalObjectService;
 
 
-@Override
-public BaseService getBaseService() {
+    @Override
+    public BaseService getBaseService() {
 return logicalObjectService;
 }
 
-@Override
-public String getComment() {
-return "逻辑编组对象表";
-}
-
-    @MethodDefine(
-            title = "修改逻辑编组",
-            path = "/updateLogicalObject",
-            method = HttpMethodConstants.POST,
-            params = {@ParamDefine(
-                    title = "条件",
-                    varName = "queryData"
-            )}
-    )
-    @ApiOperation(
-            value = "修改逻辑编组",
-            notes = "根据条件修改逻辑编组"
-    )
-    @PostMapping("/updateLogicalObject")
-    public JsonResult updateLogicalObject(@RequestBody LogicalObjectInfoDTO queryData) throws Exception {
-
-        return logicalObjectService.updateLogicalObject(queryData);
+    @Override
+    public String getComment() {
+        return "逻辑编组对象表";
     }
 
 
-    @ApiOperation(value = "查询逻辑编组下设备", notes = "查询逻辑编组下设备")
-    @PostMapping("/queryLogicalObjectDTO")
-    public JsonResult queryLogicalObjectDTO(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) throws Exception {
-        return logicalObjectService.queryLogicalObjectDTO(logicalObjectDTO);
+
+    @ApiOperation(value = "查询空调末端一级逻辑编组下的设备", notes = "查询空调末端一级逻辑编组下的设备")
+    @PostMapping("/queryLogicalObject")
+    public JsonPageResult queryLogicalObject(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) {
+        return logicalObjectService.queryLogicalObject(logicalObjectDTO);
+    }
+
+    @ApiOperation(value = "查询空调末端一级逻辑编组下（未编组设备）", notes = "查询空调末端一级逻辑编组下（未编组设备）")
+    @PostMapping("/queryLogicalObjectNotGrouping")
+    public JsonPageResult queryLogicalObjectNotGrouping(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) {
+        return logicalObjectService.queryLogicalObjectNotGrouping(logicalObjectDTO);
+    }
+
+
+    @ApiOperation(value = "修改逻辑编组", notes = "根据条件修改逻辑编组")
+    @PostMapping("/updateLogicalObject")
+    public JsonResult updateLogicalObject(@RequestBody LogicalObjectInfoDTO queryData) throws Exception {
+        return logicalObjectService.updateLogicalObject(queryData);
+    }
+
+    @ApiOperation(value = "查询逻辑编组下设备", notes = "查询逻辑编组下设备（照明）")
+    @PostMapping("/queryLogicalLoopObjectDetails")
+    public JsonResult queryLogicalLoopObjectDetails(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) throws Exception {
+        return logicalObjectService.queryLogicalLoopObjectDetails(logicalObjectDTO);
     }
 }
 

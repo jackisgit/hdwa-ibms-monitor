@@ -52,4 +52,20 @@ public class EquipListModel implements Serializable {
      *
      */
     private String ibmsSceneCode;
+
+    /***
+     * 楼层ID
+     */
+    private String floorId;
+
+    /***
+     * 楼层名称
+     */
+    private String floorName;
+
+    /***
+     * 编码
+     */
+    private String localId;
+
 }

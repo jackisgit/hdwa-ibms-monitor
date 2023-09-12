@@ -3,12 +3,13 @@ package com.redxun.monitor.job;
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson.JSONObject;
-import com.redxun.monitor.config.KafkaHuidaProducer;
+import com.redxun.core.kafka.KafkaHuidaProducer;
 import com.redxun.monitor.core.dto.PatrolDTO;
 import com.redxun.monitor.core.dto.VideoScreenDTO;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.*;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.quartz.QuartzJobBean;
 import java.util.HashMap;
 import java.util.List;
@@ -28,6 +29,12 @@ public class VideoWallJob extends QuartzJobBean {
 
     @Autowired
     KafkaHuidaProducer kafkaProducer;
+
+    /**
+     * 视频墙发送topic
+     */
+    @Value("${spring.kafka.xinke.producer.topics}")
+    private String topicCloudMonitor;
 
     private static Map<String,Integer> indexMap = new HashMap<>();
     @Override
@@ -49,7 +56,7 @@ public class VideoWallJob extends QuartzJobBean {
             log.info("执行轮询计划获取项目ID：{}",mergedJobDataMap.getString("projectId"));
             videoScreen.setProjectId(mergedJobDataMap.getString("projectId"));
             JSONObject jsonObject = (JSONObject) JSONObject.toJSON(videoScreen);
-            kafkaProducer.send(jsonObject);
+            kafkaProducer.send(topicCloudMonitor, jsonObject);
         } catch (Exception e) {
             log.error("job hander error", e);
         }

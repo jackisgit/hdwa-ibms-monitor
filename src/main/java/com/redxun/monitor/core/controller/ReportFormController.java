@@ -69,7 +69,6 @@ public class ReportFormController {
         return reportFormCommonService.queryReportFormData(reportFormDataDto);
     }
 
-
     /**
      * 导出设备报表数据
      *
@@ -92,10 +91,26 @@ public class ReportFormController {
         return reportFormCommonService.queryReportHistoryCureAvg(queryReportHistoryCurveDto);
     }
 
+    /**
+     * 单点历史曲线图
+     *
+     * @return
+     */
     @ApiOperation(value = "单点历史曲线图", notes = "单点历史曲线图")
     @PostMapping("/curve")
     public JsonResult queryReportHistoryCure(@RequestBody QueryReportHistoryCurveDto queryReportHistoryCurveDto)  {
         return reportFormCommonService.queryReportHistoryCure(queryReportHistoryCurveDto);
+    }
+
+    /**
+     * 系统图历史回放
+     *
+     * @return
+     */
+    @ApiOperation(value = "系统图历史回放", notes = "系统图历史回放")
+    @PostMapping("/queryReportHistoryPlayback")
+    public JsonResult queryReportHistoryPlayback(@RequestBody ReportFormDataDto reportFormDataDto)  {
+        return reportFormCommonService.queryReportHistoryPlayback(reportFormDataDto);
     }
 
 }

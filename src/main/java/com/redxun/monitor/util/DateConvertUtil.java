@@ -70,4 +70,8 @@ public class DateConvertUtil {
     public static LocalDateTime plus(LocalDateTime time, long number, TemporalUnit field) {
         return time.plus(number, field);
     }
+
+    public static LocalDateTime parse(String dateStr) {
+        return LocalDateTime.parse(dateStr, FORMATTER);
+    }
 }

@@ -21,7 +21,7 @@ public class LogicalGrouping  extends BaseExtEntity<java.lang.String> {
     }
 
     //主键id
-    @TableId(value = "logical_grouping_id_",type = IdType.ASSIGN_ID)
+    @TableId(value = "LOGICAL_GROUPING_ID_",type = IdType.ASSIGN_ID)
 	private String logicalGroupingId;
 
     /***
@@ -29,57 +29,107 @@ public class LogicalGrouping  extends BaseExtEntity<java.lang.String> {
      */
     @TableField(value = "DELETED_")
     private Short deleted;
-    //一级代码
-    @TableField(value = "first_code_")
+
+    /***
+     * 一级代码
+     */
+    @TableField(value = "FIRST_CODE_")
     private String firstCode;
-    //楼层id
-    @TableField(value = "floor_id_")
+
+    /***
+     * 楼层id
+     */
+    @TableField(value = "FLOOR_ID_")
     private String floorId;
-    //楼层名称
-    @TableField(value = "floor_name_")
+
+    /***
+     * 楼层名称
+     */
+    @TableField(value = "FLOOR_NAME_")
     private String floorName;
-    //楼层序列号
-    @TableField(value = "floor_sequence_id_")
+
+    /***
+     * 楼层序列号
+     */
+    @TableField(value = "FLOOR_SEQUENCE_ID_")
     private String floorSequenceId;
-    //集团编码
-    @TableField(value = "group_code_")
+
+    /***
+     * 集团编码
+     */
+    @TableField(value = "GROUP_CODE_")
     private String groupCode;
-    //编组扩展字段
-    @TableField(value = "group_extra_")
+
+    /***
+     * 编组扩展字段
+     */
+    @TableField(value = "GROUP_EXTRA_")
     private JSONObject groupExtra;
-    //二级编码
-    @TableField(value = "ibms_class_code_")
+
+    /***
+     * 二级编码
+     */
+    @TableField(value = "IBMS_CLASS_CODE_")
     private String ibmsClassCode;
-    //一级编码
-    @TableField(value = "ibms_scene_code_")
+
+    /***
+     * 一级编码
+     */
+    @TableField(value = "IBMS_SCENE_CODE_")
     private String ibmsSceneCode;
-    //图片路径
-    @TableField(value = "img_path_")
+
+    /***
+     * 图片路径
+     */
+    @TableField(value = "IMG_PATH_")
     private String imgPath;
-    //编组名称
-    @TableField(value = "logical_grouping_name_")
+
+    /***
+     * 编组名称
+     */
+    @TableField(value = "LOGICAL_GROUPING_NAME_")
     private String logicalGroupingName;
-    //编组下对象数量
-    @TableField(value = "obj_num_")
+
+    /***
+     * 编组下对象数量
+     */
+    @TableField(value = "OBJ_NUM_")
     private int objNum;
-    //父ID
+
+    /***
+     * 父ID
+     */
     @TableField(value = "PARENT_ID_")
     private String parentId;
-    //项目Id
-    @TableField(value = "project_id_")
+
+    /***
+     * 项目Id
+     */
+    @TableField(value = "PROJECT_ID_")
     private String projectId;
-    //描述
-    @TableField(value = "remark_")
+
+    /***
+     * 描述
+     */
+    @TableField(value = "REMARK_")
     private String remark;
-    //二级代码
-    @TableField(value = "second_code_")
+
+    /***
+     * 二级代码
+     */
+    @TableField(value = "SECOND_CODE_")
     private String secondCode;
-    //展示顺序
-    @TableField(value = "sequence_")
-//    private Short sequence;
+
+    /***
+     * 展示顺序
+     */
+    @TableField(value = "SEQUENCE_")
     private Integer sequence;
-    //有效状态
-    @TableField(value = "valid_")
+
+    /***
+     * 有效状态
+     */
+    @TableField(value = "VALID_")
     private Short valid;
 
 
@@ -93,11 +143,6 @@ public class LogicalGrouping  extends BaseExtEntity<java.lang.String> {
     public void setPkId(String pkId) {
         this.logicalGroupingId=pkId;
     }
-
-
-    /**
-    生成子表属性的Array List
-    */
 
 }
 

@@ -9,7 +9,7 @@ import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
-import com.redxun.monitor.config.KafkaHuidaProducer;
+import com.redxun.core.kafka.KafkaHuidaProducer;
 import com.redxun.monitor.core.dto.VideoScreenDTO;
 import com.redxun.monitor.core.entity.VideoScreen;
 import com.redxun.monitor.core.mapper.VideoScreenMapper;
@@ -19,6 +19,7 @@ import org.quartz.SchedulerException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import javax.annotation.Resource;
@@ -31,7 +32,6 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
 
     private static Logger logger = LoggerFactory.getLogger(VideoScreenServiceImpl.class);
 
-
     @Resource
     private VideoScreenMapper videoScreenMapper;
 
@@ -40,6 +40,13 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
 
     @Autowired
     QuartzServiceImpl quartzService;
+
+
+    /**
+     * 视频墙发送topic
+     */
+    @Value("${spring.kafka.xinke.producer.topics}")
+    private String topicCloudMonitor;
 
     @Override
     public BaseDao<VideoScreen> getRepository() {
@@ -112,8 +119,8 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
      */
     public JsonResult planSwitch(VideoScreenDTO requestParam) {
         requestParam.setCode(1);
-        JSONObject jsonObject = (JSONObject) JSONObject.toJSON(requestParam);
-        kafkaProducer.send(jsonObject);
+        Object jsonObject = JSONObject.toJSON(requestParam);
+        kafkaProducer.send(topicCloudMonitor, jsonObject);
         return JsonResult.Success("预案切换成功");
     }
 
@@ -125,7 +132,7 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
     public JsonResult ScreenSelection(VideoScreenDTO requestParam) {
         requestParam.setCode(2);
         JSONObject jsonObject = (JSONObject) JSONObject.toJSON(requestParam);
-        kafkaProducer.send(jsonObject);
+        kafkaProducer.send(topicCloudMonitor, jsonObject);
         return JsonResult.Success("画面切换成功");
     }
 
@@ -167,7 +174,7 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         videoScreenDTO.setCode(1);
         videoScreenDTO.setReservePlanId(requestParam.getLayout());
         JSONObject jsonObject = (JSONObject) JSONObject.toJSON(videoScreenDTO);
-        kafkaProducer.send(jsonObject);
+        kafkaProducer.send(topicCloudMonitor, jsonObject);
         return JsonResult.Success("开始轮询");
     }
 

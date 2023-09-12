@@ -103,4 +103,18 @@ public class LogicalObjectInfoDTO {
 
     @ApiModelProperty("对象id集合")
     private List<String> objIds;
+
+    @ApiModelProperty(value="场景code")
+    private String ibmsSceneCode;
+
+    @ApiModelProperty(value="设备类型code")
+    private String ibmsClassCode;
+
+    @ApiModelProperty("场景名称")
+    private String ibmsSceneName;
+
+    @ApiModelProperty("设备类型名称")
+    private String ibmsClassName;
+
+
 }
