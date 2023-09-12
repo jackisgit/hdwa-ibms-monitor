@@ -8,8 +8,6 @@ import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
 import com.alibaba.excel.write.metadata.WriteSheet;
 import com.google.common.base.Enums;
-import com.redxun.api.feign.OrgPosClient;
-import com.redxun.api.feign.UserClient;
 import com.redxun.core.util.date.DateUtils;
 import com.redxun.monitor.constants.SystemOperationLogConstant;
 import com.redxun.monitor.core.dto.SystemOperationLogRequestDto;
@@ -39,8 +37,6 @@ import org.springframework.data.elasticsearch.core.query.NativeSearchQuery;
 import org.springframework.data.elasticsearch.core.query.NativeSearchQueryBuilder;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -217,6 +213,9 @@ public class SystemOperationLogServiceImpl {
                 log.setId(UUID.fastUUID().toString(true));
                 final val userInfo = userInfoUtil.getUserInfoByUserId(logSaveDto.getUserId());
                 if (ObjectUtils.isNotEmpty(userInfo)) {
+                    log.setUserId(userInfo.getUserNo());
+                    log.setUserName(userInfo.getFullName());
+                    //todo 设置rolename
                     log.setDetails(log.getDetails().replace("user", "【" + userInfo.getFullName() + "】（" + userInfo.getUserNo() + "）"));
                 }
                 final val build = new IndexQueryBuilder().withObject(log).build();
@@ -230,16 +229,11 @@ public class SystemOperationLogServiceImpl {
      * 保存导出日志
      * @param operationLogRequestDto
      */
-    public void insertExportLog(SystemOperationLogRequestDto operationLogRequestDto) {
-        HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
+    @Async("ESBatchInsertTaskExecutor")
+    public void insertExportLog(SystemOperationLogRequestDto operationLogRequestDto, HttpServletRequest request) {
+//        HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
         SystemOperationLogSaveDto log = new SystemOperationLogSaveDto(request, operationLogRequestDto.getProjectGroup(),
                 operationLogRequestDto.getProjectId(), operationLogRequestDto.getLoginUserId(), SystemOperationLogConstant.LOG_SOURCE_USER, LogSystemType.exportFile.name(), ProjectModule.reportforms.name(), operationLogRequestDto.getDetails());
-        final val userInfo = userInfoUtil.getUserInfoByUserId(operationLogRequestDto.getLoginUserId());
-        if (ObjectUtils.isNotEmpty(userInfo)) {
-            log.setUserId(userInfo.getUserNo());
-            log.setUserName(userInfo.getFullName());
-            //todo 添加角色
-        }
         insertBatch(Arrays.asList(log));
     }
 }
