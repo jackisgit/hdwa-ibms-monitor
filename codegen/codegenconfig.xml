@@ -82,10 +82,10 @@
     <!--        <variable name="packageName" value="岗位精细化管理"></variable>-->
     <!--    </table>-->
 
-    <table tableName="W_video_screen">
-        <variable name="class" value="VideoScreen"/>
+    <table tableName="w_handover_record">
+        <variable name="class" value="HandoverRecord"/>
         <variable name="package" value="core"/>
-        <variable name="packageName" value="视频屏"></variable>
+        <variable name="packageName" value="交接班记录"></variable>
     </table>
 
 
