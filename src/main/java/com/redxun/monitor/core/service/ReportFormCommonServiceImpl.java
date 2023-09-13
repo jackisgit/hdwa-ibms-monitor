@@ -11,12 +11,9 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.redxun.common.base.entity.JsonResult;
-<<<<<<< HEAD
 import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.entity.DmpResult;
 import com.redxun.core.feign.DmpFeignClient;
-=======
->>>>>>> origin/feature-szj
 import com.redxun.core.util.date.DateUtils;
 import com.redxun.monitor.core.dto.*;
 import com.redxun.monitor.core.entity.ReportFormCommon;
