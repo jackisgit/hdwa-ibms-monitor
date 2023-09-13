@@ -54,7 +54,6 @@ return logicalObjectService;
         return logicalObjectService.queryLogicalObjectNotGrouping(logicalObjectDTO);
     }
 
-
     @ApiOperation(value = "修改逻辑编组", notes = "根据条件修改逻辑编组")
     @PostMapping("/updateLogicalObject")
     public JsonResult updateLogicalObject(@RequestBody LogicalObjectInfoDTO queryData) throws Exception {
@@ -63,8 +62,14 @@ return logicalObjectService;
 
     @ApiOperation(value = "查询逻辑编组下设备", notes = "查询逻辑编组下设备（照明）")
     @PostMapping("/queryLogicalLoopObjectDetails")
-    public JsonResult queryLogicalLoopObjectDetails(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) throws Exception {
+    public JsonResult queryLogicalLoopObjectDetails(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) {
         return logicalObjectService.queryLogicalLoopObjectDetails(logicalObjectDTO);
+    }
+
+    @ApiOperation(value = "查询照明下设备", notes = "查询照明下设备")
+    @PostMapping("/queryLightingObject")
+    public JsonResult queryLightingObject(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) {
+        return logicalObjectService.queryLightingObject(logicalObjectDTO);
     }
 }
 

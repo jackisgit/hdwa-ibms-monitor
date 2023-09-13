@@ -5,10 +5,13 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.redxun.common.base.entity.BaseExtEntity;
 import lombok.Getter;
 import lombok.Setter;
+
+import static com.baomidou.mybatisplus.annotation.FieldStrategy.*;
 
 
 @Setter
@@ -39,19 +42,19 @@ public class LogicalGrouping  extends BaseExtEntity<java.lang.String> {
     /***
      * 楼层id
      */
-    @TableField(value = "FLOOR_ID_")
+    @TableField(value = "FLOOR_ID_", updateStrategy = NEVER, insertStrategy =NEVER)
     private String floorId;
 
     /***
      * 楼层名称
      */
-    @TableField(value = "FLOOR_NAME_")
+    @TableField(value = "FLOOR_NAME_", updateStrategy = NEVER, insertStrategy =NEVER)
     private String floorName;
 
     /***
      * 楼层序列号
      */
-    @TableField(value = "FLOOR_SEQUENCE_ID_")
+    @TableField(value = "FLOOR_SEQUENCE_ID_", updateStrategy = NEVER, insertStrategy =NEVER)
     private String floorSequenceId;
 
     /***
@@ -63,7 +66,7 @@ public class LogicalGrouping  extends BaseExtEntity<java.lang.String> {
     /***
      * 编组扩展字段
      */
-    @TableField(value = "GROUP_EXTRA_")
+    @TableField(value = "GROUP_EXTRA_", typeHandler = JacksonTypeHandler.class)
     private JSONObject groupExtra;
 
     /***

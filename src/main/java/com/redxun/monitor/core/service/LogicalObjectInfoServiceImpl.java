@@ -11,6 +11,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.redxun.api.feign.OrgPosClient;
+import com.redxun.common.base.entity.JsonPage;
 import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.entity.DmpInParam;
@@ -29,6 +30,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.ObjectUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -84,60 +86,6 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         return JsonResult.getSuccessResult("更新编组信息成功");
     }
 
-   /* private boolean updateGroupObjectRelation(LogicalObjectInfoDTO objectDTO, List<String> deleteObjList, List<String> addObjList, List<String> updateObjList) throws Exception {
-        boolean result = true;
-        if (!ObjectUtil.isAllEmpty(deleteObjList, addObjList, updateObjList)) {
-            LogicalGrouping groupDetail = logicalGroupingService.getById(objectDTO.getLogicalGroupingId());
-            Assert.notNull(groupDetail, "记录 {} 未找到", objectDTO.getLogicalGroupingId());
-            HashSet<String> updateObjNum = new HashSet<>();
-            updateObjNum.add(objectDTO.getLogicalGroupingId());
-
-            //添加关系前删除旧的关系（级联删除和父编组的关系）
-            ArrayList<String> logicalGroupingIdList = new ArrayList<>();
-            logicalGroupingIdList.add(objectDTO.getLogicalGroupingId());
-            if (ObjectUtil.isNotEmpty(groupDetail.getParentId()) && !"0".equals(groupDetail.getParentId())) {
-                logicalGroupingIdList.add(groupDetail.getParentId());
-            }
-            if (!ObjectUtil.isAllEmpty(deleteObjList, addObjList)) {
-                ArrayList<String> deleteIds = new ArrayList<>();
-                deleteIds.addAll(deleteObjList);
-                deleteIds.addAll(addObjList);
-                List<LogicalObjectInfo> list = lambdaQuery()
-                        .eq(ObjectUtil.isNotEmpty(objectDTO.getGroupCode()), LogicalObjectInfo::getGroupCode, objectDTO.getGroupCode())
-                        .eq(ObjectUtil.isNotEmpty(objectDTO.getProjectId()), LogicalObjectInfo::getProjectId, objectDTO.getProjectId())
-                        .in(ObjectUtil.isNotEmpty(logicalGroupingIdList), LogicalObjectInfo::getLogicalGroupingId, logicalGroupingIdList)
-                        .in(LogicalObjectInfo::getObjId, deleteIds)
-                        .list();
-                for (LogicalObjectInfo logicalObject : list) {
-                    updateObjNum.add(logicalObject.getLogicalGroupingId());
-                }
-                this.removeByIds(list.stream().map(item -> item.getId()).collect(Collectors.toList()));
-            }
-            if (ObjectUtil.isNotEmpty(updateObjList)) {
-                List<LogicalObjectInfo> list = lambdaQuery()
-                        .eq(ObjectUtil.isNotEmpty(objectDTO.getGroupCode()), LogicalObjectInfo::getGroupCode, objectDTO.getGroupCode())
-                        .eq(ObjectUtil.isNotEmpty(objectDTO.getProjectId()), LogicalObjectInfo::getProjectId, objectDTO.getProjectId())
-                        .in(LogicalObjectInfo::getObjId, updateObjList)
-                        .list();
-                for (LogicalObjectInfo logicalObject : list) {
-                    updateObjNum.add(logicalObject.getLogicalGroupingId());
-                }
-                this.removeByIds(list.stream().map(item -> item.getId()).collect(Collectors.toList()));
-            }
-            //逻辑编组添加对象
-            if (ObjectUtil.isNotEmpty(addObjList)) {
-                result= lambdaUpdate().set(LogicalObjectInfo::getLogicalGroupingId, objectDTO.getLogicalGroupingId())
-                        .eq(ObjectUtil.isNotEmpty(objectDTO.getGroupCode()), LogicalObjectInfo::getGroupCode, objectDTO.getGroupCode())
-                        .eq(ObjectUtil.isNotEmpty(objectDTO.getProjectId()), LogicalObjectInfo::getProjectId, objectDTO.getProjectId())
-                        .in(LogicalObjectInfo::getObjId, addObjList).update();
-            }
-            for (String lgicalGroupingId : updateObjNum) {
-                updateObjNum(lgicalGroupingId);
-            }
-        }
-        return result;
-    }*/
-
     private boolean updateGroupObjectRelation(LogicalObjectInfoDTO objectDTO, List<String> deleteObjIds, List<String> addObjIds, List<String> updateObjIds) throws Exception {
         boolean result = true;
         if(!ObjectUtil.isAllEmpty(deleteObjIds, addObjIds, updateObjIds)){
@@ -181,25 +129,35 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             List<LogicalObjectInfo> LogicalObjects = new ArrayList<>();
             addObjIds.addAll(updateObjIds);
             if(ObjectUtil.isNotEmpty(addObjIds)){
-                for (String addObjId : addObjIds){
+                DmpInParam objectParam = new DmpInParam();
+                objectParam.setIds(addObjIds.toArray(new String[addObjIds.size()]));
+                objectParam.setProjectId(projectId);
+                JSONArray arrayData = dmpFeignClient.listObjectDataByIdsFeign(objectParam).getData();
+                for (Object data : arrayData){
                     JSONObject groupExtraJson = new JSONObject();
-                    DmpInParam objectParam = new DmpInParam();
-                    objectParam.setId(addObjId);
-                    objectParam.setProjectId(projectId);
-                    Object objectInfo = dmpFeignClient.getObjectDataByIdFeign(objectParam).getData();
-                    JSONObject info = JSON.parseObject(JSON.toJSONString(objectInfo));
+                    JSONObject info = JSON.parseObject(JSON.toJSONString(data));
                     LogicalObjectInfo logicalObject = new LogicalObjectInfo();
                     logicalObject.setProjectId(projectId);
-                    logicalObject.setObjId(addObjId);
+                    logicalObject.setObjId(info.getString("id"));
                     logicalObject.setLogicalGroupingId(logicalGroupingId);
                     logicalObject.setObjName(info.getString("wD_huiyunbendimingcheng"));
                     logicalObject.setLocalId(info.getString("localId"));
                     logicalObject.setObjType(info.getString("objType"));
                     groupExtraJson.put("buildId", info.getString("所在建筑-id"));
                     groupExtraJson.put("floorId", info.getString("所在楼层-id"));
-                    groupExtraJson.put("floorName", info.getString("所在楼层-id"));
-                    groupExtraJson.put("spaceId", info.getString(""));
-                    groupExtraJson.put("buildName", info.getString(""));
+                    groupExtraJson.put("spaceId", info.getString("所在空间-id"));
+                    JSONObject floorObject = info.getJSONObject("所在楼层");
+                    if(!ObjectUtils.isEmpty(floorObject)){
+                        groupExtraJson.put("floorName", floorObject.getString("ibmsxianshibianma"));
+                    }
+                    JSONObject buildObject = info.getJSONObject("所在建筑");
+                    if(!ObjectUtils.isEmpty(buildObject)){
+                        groupExtraJson.put("buildName", buildObject.getString("ibmsxianshibianma"));
+                    }
+                    JSONObject spaceObject = info.getJSONObject("所在空间");
+                    if(!ObjectUtils.isEmpty(spaceObject)){
+                        groupExtraJson.put("spaceName", spaceObject.getString("ibmsxianshibianma"));
+                    }
                     logicalObject.setGroupExtra(groupExtraJson);
                     LogicalObjects.add(logicalObject);
                 }
@@ -237,14 +195,6 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
     public boolean deleteByLogicalObjectIds(List<String> logicalGroupingIds) {
         boolean remove = lambdaUpdate().in(ObjectUtil.isNotEmpty(logicalGroupingIds), LogicalObjectInfo::getLogicalGroupingId, logicalGroupingIds).remove();
         return remove;
-    }
-
-    //批量删除
-    public boolean deteleByLogicalGroupingObjIds(List<String> objIds, String logicalGroupingId) {
-        boolean remove = lambdaUpdate().in(ObjectUtil.isNotEmpty(objIds), LogicalObjectInfo::getObjId, objIds)
-                .eq(ObjectUtil.isNotEmpty(objIds), LogicalObjectInfo::getLogicalGroupingId, logicalGroupingId).remove();
-        return remove;
-
     }
 
     public JsonResult queryLogicalLoopObjectDetails(LogicalObjectInfoDTO logicalObject) {
@@ -339,21 +289,22 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         List<String> existIds = logicalObjectInfoMapper.selectList(queryWrapper).stream().map(result -> result.getObjId()).collect(Collectors.toList());
         String [] notExistIds = allIds.stream()
                 .filter(all -> existIds.stream().noneMatch(existId -> existId.equals(all))).toArray(String[]::new);
-        List<EquipListModel> equipList = new ArrayList<>();
+        List<JSONObject> equipList = new ArrayList<>();
         if (notExistIds.length>0){
-            for (String notExistId :notExistIds){
-                DmpInParam objectParam = new DmpInParam();
-                objectParam.setId(notExistId);
-                objectParam.setProjectId(projectId);
-                Object objectInfo = dmpFeignClient.getObjectDataByIdFeign(objectParam).getData();
+            DmpInParam objectParam = new DmpInParam();
+            objectParam.setIds(notExistIds);
+            objectParam.setProjectId(projectId);
+            JSONArray arrayData = dmpFeignClient.listObjectDataByIdsFeign(objectParam).getData();
+            for (Object objectInfo : arrayData){
                 JSONObject info = JSON.parseObject(JSON.toJSONString(objectInfo));
-                EquipListModel equip = new EquipListModel();
-                equip.setName(info.getString("wD_huiyunbendimingcheng"));
-                equip.setLocalId(info.getString("localId"));
-                equip.setObjectId(info.getString("id"));
+                JSONObject equip = new JSONObject();
+                equip.put("name", info.getString("wD_huiyunbendimingcheng"));
+                equip.put("localId", info.getString("localId"));
+                equip.put("objectId", info.getString("id"));
+                equip.put("lightLocate", info.getString("lightLocate"));
                 JSONObject floorObject = JSON.parseObject(JSON.toJSONString(info.getJSONArray("所在楼层").get(0)));
-                equip.setFloorName(floorObject.getString("ibmsxianshibianma"));
-                equip.setFloorId(floorObject.getString("id"));
+                equip.put("floorName", floorObject.getString("ibmsxianshibianma"));
+                equip.put("floorId", floorObject.getString("id"));
                 equipList.add(equip);
             }
         }
@@ -361,7 +312,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         Integer page = logicalObjectDTO.getPage();
         Integer size = logicalObjectDTO.getSize();
         int totalSize = equipList.size();
-        Page<EquipListModel> pageResult = null;
+        Page<JSONObject> pageResult = null;
         if (page != null && size != null) {
             Integer skip = (page - 1) * size;
             equipList = equipList.stream().skip(skip).limit(size).collect(Collectors.toList());
@@ -371,5 +322,67 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         JsonPageResult success = JsonPageResult.getSuccess("");
         success.setPageData(pageResult);
         return success;
+    }
+
+    public JsonResult queryLightingObject(LogicalObjectInfoDTO logicalObjectDTO) {
+        String projectId = logicalObjectDTO.getProjectId();
+        String logicalGroupingId = logicalObjectDTO.getLogicalGroupingId();
+        List<JSONObject> notGroupIngobjectList = queryLogicalObjectNotGrouping(logicalObjectDTO).getResult().getData();
+        for (JSONObject object : notGroupIngobjectList) {
+            object.put("checked", "uncheck");
+        }
+        if (ObjectUtil.isNotEmpty(logicalGroupingId)) {
+            List<LogicalObjectInfo> logicalObjectDTOS = queryLogicalObject(logicalObjectDTO).getResult().getData();
+            Map<String,LogicalObjectInfo> idToLobjMap = logicalObjectDTOS.stream().collect(Collectors.toMap(LogicalObjectInfo::getObjId, lobj -> lobj));
+            String [] groupingObjIds = logicalObjectDTOS.stream().map(item -> item.getObjId()).toArray(String[]::new);
+            DmpInParam dmpInParam = new DmpInParam();
+            dmpInParam.setProjectId(logicalObjectDTO.getProjectId());
+            dmpInParam.setIds(groupingObjIds);
+            JSONArray data = dmpFeignClient.listObjectDataByIdsFeign(dmpInParam).getData();
+            List<JSONObject> groupIngobjectList = data.stream().map(item -> JSONObject.parseObject(JSON.toJSONString(item))).map(item -> {
+                JSONObject object = new JSONObject();
+                if(idToLobjMap.containsKey(item.getString("id")) && !ObjectUtils.isEmpty(idToLobjMap.get(item.getString("id")) )){
+                    LogicalObjectInfo lObject = idToLobjMap.get(item.getString("id"));
+                    object.put("floorId",lObject.getFloorId());
+                    object.put("floorName",lObject.getFloorName());
+                    object.put("buildId",lObject.getBuildId());
+                    object.put("buildName",lObject.getBuildName());
+                    object.put("spaceId",lObject.getSpaceId());
+                    object.put("spaceName",lObject.getSpaceName());
+                    object.put("lightLocate",item.getString("lightLocate"));
+                    object.put("objectId",item.getString("id"));
+                }
+                object.put("logicalGroupingId", logicalGroupingId);
+                object.put("checked", "checked");
+                return object;
+            }).collect(Collectors.toList());
+            notGroupIngobjectList.addAll(groupIngobjectList);
+        }
+        if(org.apache.commons.lang.StringUtils.isNotBlank(logicalObjectDTO.getFloorId())){
+            //按照楼层筛选回路
+            notGroupIngobjectList =  notGroupIngobjectList.stream().filter(item -> logicalObjectDTO.getFloorId().equals(((JSONObject)item).getString("floorId"))).collect(Collectors.toList());
+        }
+        Map<String, List<JSONObject>> lightLocate = notGroupIngobjectList.stream().collect(Collectors.groupingBy(item -> item.getString("lightLocate")));
+        DmpInParam dmpInParam = new DmpInParam();
+        JSONObject condition = new JSONObject();
+        condition.put("code","lightLocate");
+        condition.put("classCode","SELTCC");
+        dmpInParam.setProjectId(projectId);
+        dmpInParam.setCondition(condition);
+        JSONArray data = dmpFeignClient.listPointDefinerFeign(dmpInParam).getData();
+        ArrayList<JSONObject> objResult = new ArrayList<>();
+        if (data.size() == 1) {
+            JSONObject jsonObject = JSON.parseObject(JSON.toJSONString(data.get(0)));
+            JSONArray dataSource = jsonObject.getJSONArray("dataSource");
+            Map<String, String> lightLocateCodeNameMap = dataSource.stream().map(item -> JSONObject.parseObject(JSON.toJSONString(item))).collect(Collectors.toMap(item -> item.getString("code"), item -> item.getString("name")));
+            for (Map.Entry<String, List<JSONObject>> entry : lightLocate.entrySet()) {
+                JSONObject tmp = new JSONObject();
+                tmp.put("code", entry.getKey());
+                tmp.put("name", lightLocateCodeNameMap.get(entry.getKey()));
+                tmp.put("children", entry.getValue());
+                objResult.add(tmp);
+            }
+        }
+        return JsonResult.Success().setData(objResult);
     }
 }

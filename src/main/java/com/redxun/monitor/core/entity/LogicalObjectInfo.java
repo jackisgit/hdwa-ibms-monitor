@@ -68,7 +68,7 @@ public class LogicalObjectInfo  extends BaseExtEntity<java.lang.String> {
     /***
      * 扩展字段
      */
-    @TableField(value = "GROUP_EXTRA_" ,typeHandler = JacksonTypeHandler.class)
+    @TableField(value = "GROUP_EXTRA_", typeHandler = JacksonTypeHandler.class)
     private JSONObject groupExtra;
 
     /***

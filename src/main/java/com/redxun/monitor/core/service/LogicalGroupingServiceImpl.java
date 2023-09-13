@@ -189,6 +189,13 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         }
         LogicalGrouping logicalGrouping=new LogicalGrouping();
         BeanUtils.copyProperties(queryData, logicalGrouping);
+        if (!ObjectUtil.isAllEmpty(queryData.getFloorId(), queryData.getFloorName(), queryData.getFloorSequenceId())) {
+            JSONObject groupExtra = ObjectUtil.isEmpty(queryData.getGroupExtra()) ? new JSONObject() : queryData.getGroupExtra();
+            groupExtra.put("floorId", queryData.getFloorId());
+            groupExtra.put("floorName", queryData.getFloorName());
+            groupExtra.put("floorSequenceId", queryData.getFloorSequenceId());
+            logicalGrouping.setGroupExtra(groupExtra);
+        }
         boolean result = save(logicalGrouping);
         if (result && ObjectUtil.isNotEmpty(queryData.getAdd())) {
             LogicalObjectInfoDTO logicalObjectDTO = new LogicalObjectInfoDTO();
