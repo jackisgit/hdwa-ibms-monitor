@@ -1,6 +1,5 @@
 package com.redxun.monitor.config;
 
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.ObjectPostProcessor;
@@ -40,7 +39,8 @@ public class ClientWebsecurityConfigurer extends WebSecurityConfigurerAdapter {
                 .authorizeRequests()
                 .antMatchers("/", "/login","/demo/**","/dictApi/**","/monitor/**","/executor/**",
                         "/actuator/**","/wxent/**","/dd/**",
-                        "/global/**","/druid/**", "/v2/api-docs/**").permitAll()
+                        "/global/**","/druid/**", "/v2/api-docs/**",
+                        "/openApi/**").permitAll()
                 .anyRequest().authenticated()
                 .withObjectPostProcessor(urlObjectPostProcessor());
 

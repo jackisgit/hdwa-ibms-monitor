@@ -1,6 +1,7 @@
 package com.redxun.monitor.core.controller;
 
 import com.redxun.common.annotation.ClassDefine;
+import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.monitor.core.dto.*;
 import com.redxun.monitor.core.entity.ReportFormCommon;
@@ -12,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import javax.servlet.http.HttpServletResponse;
+import javax.validation.Valid;
 import java.io.IOException;
 
 
@@ -112,5 +114,6 @@ public class ReportFormController {
     public JsonResult queryReportHistoryPlayback(@RequestBody ReportFormDataDto reportFormDataDto)  {
         return reportFormCommonService.queryReportHistoryPlayback(reportFormDataDto);
     }
+
 
 }

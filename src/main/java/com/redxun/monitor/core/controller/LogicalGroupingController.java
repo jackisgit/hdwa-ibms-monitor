@@ -47,7 +47,7 @@ public class LogicalGroupingController extends BaseController<LogicalGrouping> {
     /**
      * 查询专业-系统类型-逻辑编组
      *
-     * @param queryData 查询调剂
+     * @param queryData 查询条件
      * @return
      */
     @ApiOperation(value = "查询逻辑编组", notes = "根据条件查询查询逻辑编组")
@@ -56,16 +56,6 @@ public class LogicalGroupingController extends BaseController<LogicalGrouping> {
         return logicalGroupingService.queryLogicalGrouping(queryData);
     }
 
-    /**
-     * 查询专业-系统类型-逻辑编组-未编组设备
-     *
-     * @param queryData 查询未编组设备
-     * @return
-     */
-    @PostMapping("/queryUngroupedDevices")
-    public JsonPageResult queryUngroupedDevices(@RequestBody LogicalGroupingDTO queryData) throws Exception {
-        return logicalGroupingService.queryUngroupedDevices(queryData);
-    }
     /**
      * 保存专业-系统类型-逻辑编组-设备类型-设备分组
      *

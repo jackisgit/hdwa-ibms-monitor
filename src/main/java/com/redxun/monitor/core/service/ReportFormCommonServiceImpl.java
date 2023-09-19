@@ -349,99 +349,158 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
     }
 
     public JsonResult queryReportHistoryPlayback(ReportFormDataDto reportFormDataDto) {
-//        String groupCode = reportFormDataDto.getGroupCode();
-//        JSONObject result = new JSONObject();
-//        String projectId = reportFormDataDto.getProjectId();
-//        String objectId = reportFormDataDto.getObjectId();
-//        //分页按照时间处理
-//        JSONObject rsultMap = new JSONObject();
-//        LocalDateTime startLdt = DateConvertUtil.parse(reportFormDataDto.getStartTime());
-//        LocalDateTime endLdt = DateConvertUtil.parse(reportFormDataDto.getEndTime());
-//        //分页参数
-//        Integer size = reportFormDataDto.getSize();
-//        Integer page = reportFormDataDto.getPage();
-//        //时间间隔
-//        String period = reportFormDataDto.getPeriod();
-//        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-//        String startDate = startLdt.format(formatter);
-//        String endDate = endLdt.format(formatter);
-//        JSONArray header = new JSONArray();
-//        //查询对象详情
-//        DmpInParam param = new DmpInParam();
-//        param.setId(objectId);
-//        param.setProjectId(projectId);
-//        DmpResult objectDataByIdFeign = dmpFeignClient.getObjectDataByIdFeign(param);
-//        JSONObject  objJson = (JSONObject)JSON.toJSON(objectDataByIdFeign.getData());
-//        //存放属性 propertyName -> meter-funcid
-//        Map<String, String> meterMap = new HashMap<>();
-//        List<Map<String, String>> list = null;
-//        if (objJson != null && objJson.size() > 0) {
-//            Set<String> objInfoCodeSet = objJson.keySet();
-//            String classCode = objJson.getString("classCode");
-//            //查询字典信息点
-//            List<InfoPointDictDTO> infoPointDictDTOList = dictService.queryInfoPointDictList(groupCode, projectId, classCode);
-//            List<DataQueryDTO> dataQueryDTOList = new ArrayList<>();
-//            //默认添加时间字段
-//            InfoPointDictDTO timeInfoPointDict = new InfoPointDictDTO();
-//            timeInfoPointDict.setCode("time");
-//            timeInfoPointDict.setName("记录时间");
-//            timeInfoPointDict.setFormatter(DateUtils.SDFSECOND);
-//            header.add(timeInfoPointDict);
-//            if (!CollectionUtils.isEmpty(infoPointDictDTOList)) {
-//                //获取到动态信息点
-//                Set<String> dictInfoCodeSet = infoPointDictDTOList.stream().filter(o -> {
-//                    boolean filter = !EnumCategory.STATIC.equals(o.getCategory());
-//                    filter = !StringUtil.getString(o.getFirstTag()).contains("设定参数") && filter;
-//                    return filter;
-//                }).map(InfoPointDictDTO::getCode).collect(Collectors.toSet());
-//                Map<String, InfoPointDictDTO> infoPointCodeMap = infoPointDictDTOList.stream().collect(Collectors.toMap(InfoPointDictDTO::getCode, item -> item, (k1, k2) -> k1));
-//                //取交集，绑定信息点
-//                Set<String> infoCodeSet = new HashSet<>();
+        String groupCode = reportFormDataDto.getGroupCode();
+        JSONObject result = new JSONObject();
+        String projectId = reportFormDataDto.getProjectId();
+        String objectId = reportFormDataDto.getObjectId();
+        String classCode = reportFormDataDto.getClassCode();
+        //分页按照时间处理
+        JSONObject rsultMap = new JSONObject();
+        LocalDateTime startLdt = DateConvertUtil.parse(reportFormDataDto.getStartTime());
+        LocalDateTime endLdt = DateConvertUtil.parse(reportFormDataDto.getEndTime());
+        //分页参数
+        Integer size = reportFormDataDto.getSize();
+        Integer page = reportFormDataDto.getPage();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+        String startDate = startLdt.format(formatter);
+        String endDate = endLdt.format(formatter);
+        JSONArray header = new JSONArray();
+        //存放属性 propertyName -> meter-funcid
+        Map<String, String> meterMap = new HashMap<>();
+        List<Map<String, String>> list = null;
+        DmpInParam objectParam = new DmpInParam();
+        objectParam.setId(objectId);
+        objectParam.setProjectId(projectId);
+        Object objectData = dmpFeignClient.getObjectDataByIdFeign(objectParam).getData();
+        EquipListModel equipData = JSON.parseObject(JSON.toJSONString(objectData), EquipListModel.class);
+        DmpInParam param = new DmpInParam();
+        JSONObject condition = new JSONObject();
+        condition.put("classCode", classCode);
+        param.setProjectId(projectId);
+        param.setCondition(condition);
+        JSONArray data = dmpFeignClient.listPointDefinerFeign(param).getData();
+        try {
+            List<PointInfoModel> pointData= JSON.parseArray(JSON.toJSONString(data), PointInfoModel.class);
+
+        List<JSONObject> dataQueryDTOList = new ArrayList<>();
+        //默认添加时间字段
+        PointInfoModel timeInfoPointDict = new PointInfoModel();
+        timeInfoPointDict.setCode("time");
+        timeInfoPointDict.setName("记录时间");
+        timeInfoPointDict.setFormatter(DateConvertUtil.SDFSECOND);
+        header.add(timeInfoPointDict);
+        if (equipData !=null){
+//            Set<String> objInfoCodeSet = equipData.keySet();
+            if (!CollectionUtils.isEmpty(pointData)) {
+                //获取到动态信息点
+                Set<String> dictInfoCodeSet = pointData.stream().filter( e-> {
+                    boolean filter = ! e.getFirstTag().contains("设定参数");
+                    return filter;
+                }).map(PointInfoModel::getCode).collect(Collectors.toSet());
+                Map<String, PointInfoModel> infoPointCodeMap = pointData.stream().collect(Collectors.toMap(PointInfoModel::getCode, item -> item, (k1, k2) -> k1));
+                //取交集，绑定信息点
+                Set<String> infoCodeSet = new HashSet<>();
 //                infoCodeSet.addAll(objInfoCodeSet);
-//                infoCodeSet.retainAll(dictInfoCodeSet);
-//                for (String infoCode : infoCodeSet) {
-//                    DataQueryDTO tmpDataQueryDTO = new DataQueryDTO();
-//                    String meter = objJson.getString(infoCode);
-//                    meterMap.put(infoCode, meter);
-//                    tmpDataQueryDTO.setInfoCode(infoCode);
-//                    tmpDataQueryDTO.setObjectId(objectId);
-//                    dataQueryDTOList.add(tmpDataQueryDTO);
-//                    //完整信息点信息
-//                    InfoPointDictDTO infoPointDictDTO = infoPointCodeMap.get(infoCode);
-//                    //返回的简要的信息点格式
-//                    InfoPointDictDTO tmpInfoPointDict = new InfoPointDictDTO();
-//                    tmpInfoPointDict.setCode(infoPointDictDTO.getCode());
-//                    tmpInfoPointDict.setName(infoPointDictDTO.getName());
-//                    tmpInfoPointDict.setUnit(infoPointDictDTO.getUnit());
-//                    tmpInfoPointDict.setDataType(infoPointDictDTO.getDataType());
-//                    tmpInfoPointDict.setFormatter(infoPointDictDTO.getFormatter());
-//                    header.add(tmpInfoPointDict);
-//                }
-//                queryReportHistoryDataDto.setProperty2Meter(meterMap);
-//            }
-//            //查询历史数据
-//            try {
-//                //注释原来查询逻辑
-//                String querySql = "";
-//                querySql = iotDBUtil.assemblingQuerySql(queryReportHistoryDataDto);
-//                list = iotDBUtil.queryDataOriginal(querySql, queryReportHistoryDataDto);
-//            } catch (Exception e) {
-//
-//            }
-//        }
-//        List<Map<String, String>> resultlist = null;
-//        int totalSize = 0;
-//        if (list != null && list.size() > 0) {
-//            resultlist = list.stream().map(item -> (Map<String, String>) item).sorted(Comparator.comparing(item -> item.get("time"))).collect(Collectors.toList());
-//            totalSize = resultlist.size();
-//            if (ObjectUtil.isNotEmpty(page) && ObjectUtil.isNotEmpty(size)) {
-//                int skip = (page - 1) * size;
-//                resultlist = resultlist.stream().skip(skip).limit(size).collect(Collectors.toList());
-//            }
-//        }
-//        result.put("totalSize", totalSize);
-//        result.put("dataList", resultlist);
-//        result.put("header", header);
+                infoCodeSet.retainAll(dictInfoCodeSet);
+                for (String infoCode : infoCodeSet) {
+                    JSONObject tmpDataQueryDTO = new JSONObject();
+                    meterMap.put(infoCode, objectId);
+                    tmpDataQueryDTO.put("infoCode",infoCode);
+                    tmpDataQueryDTO.put("objectId",objectId);
+                    dataQueryDTOList.add(tmpDataQueryDTO);
+                    //完整信息点信息
+                    PointInfoModel infoPointDictDTO = infoPointCodeMap.get(infoCode);
+                    //返回的简要的信息点格式
+                    PointInfoModel tmpInfoPointDict = new PointInfoModel();
+                    tmpInfoPointDict.setCode(infoPointDictDTO.getCode());
+                    tmpInfoPointDict.setName(infoPointDictDTO.getName());
+                    tmpInfoPointDict.setUnit(infoPointDictDTO.getUnit());
+                    tmpInfoPointDict.setDataType(infoPointDictDTO.getDataType());
+                    tmpInfoPointDict.setFormatter(infoPointDictDTO.getFormatter());
+                    header.add(tmpInfoPointDict);
+                }
+                reportFormDataDto.setProperty2Meter(meterMap);
+            }
+        }
+        }catch (Exception e){
+            e.printStackTrace();
+        }
+        //查询历史数据
+        try {
+            //注释原来查询逻辑
+            String querySql = "";
+            querySql = iotDBUtil.assemblingQuerySql(reportFormDataDto);
+            list = iotDBUtil.queryDataOriginal(querySql, reportFormDataDto);
+        } catch (Exception e) {
+
+        }
+        /*if (objJson != null && objJson.size() > 0) {
+            Set<String> objInfoCodeSet = objJson.keySet();
+            String classCode = objJson.getString("classCode");
+            //查询字典信息点
+            List<InfoPointDictDTO> infoPointDictDTOList = dictService.queryInfoPointDictList(groupCode, projectId, classCode);
+            List<DataQueryDTO> dataQueryDTOList = new ArrayList<>();
+            //默认添加时间字段
+            InfoPointDictDTO timeInfoPointDict = new InfoPointDictDTO();
+            timeInfoPointDict.setCode("time");
+            timeInfoPointDict.setName("记录时间");
+            timeInfoPointDict.setFormatter(DateUtils.SDFSECOND);
+            header.add(timeInfoPointDict);
+            if (!CollectionUtils.isEmpty(infoPointDictDTOList)) {
+                //获取到动态信息点
+                Set<String> dictInfoCodeSet = infoPointDictDTOList.stream().filter(o -> {
+                    boolean filter = !EnumCategory.STATIC.equals(o.getCategory());
+                    filter = !StringUtil.getString(o.getFirstTag()).contains("设定参数") && filter;
+                    return filter;
+                }).map(InfoPointDictDTO::getCode).collect(Collectors.toSet());
+                Map<String, InfoPointDictDTO> infoPointCodeMap = infoPointDictDTOList.stream().collect(Collectors.toMap(InfoPointDictDTO::getCode, item -> item, (k1, k2) -> k1));
+                //取交集，绑定信息点
+                Set<String> infoCodeSet = new HashSet<>();
+                infoCodeSet.addAll(objInfoCodeSet);
+                infoCodeSet.retainAll(dictInfoCodeSet);
+                for (String infoCode : infoCodeSet) {
+                    DataQueryDTO tmpDataQueryDTO = new DataQueryDTO();
+                    String meter = objJson.getString(infoCode);
+                    meterMap.put(infoCode, meter);
+                    tmpDataQueryDTO.setInfoCode(infoCode);
+                    tmpDataQueryDTO.setObjectId(objectId);
+                    dataQueryDTOList.add(tmpDataQueryDTO);
+                    //完整信息点信息
+                    InfoPointDictDTO infoPointDictDTO = infoPointCodeMap.get(infoCode);
+                    //返回的简要的信息点格式
+                    InfoPointDictDTO tmpInfoPointDict = new InfoPointDictDTO();
+                    tmpInfoPointDict.setCode(infoPointDictDTO.getCode());
+                    tmpInfoPointDict.setName(infoPointDictDTO.getName());
+                    tmpInfoPointDict.setUnit(infoPointDictDTO.getUnit());
+                    tmpInfoPointDict.setDataType(infoPointDictDTO.getDataType());
+                    tmpInfoPointDict.setFormatter(infoPointDictDTO.getFormatter());
+                    header.add(tmpInfoPointDict);
+                }
+                queryReportHistoryDataDto.setProperty2Meter(meterMap);
+            }
+            //查询历史数据
+            try {
+                //注释原来查询逻辑
+                String querySql = "";
+                querySql = iotDBUtil.assemblingQuerySql(queryReportHistoryDataDto);
+                list = iotDBUtil.queryDataOriginal(querySql, queryReportHistoryDataDto);
+            } catch (Exception e) {
+
+            }
+        }*/
+        List<Map<String, String>> resultlist = null;
+        int totalSize = 0;
+        if (list != null && list.size() > 0) {
+            resultlist = list.stream().map(item -> (Map<String, String>) item).sorted(Comparator.comparing(item -> item.get("time"))).collect(Collectors.toList());
+            totalSize = resultlist.size();
+            if (ObjectUtil.isNotEmpty(page) && ObjectUtil.isNotEmpty(size)) {
+                int skip = (page - 1) * size;
+                resultlist = resultlist.stream().skip(skip).limit(size).collect(Collectors.toList());
+            }
+        }
+        result.put("totalSize", totalSize);
+        result.put("dataList", resultlist);
+        result.put("header", header);
 //        result.put("objectName", objJson.getString("name"));
         return null;
     }

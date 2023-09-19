@@ -15,7 +15,7 @@ import java.util.Date;
 public class DateConvertUtil {
 
     private final static DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-
+    public static final String SDFSECOND = "yyyyMMddHHmmss";
 
     /**
      * 格式化LocalDateTime为指定格式 字符串

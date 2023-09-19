@@ -33,7 +33,7 @@ public class EnergyQuotaData  extends BaseExtEntity<java.lang.String>  implement
      * id
      */
     @TableId(value = "id_",type = IdType.INPUT)
-	private Long id;
+	private String id;
 
     /***
      * 额定值

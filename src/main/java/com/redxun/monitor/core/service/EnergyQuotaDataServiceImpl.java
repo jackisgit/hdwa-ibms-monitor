@@ -75,7 +75,7 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
      */
     public JsonResult<Object> updateEnergyQuotaData(String id, Double ratedValue) {
         EnergyQuotaData energyQuotaData = new EnergyQuotaData();
-        energyQuotaData.setId(Long.parseLong(id));
+        energyQuotaData.setId(id);
         energyQuotaData.setRatedValue(ratedValue);
         energyQuotaDataMapper.updateById(energyQuotaData);
         return JsonResult.Success().setData("修改成功");
