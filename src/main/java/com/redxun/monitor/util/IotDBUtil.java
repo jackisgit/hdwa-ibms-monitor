@@ -1,11 +1,16 @@
 package com.redxun.monitor.util;
 
+import cn.hutool.core.collection.CollectionUtil;
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.redxun.core.entity.DmpInParam;
+import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.monitor.config.IotdbConfig;
 import com.redxun.monitor.constants.DataConstant;
 import com.redxun.monitor.core.dto.QueryReportHistoryCurveAvgDto;
 import com.redxun.monitor.core.dto.QueryReportHistoryCurveDto;
+import com.redxun.monitor.core.dto.QueryReportListPlaybackDto;
 import com.redxun.monitor.core.dto.ReportFormDataDto;
 import org.apache.commons.lang.StringUtils;
 import org.apache.iotdb.isession.IDataIterator;
@@ -28,6 +33,10 @@ public class IotDBUtil {
 
     @Autowired
     IotdbConfig iotdbConfig;
+
+    @Autowired
+    private DmpFeignClient dmpFeignClient;
+
 
     private final static Logger logger = LoggerFactory.getLogger(IotDBUtil.class);
 
@@ -250,58 +259,52 @@ public class IotDBUtil {
     }
 
 
-//    public List<Map<String, String>> queryListPlaybackData(List<Map<String, String>> listSqlMap, QueryReportHistoryListPlaybackDto queryReportHistoryCurveDto) {
-//        SessionDataSetWrapper sessionDataSetWrapper = null;
-//        List<Map<String, String>> resultList = new ArrayList<>();
-//        SessionPool sessionPool = iotdbConfig.getSessionPool();
-//        String projectId = queryReportHistoryCurveDto.getProjectId();
-//        try {
-//            for (Map<String, String> sqlMap : listSqlMap) {
-//                Map<String, JSONArray> funcidMap = queryFuncId(projectId, sqlMap.get("classCode"));
-//                String sql = sqlMap.get("sql");
-//                logger.info("查询sql语句为" + sql);
-//                sessionDataSetWrapper = sessionPool.executeQueryStatement(sql);
-//                List<String> columnNames = sessionDataSetWrapper.getColumnNames();
-//                IDataIterator iterator = sessionDataSetWrapper.iterator();
-//                String eqAndProperty = sqlMap.get(sql);
-//                String[] split = eqAndProperty.split("&");
-//                String objectId = split[0];
-//                String property = split[1];
-//                Map<String, String> devicePointsMap = new HashMap<>();
-//                ;
-//                while (iterator.next()) {
-//                    String value = "0";
-//                    if (columnNames.contains(property)) {
-//                        value = iterator.getString(property);
-//                        if (StringUtils.isBlank(value)) {
-//                            value = "0";
-//                        }
-//                        if (StringUtils.isNotBlank(value)) {
-//                            value = translateValue(property, value, funcidMap);
-//                        }
-//                    } else {
-//                        devicePointsMap.put(iterator.getString("Time"), "0");
-//                    }
-//                    devicePointsMap.put(iterator.getString("Time"), value);
-//                    perfectParams(queryReportHistoryCurveDto.getProjectId(), objectId, property, devicePointsMap);
-//                }
-//                resultList.add(devicePointsMap);
-//                sessionDataSetWrapper.close();
-//            }
-//        } catch (IoTDBConnectionException e) {
-//            e.printStackTrace();
-//        } catch (StatementExecutionException e) {
-//            e.printStackTrace();
-//        } catch (Exception e) {
-//            e.printStackTrace();
-//        } finally {
-////            sessionDataSetWrapper.close();
-////            sessionPool.closeResultSet(sessionDataSetWrapper);
-//        }
-//        return resultList;X
-//    }
-//
-//
+    public List<Map<String, String>> queryListPlaybackData(List<Map<String, String>> listSqlMap, QueryReportListPlaybackDto queryReportHistoryCurveDto) {
+        SessionDataSetWrapper sessionDataSetWrapper;
+        List<Map<String, String>> resultList = new ArrayList<>();
+        SessionPool sessionPool = iotdbConfig.getSessionPool();
+        String projectId = queryReportHistoryCurveDto.getProjectId();
+        try {
+            for (Map<String, String> sqlMap : listSqlMap) {
+                Map<String, JSONArray> funcidMap = queryFuncId(projectId, sqlMap.get("classCode"));
+                String sql = sqlMap.get("sql");
+                logger.info("查询sql语句为" + sql);
+                sessionDataSetWrapper = sessionPool.executeQueryStatement(sql);
+                List<String> columnNames = sessionDataSetWrapper.getColumnNames();
+                IDataIterator iterator = sessionDataSetWrapper.iterator();
+                String eqAndProperty = sqlMap.get(sql);
+                String[] split = eqAndProperty.split("&");
+                String property = split[1];
+                Map<String, String> devicePointsMap = new HashMap<>();
+                while (iterator.next()) {
+                    String value = "0";
+                    if (columnNames.contains(property)) {
+                        value = iterator.getString(property);
+                        if (StringUtils.isBlank(value)) {
+                            value = "0";
+                        }
+                        if (StringUtils.isNotBlank(value)) {
+                            value = translateValue(property, value, funcidMap);
+                        }
+                    } else {
+                        devicePointsMap.put(iterator.getString("Time"), "0");
+                    }
+                    devicePointsMap.put(iterator.getString("Time"), value);
+                }
+                resultList.add(devicePointsMap);
+                sessionDataSetWrapper.close();
+            }
+        } catch (IoTDBConnectionException e) {
+            e.printStackTrace();
+        } catch (StatementExecutionException e) {
+            e.printStackTrace();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return resultList;
+    }
+
+
     public List<String> assemblingCurveAvgSql(QueryReportHistoryCurveAvgDto queryReportHistoryCurveDto) throws ParseException {
         List<String> sqlList = new ArrayList<>();
         String projectId = queryReportHistoryCurveDto.getProjectId();
@@ -357,40 +360,40 @@ public class IotDBUtil {
         return sql.toString();
     }
 
-//    public List<Map<String, String>> assemblingListPlaybackSql(QueryReportHistoryListPlaybackDto queryReportHistoryCurveDto) {
-//        String projectId = queryReportHistoryCurveDto.getProjectId();
-//        List<ListPlaybackDto> listPlaybackDto = queryReportHistoryCurveDto.getListPlaybackDto();
-//        String startTime = queryReportHistoryCurveDto.getStartTime();
-//        String endTime = queryReportHistoryCurveDto.getEndTime();
-//        List<Map<String, String>> sqlListMap = new ArrayList<>();
-//        for (ListPlaybackDto playback : listPlaybackDto) {
-//            Map<String, String> sqlMap = new HashMap<>();
-//            String property = playback.getProperty();
-//            String objectId = playback.getObjectId();
-//            StringBuffer sql = new StringBuffer("select ");
-//            sql.append(property);
-//            sql.append(" as " + property);
-//            sql.append(" from ");
-//            sql.append(DataConstant.IOTDB_ROOT + ".");
-//            sql.append(DataConstant.IOTDB_GROUP + ".");
-//            sql.append(projectId + ".");
-//            sql.append(objectId);
-//            if (StringUtils.isNotBlank(startTime) && StringUtils.isNotBlank(endTime)) {
-//                sql.append(" where ");
-//                sql.append("time>=");
-//                sql.append(startTime);
-//                sql.append(" and time<=");
-//                sql.append(endTime);
-//            }
-//            sqlMap.put(sql.toString(), objectId + "&" + property);
-//            sqlMap.put("sql", sql.toString());
-//            sqlMap.put("objectId", objectId + "&" + property);
-//            sqlMap.put("classCode", playback.getClassCode());
-//            sqlListMap.add(sqlMap);
-//        }
-//        return sqlListMap;
-//    }
-//
+    public List<Map<String, String>> assemblingListPlaybackSql(QueryReportListPlaybackDto queryReportHistoryCurveDto) {
+        String projectId = queryReportHistoryCurveDto.getProjectId();
+        List<ReportFormDataDto> listPlaybackDto = queryReportHistoryCurveDto.getListPlaybackDto();
+        String startTime = queryReportHistoryCurveDto.getStartTime();
+        String endTime = queryReportHistoryCurveDto.getEndTime();
+        List<Map<String, String>> sqlListMap = new ArrayList<>();
+        for (ReportFormDataDto playback : listPlaybackDto) {
+            Map<String, String> sqlMap = new HashMap<>();
+            String property = playback.getPropertyName();
+            String objectId = playback.getObjectId();
+            StringBuffer sql = new StringBuffer("select ");
+            sql.append(property);
+            sql.append(" as " + property);
+            sql.append(" from ");
+            sql.append(DataConstant.IOTDB_ROOT + ".");
+            sql.append(DataConstant.IOTDB_GROUP + ".");
+            sql.append(projectId + ".");
+            sql.append(objectId);
+            if (StringUtils.isNotBlank(startTime) && StringUtils.isNotBlank(endTime)) {
+                sql.append(" where ");
+                sql.append("time>=");
+                sql.append(startTime);
+                sql.append(" and time<=");
+                sql.append(endTime);
+            }
+            sqlMap.put(sql.toString(), objectId + "&" + property);
+            sqlMap.put("sql", sql.toString());
+            sqlMap.put("objectId", objectId + "&" + property);
+            sqlMap.put("classCode", playback.getClassCode());
+            sqlListMap.add(sqlMap);
+        }
+        return sqlListMap;
+    }
+
     public String assemblingQuerySql(ReportFormDataDto equipListRequestDto) {
         String startTime = equipListRequestDto.getStartTime();
         String endTime = equipListRequestDto.getEndTime();
@@ -468,43 +471,30 @@ public class IotDBUtil {
         return floorId;
     }
 
-//    public void perfectParams(String projectId, String objectId, String property, Map<String, String> devicePointsMap) throws Exception {
-//        String classCode = objectService.queryClassCode(groupCode, projectId, objectId);
-//        QueryFuncId queryFuncId = new QueryFuncId();
-//        FuncIdQueryDTO funcIdQueryDTO = new FuncIdQueryDTO();
-//        funcIdQueryDTO.setClassCode(classCode);
-//        funcIdQueryDTO.setCode(property);
-//        queryFuncId.setCriteria(funcIdQueryDTO);
-//        FuncIdUrParam funcIdUrParam = new FuncIdUrParam();
-//        funcIdUrParam.setProjectId(projectId);
-//        funcIdUrParam.setGroupCode(groupCode);
-//    }
-//
-//    /**
-//     * 返回Map key是点位code value是dataSource
-//     *
-//     * @param projectId
-//     * @param classCode
-//     */
-//    public Map<String, JSONArray> queryFuncId(String projectId, String classCode) {
-//        FuncIdUrParam funcIdUrParam = new FuncIdUrParam();
-//        funcIdUrParam.setProjectId(projectId);
-//        funcIdUrParam.setGroupCode(groupCode);
-//        FuncIdQueryDTO criteria = new FuncIdQueryDTO();
-//        QueryFuncId queryFuncId = new QueryFuncId();
-//        criteria.setClassCode(classCode);
-//        queryFuncId.setCriteria(criteria);
-//        DmpResult<JSONArray> dmpResult = rwdServerClient.queryFuncId(funcIdUrParam, queryFuncId);
-//        JSONArray dataArray = dmpResult.getData();
-//        Map<String, JSONArray> funcidMap = new HashMap<>();
-//        for (Object data : dataArray) {
-//            FuncidDef funcidDef = JSON.parseObject(JSON.toJSONString(data), FuncidDef.class);
-//            if (funcidDef.getDataSource() != null) {
-//                funcidMap.put(funcidDef.getCode(), funcidDef.getDataSource());
-//            }
-//        }
-//        return funcidMap;
-//    }
+    /**
+     * 返回Map key是点位code value是dataSource
+     *
+     * @param projectId
+     * @param classCode
+     */
+    public Map<String, JSONArray> queryFuncId(String projectId, String classCode) {
+
+        DmpInParam param = new DmpInParam();
+        JSONObject condition = new JSONObject();
+        condition.put("classCode", classCode);
+        param.setProjectId(projectId);
+        param.setCondition(condition);
+        JSONArray pointData = dmpFeignClient.listPointDefinerFeign(param).getData();
+        Map<String, JSONArray> funcidMap = new HashMap<>();
+        for (Object data : pointData) {
+            JSONObject pointInfo = JSON.parseObject(JSON.toJSONString(data));
+            JSONArray dataSource = pointInfo.getJSONArray("dataSource");
+            if (CollectionUtil.isNotEmpty(dataSource)) {
+                funcidMap.put(pointInfo.getString("code"), dataSource);
+            }
+        }
+        return funcidMap;
+    }
 
     /***
      * 将0 1转换为对应的中文状态 例如：在线状态 1-转-在线 0-转-离线

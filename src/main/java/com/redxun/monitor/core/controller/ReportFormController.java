@@ -115,5 +115,15 @@ public class ReportFormController {
         return reportFormCommonService.queryReportHistoryPlayback(reportFormDataDto);
     }
 
+    /**
+     * 列表回放
+     *
+     * @return
+     */
+    @ApiOperation(value = "列表回放", notes = "列表回放")
+    @PostMapping("/queryReportListPlayback")
+    public JsonResult queryReportListPlayback(@RequestBody QueryReportListPlaybackDto reportFormDataDto)  {
+        return reportFormCommonService.queryReportListPlayback(reportFormDataDto);
+    }
 
 }

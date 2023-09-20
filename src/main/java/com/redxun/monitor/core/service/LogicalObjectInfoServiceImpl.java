@@ -140,24 +140,15 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                     logicalObject.setProjectId(projectId);
                     logicalObject.setObjId(info.getString("id"));
                     logicalObject.setLogicalGroupingId(logicalGroupingId);
-                    logicalObject.setObjName(info.getString("wD_huiyunbendimingcheng"));
+                    logicalObject.setObjName(info.getString("localName"));
                     logicalObject.setLocalId(info.getString("localId"));
                     logicalObject.setObjType(info.getString("objType"));
-                    groupExtraJson.put("buildId", info.getString("所在建筑-id"));
-                    groupExtraJson.put("floorId", info.getString("所在楼层-id"));
-                    groupExtraJson.put("spaceId", info.getString("所在空间-id"));
-                    JSONObject floorObject = info.getJSONObject("所在楼层");
-                    if(!ObjectUtils.isEmpty(floorObject)){
-                        groupExtraJson.put("floorName", floorObject.getString("ibmsxianshibianma"));
-                    }
-                    JSONObject buildObject = info.getJSONObject("所在建筑");
-                    if(!ObjectUtils.isEmpty(buildObject)){
-                        groupExtraJson.put("buildName", buildObject.getString("ibmsxianshibianma"));
-                    }
-                    JSONObject spaceObject = info.getJSONObject("所在空间");
-                    if(!ObjectUtils.isEmpty(spaceObject)){
-                        groupExtraJson.put("spaceName", spaceObject.getString("ibmsxianshibianma"));
-                    }
+                    groupExtraJson.put("buildId", info.getString("buildingId"));
+                    groupExtraJson.put("buildName", info.getString("buildingName"));
+                    groupExtraJson.put("floorId", info.getString("floorId"));
+                    groupExtraJson.put("floorName", info.getString("floorName"));
+                    groupExtraJson.put("spaceId", info.getString("spaceId"));
+                    groupExtraJson.put("spaceName", info.getString("spaceName"));
                     logicalObject.setGroupExtra(groupExtraJson);
                     LogicalObjects.add(logicalObject);
                 }
@@ -278,8 +269,8 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         JSONArray allDataResult = dmpFeignClient.listObjectDataFeign(param).getData();
         //所有设备的ids
         List<String> allIds = allDataResult.stream()
-                .filter(object-> StringUtils.isEmpty(floorId) ? true:(JSON.parseObject(JSON.toJSONString(object))).getString("所在楼层-id").equals(floorId))
-                .filter(object-> StringUtils.isEmpty(objName) ? true:(JSON.parseObject(JSON.toJSONString(object))).getString("wD_huiyunbendimingcheng").contains(objName))
+                .filter(object-> StringUtils.isEmpty(floorId) ? true:(JSON.parseObject(JSON.toJSONString(object))).getString("floorId").equals(floorId))
+                .filter(object-> StringUtils.isEmpty(objName) ? true:(JSON.parseObject(JSON.toJSONString(object))).getString("localName").contains(objName))
                 .map(object -> (JSON.parseObject(JSON.toJSONString(object))).getString("id"))
                 .collect(Collectors.toList());
         QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
@@ -298,13 +289,13 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             for (Object objectInfo : arrayData){
                 JSONObject info = JSON.parseObject(JSON.toJSONString(objectInfo));
                 JSONObject equip = new JSONObject();
-                equip.put("name", info.getString("wD_huiyunbendimingcheng"));
+                equip.put("name", info.getString("localName"));
                 equip.put("localId", info.getString("localId"));
+                equip.put("localName", info.getString("localName"));
                 equip.put("objectId", info.getString("id"));
                 equip.put("lightLocate", info.getString("lightLocate"));
-                JSONObject floorObject = JSON.parseObject(JSON.toJSONString(info.getJSONArray("所在楼层").get(0)));
-                equip.put("floorName", floorObject.getString("ibmsxianshibianma"));
-                equip.put("floorId", floorObject.getString("id"));
+                equip.put("floorId", info.getString("floorId"));
+                equip.put("floorName", info.getString("floorName"));
                 equipList.add(equip);
             }
         }
