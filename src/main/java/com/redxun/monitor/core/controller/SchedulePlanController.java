@@ -4,6 +4,7 @@ import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.monitor.core.dto.EmployeeCalendarDTO;
+import com.redxun.monitor.core.dto.HandoverRecordDTO;
 import com.redxun.monitor.core.dto.SchedulePlanDTO;
 import com.redxun.monitor.core.entity.SchedulePlan;
 import com.redxun.monitor.core.service.SchedulePlanServiceImpl;
@@ -96,6 +97,14 @@ public class SchedulePlanController extends BaseController<SchedulePlan> {
             return JsonResult.Fail("排班日期不能为空");
         }
         return schedulePlanService.importSchedulePlanTemplate(file, projectId, scheduleMonth);
+    }
+
+
+    @ApiOperation(value = "查询接班记录", notes = "查询接班记录")
+    @PostMapping("/queryOnDutyPersonnel")
+    public JsonResult queryOnDutyPersonnel(@RequestParam("projectId") String projectId,
+                                           @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate scheduleMonth) {
+        return schedulePlanService.queryOnDutyPersonnel(projectId, scheduleMonth);
     }
 
 }

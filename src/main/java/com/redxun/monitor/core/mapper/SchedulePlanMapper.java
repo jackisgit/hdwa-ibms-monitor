@@ -1,5 +1,6 @@
 package com.redxun.monitor.core.mapper;
 
+import com.redxun.monitor.core.dto.DutyPersonnelDTO;
 import com.redxun.monitor.core.dto.SchedulePlanDTO;
 import com.redxun.monitor.core.entity.SchedulePlan;
 import org.apache.ibatis.annotations.Mapper;
@@ -15,7 +16,10 @@ import java.util.List;
 public interface SchedulePlanMapper extends BaseDao<SchedulePlan> {
 
     List<SchedulePlanDTO> queryList(@Param("projectId") String projectId,
-                                    @Param("startDate")LocalDate firstDay,
-                                    @Param("endDate")LocalDate lastDay);
+                                    @Param("startDate") LocalDate firstDay,
+                                    @Param("endDate") LocalDate lastDay);
 
+    List<DutyPersonnelDTO> queryOnDutyPersonnel(@Param("projectId") String projectId,
+                                                @Param("startDate") LocalDate minusDays,
+                                                @Param("endDate") LocalDate scheduleMonth);
 }

@@ -59,6 +59,21 @@
         order by sp.schedule_date_
     </select>
 
+    <select id="queryOnDutyPersonnel" resultType="com.redxun.monitor.core.dto.DutyPersonnelDTO">
+        select
+			sp.USERNAME_ username,
+            sp.job_name_ jobName, sp.employee_Name_ employeeName , sp.schedule_date_,
+            st.shift_name_, right(st.start_time_, 8) start_time, right(st.end_time_, 8) end_time
+        from
+            w_schedule_plan sp
+        inner join w_shift_type_config st on st.shift_type_ = sp.shift_type_
+        where
+            sp.project_id_ = #{projectId}
+            and sp.schedule_date_ between #{startDate} and #{endDate}
+            and sp.del_flag_ = 0
+            and st.valid_ = 1
+    </select>
+
 </mapper>
 
 

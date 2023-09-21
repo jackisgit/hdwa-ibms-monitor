@@ -85,8 +85,5 @@ public class HandoverRecordController extends BaseController<HandoverRecord> {
     public void exportHandoverRecord(@RequestBody HandoverRecordDTO handoverRecord, HttpServletResponse response) throws IOException {
         handoverRecordService.exportHandoverRecord(handoverRecord, response);
     }
-
-
-
 }
 

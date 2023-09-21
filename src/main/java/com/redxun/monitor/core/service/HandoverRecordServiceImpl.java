@@ -18,6 +18,7 @@ import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
+import com.redxun.monitor.core.dto.DutyPersonnelDTO;
 import com.redxun.monitor.core.dto.HandoverRecordDTO;
 import com.redxun.monitor.core.dto.UserDto;
 import com.redxun.monitor.core.entity.HandoverRecord;
@@ -37,7 +38,9 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
 * [交接班记录表]业务服务类
@@ -260,4 +263,5 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
         writer.close();
         IoUtil.close(out);
     }
+
 }

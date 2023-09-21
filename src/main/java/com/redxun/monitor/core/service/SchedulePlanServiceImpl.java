@@ -34,6 +34,7 @@ import java.lang.reflect.Field;
 import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
@@ -271,5 +272,27 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
         schedulePlanMapper.delete(wrapper);
         saveBatch(insertList);
         return JsonResult.Success().setData("导入成功");
+    }
+
+
+    public JsonResult queryOnDutyPersonnel(String projectId, LocalDate scheduleMonth) {
+        List<DutyPersonnelDTO> result = schedulePlanMapper.queryOnDutyPersonnel(projectId, scheduleMonth.minusDays(1), scheduleMonth);
+        Iterator<DutyPersonnelDTO> iterator = result.iterator();
+        LocalTime nowTime = LocalTime.now();
+        while (iterator.hasNext()) {
+            DutyPersonnelDTO dto = iterator.next();
+            // 昨天的排班
+            if (dto.getScheduleDate().compareTo(scheduleMonth) != 0) {
+                if (dto.getEndTime().compareTo(dto.getStartTime()) >= 0 || nowTime.compareTo(dto.getEndTime()) >= 0) {
+                    iterator.remove();
+                }
+            } else {
+                if (nowTime.compareTo(dto.getStartTime()) < 0 || (nowTime.compareTo(dto.getEndTime()) >= 0 && dto.getEndTime().compareTo(dto.getStartTime()) >= 0)) {
+                    iterator.remove();
+                }
+            }
+        }
+        List<DutyPersonnelDTO> collect = result.stream().distinct().collect(Collectors.toList());
+        return JsonResult.Success().setData(collect);
     }
 }
