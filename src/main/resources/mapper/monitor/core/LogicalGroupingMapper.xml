@@ -30,6 +30,16 @@
                 <result property="valid" column="valid_" jdbcType="NUMERIC"/>
     </resultMap>
 
+    <resultMap id="LogicalGroupVO" type="com.redxun.monitor.core.vo.LogicalGroupVO">
+        <id property="logicalGroupingId" column="logical_grouping_id_"/>
+        <id property="logicalGroupingName" column="logical_grouping_name_"/>
+        <result property="parentId" column="parent_id_"/>
+        <collection property="logicalObjectVOList" ofType="com.redxun.monitor.core.vo.LogicalObjectVO">
+            <id property="objId" column="obj_id_"/>
+            <result property="objName" column="obj_name_"/>
+            <result property="localId" column="local_id_"/>
+        </collection>
+    </resultMap>
 
     <select id="query" resultType="com.redxun.monitor.core.entity.LogicalGrouping" parameterType="java.util.Map">
         select COMPANY_ID_,CREATE_BY_,CREATE_DEP_ID_,create_time_,DELETED_,first_code_,floor_id_,floor_name_,floor_sequence_id_,group_code_,group_extra_,ibms_class_code_,ibms_scene_code_,img_path_,logical_grouping_id_,logical_grouping_name_,obj_num_,PARENT_ID_,project_id_,remark_,second_code_,sequence_,TENANT_ID_,UPDATE_BY_,update_time_,valid_ from w_logical_grouping
@@ -44,6 +54,24 @@
         <if test="@rx.Ognl@isEmpty(w.orderBySql)">
             ORDER BY  logical_grouping_id_ DESC
         </if>
+    </select>
+
+
+    <select id="queryLogicalGroupVOList" resultMap="LogicalGroupVO">
+        select
+        lg.logical_grouping_id_,
+        lg.logical_grouping_name_,
+        lg.parent_id_,
+        lo.obj_id_,
+        lo.obj_name_,
+        lo.local_id_
+        from w_logical_grouping lg
+        inner join w_logical_objectinfo lo on lo.logical_grouping_id_ = lg.logical_grouping_id_ and lo.valid_ = 1
+        where
+        lg.logical_grouping_id_ in
+        <foreach collection="logicalGroupingIds" item="logicalGroupingId" open="(" separator="," close=")">
+            #{logicalGroupingId}
+        </foreach>
     </select>
 
 </mapper>

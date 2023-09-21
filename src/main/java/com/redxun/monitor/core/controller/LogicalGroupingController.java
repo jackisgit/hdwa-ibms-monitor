@@ -82,6 +82,11 @@ public class LogicalGroupingController extends BaseController<LogicalGrouping> {
         return logicalGroupingService.updateLogicalGroupId(queryData);
     }
 
+    @ApiOperation(value = "模式调用", notes = "模式调用")
+    @PostMapping("/listGroupingObject")
+    public List<LogicalGroupingDTO> listGroupingObject(@RequestBody LogicalGroupingDTO queryData) {
+        return logicalGroupingService.listGroupingObject(queryData);
+    }
 }
 
 

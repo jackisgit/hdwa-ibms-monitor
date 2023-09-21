@@ -10,4 +10,5 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface LogicalObjectInfoMapper extends BaseDao<LogicalObjectInfo> {
 
+    Integer selectCountByEquipType(String projectId, String ibmsSceneCode, String ibmsClassCode);
 }

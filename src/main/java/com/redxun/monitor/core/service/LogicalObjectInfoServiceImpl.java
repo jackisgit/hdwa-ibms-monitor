@@ -26,6 +26,7 @@ import com.redxun.monitor.core.entity.LogicalGrouping;
 import com.redxun.monitor.core.entity.LogicalObjectInfo;
 import com.redxun.monitor.core.mapper.LogicalObjectInfoMapper;
 import com.redxun.monitor.core.model.EquipListModel;
+import com.redxun.monitor.util.ConvertLogicalObject;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -375,5 +376,27 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             }
         }
         return JsonResult.Success().setData(objResult);
+    }
+
+
+    public Integer selectCountByEquipType(String projectId, String ibmsSceneCode, String ibmsClassCode) {
+        return baseMapper.selectCountByEquipType(projectId, ibmsSceneCode, ibmsClassCode);
+    }
+
+    public List<LogicalObjectInfoDTO> listLogicalObjectDTO(LogicalObjectInfoDTO record) {
+        QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
+        List<String> childIds = new ArrayList<>();
+        if (ObjectUtil.isNotEmpty(record.getLogicalGroupingId())) {
+            childIds = logicalGroupingService.selectChildByIdNotRecursive(record.getLogicalGroupingId());
+            Assert.isTrue(ObjectUtil.isNotEmpty(childIds), "编组记录未找到");
+        }
+        queryWrapper.lambda().eq(ObjectUtil.isNotEmpty(record.getGroupCode()), LogicalObjectInfo::getGroupCode, record.getGroupCode())
+                .eq(ObjectUtil.isNotEmpty(record.getProjectId()), LogicalObjectInfo::getProjectId, record.getProjectId())
+                .in(ObjectUtil.isNotEmpty(childIds), LogicalObjectInfo::getLogicalGroupingId, childIds)
+                .in(ObjectUtil.isNotEmpty(record.getLogicalGroupingIds()), LogicalObjectInfo::getLogicalGroupingId, record.getLogicalGroupingIds())
+                .eq(ObjectUtil.isNotEmpty(record.getFloorId()), LogicalObjectInfo::getFloorId, record.getFloorId())
+                .and(ObjectUtil.isNotEmpty(record.getKeyWord()), q -> q.like(LogicalObjectInfo::getObjName, record.getKeyWord()).or().eq(LogicalObjectInfo::getLocalId, record.getKeyWord()));
+        List<LogicalObjectInfo> logicalObjects = logicalObjectInfoMapper.selectList(queryWrapper);
+        return ConvertLogicalObject.INSTANCE.convert2DTOList(logicalObjects);
     }
 }

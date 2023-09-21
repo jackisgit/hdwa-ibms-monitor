@@ -23,6 +23,17 @@
                 <result property="localId" column="local_id_" jdbcType="VARCHAR"/>
     </resultMap>
 
+    <select id="selectCountByEquipType" resultType="java.lang.Integer">
+        select
+            count(lo.id_)
+        from
+            w_logical_objectinfo lo
+        inner join w_logical_grouping lg on lg.logical_grouping_id_ = lo.logical_grouping_id_
+        where lo.project_id_ = #{projectId}
+            and lg.ibms_scene_code_ = #{ibmsSceneCode}
+            and lg.ibms_class_code_ = #{ibmsClassCode}
+            and lo.valid_ = 1
+    </select>
 
 </mapper>
 

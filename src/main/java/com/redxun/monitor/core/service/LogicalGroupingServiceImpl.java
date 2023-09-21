@@ -1,37 +1,28 @@
 package com.redxun.monitor.core.service;
 
-import ch.qos.logback.classic.jmx.MBeanUtil;
-import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.lang.Assert;
+import cn.hutool.core.lang.tree.Tree;
+import cn.hutool.core.lang.tree.TreeUtil;
 import cn.hutool.core.util.ObjectUtil;
-import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
-import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.redxun.common.tool.BeanUtil;
-import com.redxun.core.entity.DmpInParam;
-import com.redxun.core.entity.DmpResult;
-import com.redxun.core.feign.DmpFeignClient;
-import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
-import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
+import com.redxun.core.feign.DmpFeignClient;
+import com.redxun.core.util.common.ItvJsonUtil;
 import com.redxun.monitor.core.dto.LogicalGroupingDTO;
+import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
 import com.redxun.monitor.core.entity.LogicalGrouping;
-import com.redxun.monitor.core.entity.LogicalObjectInfo;
 import com.redxun.monitor.core.mapper.LogicalGroupingMapper;
-import org.jetbrains.annotations.NotNull;
-import org.jsoup.select.Evaluator;
+import com.redxun.monitor.util.ConvertLogicalGrouping;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
-import org.springframework.util.StringUtils;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -208,4 +199,107 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         return JsonResult.Success().setData("修改逻辑编组成功");
     }
 
+    public List<LogicalGroupingDTO> listGroupingObject(LogicalGroupingDTO param) {
+        List<LogicalGroupingDTO> logicalGroupList = queryLogicalGroupList(param);
+        List<String> groupIdList = logicalGroupList.stream().map(LogicalGroupingDTO::getLogicalGroupingId).collect(Collectors.toList());
+        List<LogicalObjectInfoDTO> logicalObjList = new ArrayList<>();
+        if (!CollectionUtils.isEmpty(groupIdList)) {
+            LogicalObjectInfoDTO objParam = new LogicalObjectInfoDTO();
+            objParam.setLogicalGroupingIds(groupIdList);
+            logicalObjList = logicalObjectService.listLogicalObjectDTO(objParam);
+        }
+        logicalObjList.removeIf(obj -> (StringUtils.isBlank(obj.getLocalId()) || StringUtils.isBlank(obj.getObjName())));
+
+        Map<String, List<JSONObject>> objectMap = new HashMap<>();
+        for (LogicalObjectInfoDTO obj : logicalObjList) {
+            // 楼层筛选
+            if (StringUtils.isNotBlank(param.getFloorId()) && !Objects.equals(param.getFloorId(), obj.getFloorId())) {
+                continue;
+            }
+            // 关键字筛选
+            if (StringUtils.isNotBlank(param.getKeyWord()) && !obj.getLocalId().contains(param.getKeyWord()) && !obj.getObjName().contains(param.getKeyWord())) {
+                continue;
+            }
+            JSONObject jsonObject = JSONObject.parseObject(JSONObject.toJSONString(obj));
+            String logicalGroupingId = obj.getLogicalGroupingId();
+            if (objectMap.containsKey(logicalGroupingId)) {
+                objectMap.get(logicalGroupingId).add(jsonObject);
+            } else {
+                objectMap.put(logicalGroupingId, new ArrayList<JSONObject>() {{
+                    add(jsonObject);
+                }});
+            }
+        }
+        if (!ObjectUtil.isAllEmpty(param.getLogicalGroupingId(), param.getParentId())) {
+            logicalGroupList = logicalGroupList.stream().filter(item -> {
+                if (ObjectUtil.isNotEmpty(param.getLogicalGroupingId())) {
+                    return param.getLogicalGroupingId().equals(item.getLogicalGroupingId());
+                }
+                return true;
+            }).filter(item -> {
+                if (ObjectUtil.isNotEmpty(param.getParentId())) {
+                    return param.getParentId().equals(item.getParentId());
+                }
+                return true;
+            }).collect(Collectors.toList());
+        }
+        for (LogicalGroupingDTO group : logicalGroupList) {
+            group.setLogicalObjects(objectMap.get(group.getLogicalGroupingId()));
+        }
+        return logicalGroupList;
+    }
+
+
+    public List<LogicalGroupingDTO> queryLogicalGroupList(LogicalGroupingDTO param) {
+        QueryWrapper<LogicalGrouping> queryWrapper = new QueryWrapper<>();
+        queryWrapper.lambda().eq(ObjectUtil.isNotEmpty(param.getGroupCode()), LogicalGrouping::getGroupCode, param.getGroupCode())
+                .eq(ObjectUtil.isNotEmpty(param.getProjectId()), LogicalGrouping::getProjectId, param.getProjectId())
+                .eq(ObjectUtil.isNotEmpty(param.getIbmsSceneCode()), LogicalGrouping::getIbmsSceneCode, param.getIbmsSceneCode())
+                .eq(ObjectUtil.isNotEmpty(param.getIbmsClassCode()), LogicalGrouping::getIbmsClassCode, param.getIbmsClassCode())
+                .eq(ObjectUtil.isNotEmpty(param.getFirstCode()), LogicalGrouping::getFirstCode, param.getFirstCode())
+                .eq(ObjectUtil.isNotEmpty(param.getSecondCode()), LogicalGrouping::getSecondCode, param.getSecondCode())
+                .eq(ObjectUtil.isNotEmpty(param.getParentId()), LogicalGrouping::getParentId, param.getParentId())
+                .in(ObjectUtil.isNotEmpty(param.getLogicalGroupingIds()), LogicalGrouping::getLogicalGroupingId, param.getLogicalGroupingIds())
+                .eq(ObjectUtil.isNotEmpty(param.getFloorId()), LogicalGrouping::getFloorId, param.getFloorId())
+                .like(ObjectUtil.isNotEmpty(param.getLogicalGroupingName()), LogicalGrouping::getLogicalGroupingName, param.getLogicalGroupingName())
+                .eq(ObjectUtil.isNotEmpty(param.getLogicalGroupingId()) && !param.getRecursive(), LogicalGrouping::getLogicalGroupingId, param.getLogicalGroupingId())
+                .and(ObjectUtil.isNotEmpty(param.getLogicalGroupingId()) && param.getRecursive(), item -> {
+                    //逻辑编组只有两级的时候使用这个方式递归
+                    item.eq(LogicalGrouping::getLogicalGroupingId, param.getLogicalGroupingId()).or().eq(LogicalGrouping::getParentId, param.getLogicalGroupingId());
+                })
+                .orderByAsc(LogicalGrouping::getSequence);
+
+        List<LogicalGrouping> logicalGroupingList = logicalGroupingMapper.selectList(queryWrapper);
+        List<LogicalGroupingDTO> logicalGroupingDTOList = ConvertLogicalGrouping.INSTANCE.convert2DTOList(logicalGroupingList);
+
+        if (!CollectionUtils.isEmpty(logicalGroupingDTOList)) {
+            for (LogicalGroupingDTO logicalGroupingDTO : logicalGroupingDTOList) {
+                QueryWrapper<LogicalGrouping> querSecondLogicCount = new QueryWrapper<>();
+                querSecondLogicCount.lambda().eq(LogicalGrouping::getParentId, logicalGroupingDTO.getLogicalGroupingId());
+                Integer count = logicalGroupingMapper.selectCount(querSecondLogicCount);
+                logicalGroupingDTO.setSecondLogicNum(count);
+            }
+        }
+
+        if (param.getRecursive()) {
+            String defaultParentId = "0";
+            if (ObjectUtil.isNotEmpty(param.getLogicalGroupingId())) {
+                defaultParentId = logicalGroupingDTOList.stream().filter(item -> param.getLogicalGroupingId().equals(item.getLogicalGroupingId())).findFirst().orElse(LogicalGroupingDTO.builder().parentId("0").build()).getParentId();
+            }
+            // parentiId数据库默认值0，code中不能有0，否则会导致死循环
+            String parentId = ObjectUtil.isEmpty(param.getParentId()) ? defaultParentId : param.getParentId();
+            // 得到parentId的下级
+            List<Tree<String>> treeNodes = TreeUtil.build(logicalGroupingDTOList, parentId,
+                    (treeNode, tree) -> {
+                        tree.setId(treeNode.getLogicalGroupingId());
+                        tree.setParentId(treeNode.getParentId());
+                        tree.setName(treeNode.getLogicalGroupingName());
+                        tree.setWeight(treeNode.getSequence());
+                        // 扩展属性 ...
+                        tree.putAll(JSONObject.parseObject(JSON.toJSONString(treeNode)));
+                    });
+            logicalGroupingDTOList = ItvJsonUtil.jsonToList(JSONObject.toJSONString(treeNodes), LogicalGroupingDTO.class);
+        }
+        return logicalGroupingDTOList;
+    }
 }

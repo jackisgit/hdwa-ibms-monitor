@@ -7,6 +7,7 @@ import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.constant.HttpMethodConstants;
+import com.redxun.monitor.core.dto.LogicalGroupingDTO;
 import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
 import com.redxun.monitor.core.entity.LogicalObjectInfo;
 import com.redxun.monitor.core.service.LogicalObjectInfoServiceImpl;
@@ -17,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import javax.validation.Valid;
+import java.util.List;
 
 
 @Slf4j
@@ -70,6 +72,14 @@ return logicalObjectService;
     @PostMapping("/queryLightingObject")
     public JsonResult queryLightingObject(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) {
         return logicalObjectService.queryLightingObject(logicalObjectDTO);
+    }
+
+    @ApiOperation(value = "模式调用", notes = "模式调用")
+    @PostMapping("/selectCountByEquipType")
+    public Integer selectCountByEquipType(@RequestParam String projectId,
+                                          @RequestParam String ibmsSceneCode,
+                                          @RequestParam String ibmsClassCode) {
+        return logicalObjectService.selectCountByEquipType(projectId, ibmsSceneCode, ibmsClassCode);
     }
 }
 
