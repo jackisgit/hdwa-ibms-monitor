@@ -1,5 +1,8 @@
 package com.redxun.monitor.core.controller;
 
+import com.alibaba.fastjson.JSONObject;
+import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
+import com.redxun.api.model.param.WeatherInterfaceDTO;
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
@@ -12,6 +15,9 @@ import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+
+import javax.validation.Valid;
+import java.util.List;
 
 /**
  * @author Liurs
@@ -51,6 +57,42 @@ public class StaticFilesController extends BaseController<StaticFiles> {
     @GetMapping("/querySubsystemUrl")
     public JsonResult<StaticFileModel> querySubsystemUrl(@RequestParam String projectId) {
         return staticFilesService.querySubsystemUrl(projectId);
+    }
+
+    /**
+     * 查询项目信息
+     *
+     * @param projectId 项目ID
+     * @return
+     */
+    @ApiOperation(value = "获取项目信息", notes = "获取项目信息")
+    @PostMapping("/queryProjectInfo")
+    public JsonResult queryProjectInfo(@RequestBody List<String> projectId) {
+        return staticFilesService.queryProjectInfo(projectId);
+    }
+
+    /**
+     * 查询工程信息化
+     *
+     * @param projectId
+     * @return
+     */
+    @ApiOperation(value = "查询工程信息化", tags = {"工程信息"}, notes = "接口描述")
+    @PostMapping("/queryEngineInfo")
+    public JsonResult queryEngineInfo(@RequestParam String projectId) {
+        return staticFilesService.queryEngineInfo(projectId);
+    }
+
+    /**
+     * 查询天气信息
+     *
+     * @param param
+     * @return
+     */
+    @ApiOperation(value = "查询天气信息", tags = {"查询天气信息"}, notes = "查询天气信息")
+    @PostMapping("/queryWeather")
+    public JsonResult queryWeather(@RequestBody WeatherInterfaceDTO param) {
+        return staticFilesService.queryWeather(param);
     }
 }
 

@@ -18,6 +18,69 @@
                 <result property="tenantId" column="TENANT_ID_" jdbcType="VARCHAR"/>
     </resultMap>
 
+    <!--通用表字段列表-->
+    <resultMap id="BaseResultMap" type="com.redxun.monitor.core.entity.XjwbwotDat">
+        <result column="xjwbwot_dataid" property="xjwbwotDataid" jdbcType="INTEGER"/>
+        <result column="plazaid" property="plazaid" jdbcType="INTEGER"/>
+        <result column="plazaname" property="plazaname" jdbcType="VARCHAR"/>
+        <result column="xj_date_ywc" property="xjDateYwc" jdbcType="INTEGER"/>
+        <result column="xj_week_ywc" property="xjWeekYwc" jdbcType="INTEGER"/>
+        <result column="xj_month_ywc" property="xjMonthYwc" jdbcType="INTEGER"/>
+        <result column="xj_date_wwc" property="xjDateWwc" jdbcType="INTEGER"/>
+        <result column="xj_week_wwc" property="xjWeekWwc" jdbcType="INTEGER"/>
+        <result column="xj_month_wwc" property="xjMonthWwc" jdbcType="INTEGER"/>
+        <result column="wb_date_ywc" property="wbDateYwc" jdbcType="INTEGER"/>
+        <result column="wb_week_ywc" property="wbWeekYwc" jdbcType="INTEGER"/>
+        <result column="wb_month_ywc" property="wbMonthYwc" jdbcType="INTEGER"/>
+        <result column="wb_date_wwc" property="wbDateWwc" jdbcType="INTEGER"/>
+        <result column="wb_week_wwc" property="wbWeekWwc" jdbcType="INTEGER"/>
+        <result column="wb_month_wwc" property="wbMonthWwc" jdbcType="INTEGER"/>
+        <result column="wo_date_ywc" property="woDateYwc" jdbcType="INTEGER"/>
+        <result column="wo_week_ywc" property="woWeekYwc" jdbcType="INTEGER"/>
+        <result column="wo_month_ywc" property="woMonthYwc" jdbcType="INTEGER"/>
+        <result column="wo_date_wwc" property="woDateWwc" jdbcType="INTEGER"/>
+        <result column="wo_week_wwc" property="woWeekWwc" jdbcType="INTEGER"/>
+        <result column="wo_month_wwc" property="woMonthWwc" jdbcType="INTEGER"/>
+        <result column="changedate" property="changedate" />
+    </resultMap>
+
+    <!--查询字段列表拼装-->
+    <sql id="baseColumnList">
+		    xd.xjwbwot_dataid
+			,xd.plazaid
+			,xd.plazaname
+			,xd.xj_date_ywc
+			,xd.xj_week_ywc
+			,xd.xj_month_ywc
+			,xd.xj_date_wwc
+			,xd.xj_week_wwc
+			,xd.xj_month_wwc
+			,xd.wb_date_ywc
+			,xd.wb_week_ywc
+			,xd.wb_month_ywc
+			,xd.wb_date_wwc
+			,xd.wb_week_wwc
+			,xd.wb_month_wwc
+			,xd.wo_date_ywc
+			,xd.wo_week_ywc
+			,xd.wo_month_ywc
+			,xd.wo_date_wwc
+			,xd.wo_week_wwc
+			,xd.wo_month_wwc
+			,xd.changedate
+	</sql>
+
+    <select id="queryEngineInfo"  resultMap="BaseResultMap">
+        SELECT
+        <include refid="baseColumnList"/>
+        FROM   xjwbwot_data xd left join w_wdproj_rel pi on xd.plazaid = pi.wd_projectid_
+        WHERE 1 = 1
+        <if test="projectId != null and projectId!=''">
+            AND pi.projectid_ = #{projectId}
+        </if>
+
+    </select>
+
 </mapper>
 
 

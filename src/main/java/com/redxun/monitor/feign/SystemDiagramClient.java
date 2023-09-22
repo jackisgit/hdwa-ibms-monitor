@@ -2,9 +2,12 @@ package com.redxun.monitor.feign;
 
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.monitor.config.FeignConfiguration;
+import com.redxun.monitor.core.entity.XjwbwotDat;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+
+import java.util.List;
 
 /**
  * @author liurs
