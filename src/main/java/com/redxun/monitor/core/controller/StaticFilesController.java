@@ -1,7 +1,5 @@
 package com.redxun.monitor.core.controller;
 
-import com.alibaba.fastjson.JSONObject;
-import com.github.xiaoymin.knife4j.annotations.ApiOperationSupport;
 import com.redxun.api.model.param.WeatherInterfaceDTO;
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.db.BaseService;
@@ -15,8 +13,6 @@ import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-
-import javax.validation.Valid;
 import java.util.List;
 
 /**

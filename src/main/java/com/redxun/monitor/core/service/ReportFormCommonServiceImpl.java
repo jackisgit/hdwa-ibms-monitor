@@ -80,33 +80,29 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      * @date: 2023/8/1 10:45
      */
     public JsonResult<EquipListModel> queryEquipListByClassCode(EquipListRequestDTO requestDto) {
-        //调用设备查询接口 返回设备信息列表
-        //TODO
-        //		{
-        //			"classCode":"ACATAH",
-        //			"wdCode":"AHU",
-        //			"updateApp":"datacenter",
-        //			"updateTime":1688522886000,
-        //			"createApp":"datacenter",
-        //			"grouping":1,
-        //			"localId":"1",
-        //			"virtualInfoCodes":[],
-        //			"valid":1,
-        //			"createTime":1665734236000,
-        //			"name":"F10-组合式空调机组",
-        //			"id":"Eq11010500019be1af26b6db4e4ea58e9287212b178b",
-        //			"projectId":"Pj2102110210",
-        //			"objType":"equipment"
-        //		}
-        List<String> classCodeList = new ArrayList<>();
-        EquipListModel model = new EquipListModel();
-        model.setClassCode("ACATAH");
-        model.setWdCode("AHU");
-        model.setName("F10-组合式空调机组");
-        model.setObjectId("Eq11010500019be1af26b6db4e4ea58e9287212b178b");
-        model.setProjectId("Pj2102110210");
+        String classCode = requestDto.getClassCode();
+        String projectId = requestDto.getProjectId();
+        DmpInParam param = new DmpInParam();
+        JSONObject criteria = new JSONObject();
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("classCode", classCode);
+        criteria.put("criteria",jsonObject);
+        param.setProjectId(projectId);
+        param.setCondition(criteria);
+        JSONArray allDataResult = dmpFeignClient.listObjectDataFeign(param).getData();
         List<EquipListModel> result = new ArrayList<>();
-        result.add(model);
+        if (! CollectionUtils.isEmpty(allDataResult)){
+            for (Object equipInfo : allDataResult){
+                JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipInfo));
+                EquipListModel model = new EquipListModel();
+                model.setClassCode(classCode);
+                model.setWdCode(equipJsonObject.getString("wdCode"));
+                model.setName(equipJsonObject.getString("localName"));
+                model.setObjectId(equipJsonObject.getString("id"));
+                model.setProjectId(projectId);
+                result.add(model);
+            }
+        }
         return JsonResult.Success().setData(result);
     }
 
@@ -120,66 +116,69 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      */
     public JsonResult queryReportFormData(ReportFormDataDto equipListRequestDto) {
         JSONObject result = new JSONObject();
-        String groupCode = equipListRequestDto.getGroupCode();
         String projectId = equipListRequestDto.getProjectId();
         String objectId = equipListRequestDto.getObjectId();
         Integer page = equipListRequestDto.getPage();
         Integer size = equipListRequestDto.getSize();
         JSONArray header = new JSONArray();
-        //首先根据groupCode、projectId、设备ID获取设备信息 TODO
-        JSONObject pointJson = new JSONObject();
-        pointJson.put("objectId", "Eq11010500019be1af26b6db4e4ea58e9287212b178b");
-        pointJson.put("classCode", "ACATAH");
-        pointJson.put("returnAirTemp", "Eq11010500019be1af26b6db4e4ea58e9287212b178b-1001");
-        pointJson.put("faultStatus", "Eq11010500019be1af26b6db4e4ea58e9287212b178b-1002");
-        pointJson.put("objectName", "组合空调-1002");
+        DmpInParam objectParam = new DmpInParam();
+        objectParam.setId(objectId);
+        objectParam.setProjectId(projectId);
+        Object equipData = dmpFeignClient.getObjectDataByIdFeign(objectParam).getData();
+        JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipData));
         //查询iotdb获取数据
-        if (pointJson != null && pointJson.size() > 0) {
-            // String classCode = pointJson.getString("classCode");
-            //存放属性 propertyName -> meter-funcid
+        if (equipJsonObject != null && equipJsonObject.size() > 0) {
+             String classCode = equipJsonObject.getString("classCode");
+            //meterMap: propertyName -> meter-funcid
             Map<String, String> meterMap = new HashMap<>();
-            //根据groupCode、projectId、classCode获取点位信息 TODO
-            List<EquipPointDTO> infoPointList = new ArrayList<>();
-            //默认添加一个时间
-            EquipPointDTO timeInfoPoint = new EquipPointDTO();
-            timeInfoPoint.setCode("time");
-            timeInfoPoint.setName("记录时间");
-            timeInfoPoint.setFormatter(DateUtils.FMT_YYYYMMDDHHMMSS);
-            header.add(timeInfoPoint);
-            EquipPointDTO timeInfoPoint1 = new EquipPointDTO();
-            timeInfoPoint1.setCode("returnAirTemp");
-            timeInfoPoint1.setDataType("DOUBLE");
-            timeInfoPoint1.setName("回风温度");
-            timeInfoPoint1.setUnit("℃");
-            EquipPointDTO timeInfoPoint2 = new EquipPointDTO();
-            timeInfoPoint2.setCode("faultStatus");
-            timeInfoPoint2.setDataType("BOOLEAN");
-            timeInfoPoint2.setName("故障状态");
-            infoPointList.add(timeInfoPoint1);
-            infoPointList.add(timeInfoPoint2);
-            if (!CollectionUtils.isEmpty(infoPointList)) {
-                for (EquipPointDTO infoCode : infoPointList) {
-                    String propertyCode = infoCode.getCode();
-                    String meter = pointJson.getString(infoCode.getCode());
-                    meterMap.put(propertyCode, meter);
-                    header.add(infoCode);
+            DmpInParam param = new DmpInParam();
+            JSONObject condition = new JSONObject();
+            condition.put("classCode", classCode);
+            param.setProjectId(projectId);
+            param.setCondition(condition);
+            JSONArray pointData = dmpFeignClient.listPointDefinerFeign(param).getData();
+            //默认添加时间字段
+            PointInfoModel timeInfoPointDict = new PointInfoModel();
+            timeInfoPointDict.setCode("time");
+            timeInfoPointDict.setName("记录时间");
+            timeInfoPointDict.setFormatter(DateConvertUtil.SDFSECOND);
+            header.add(timeInfoPointDict);
+            List<JSONObject> dataQueryDTOList = new ArrayList<>();
+            if (equipData !=null){
+                JSONObject equipDataJson = JSON.parseObject(JSON.toJSONString(equipData));
+                Set<String> objInfoCodeSet = equipDataJson.keySet();
+                result.put("objectName", equipDataJson.getString("localName"));
+                if (!CollectionUtils.isEmpty(pointData)) {
+                    //获取到动态信息点
+                    Set<String> dictInfoCodeSet = pointData.stream().filter( e-> {
+                        boolean filter = ! (JSON.parseObject(JSON.toJSONString(e))).getString("typeName").contains("设定参数");
+                        return filter;
+                    }).map(e -> (JSON.parseObject(JSON.toJSONString(e))).getString("code")).collect(Collectors.toSet());
+                    Map<Object, Object> infoPointCodeMap = pointData.stream().collect(Collectors.toMap(e->(JSON.parseObject(JSON.toJSONString(e))).getString("code"), item -> item, (k1, k2) -> k1));
+                    //取交集，绑定信息点
+                    Set<String> infoCodeSet = new HashSet<>();
+                    infoCodeSet.addAll(objInfoCodeSet);
+                    infoCodeSet.retainAll(dictInfoCodeSet);
+                    for (String infoCode : infoCodeSet) {
+                        JSONObject tmpDataQueryDTO = new JSONObject();
+                        meterMap.put(infoCode, equipDataJson.getString(infoCode));
+                        tmpDataQueryDTO.put("infoCode",infoCode);
+                        tmpDataQueryDTO.put("objectId",objectId);
+                        dataQueryDTOList.add(tmpDataQueryDTO);
+                        //完整信息点信息
+                        JSONObject infoPoint = JSON.parseObject(JSON.toJSONString(infoPointCodeMap.get(infoCode)));
+                        //返回的简要的信息点格式
+                        PointInfoModel tmpInfoPointDict = new PointInfoModel();
+                        tmpInfoPointDict.setCode(infoPoint.getString("code"));
+                        tmpInfoPointDict.setName(infoPoint.getString("name"));
+                        tmpInfoPointDict.setUnit(infoPoint.getString("unit"));
+                        tmpInfoPointDict.setDataType(infoPoint.getString("dataType"));
+                        tmpInfoPointDict.setFormatter(infoPoint.getString("formatter"));
+                        header.add(tmpInfoPointDict);
+                    }
+                    equipListRequestDto.setProperty2Meter(meterMap);
                 }
-                equipListRequestDto.setProperty2Meter(meterMap);
             }
-            //TODO
-            //		{
-            //            {
-            //                "code":"returnAirTemp",
-            //                    "dataType":"DOUBLE",
-            //                    "name":"回风温度",
-            //                    "unit":"℃"
-            //            },
-            //            {
-            //                "code":"faultStatus",
-            //                    "dataType":"BOOLEAN",
-            //                    "name":"故障状态"
-            //            }
-            //		}
             result.put("header", header);
         }
         //查询历史数据
@@ -208,7 +207,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         }
         result.put("dataList", list);
         result.put("totalSize", totalSize);
-        result.put("objectName", pointJson.get("objectName"));
+        result.put("objectName", equipJsonObject.get("localName"));
         return JsonResult.Success().setData(result);
     }
 
@@ -226,30 +225,35 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         String classCode = reportFormDataExportDto.getClassCode();
         ReportFormDataDto reportFormDataDto = new ReportFormDataDto();
         BeanUtils.copyProperties(reportFormDataExportDto, reportFormDataDto);
-        String xlsFileName = "";
-        //TODO 通过设备ids获取设备信息
         List<EquipListModel> equipList = new ArrayList<>();
-        EquipListModel mode = new EquipListModel();
-        mode.setObjectId("Eq11010500019be1af26b6db4e4ea58e9287212b178b");
-        mode.setName("KW_1F_4");
-        EquipListModel mode1 = new EquipListModel();
-        mode1.setObjectId("Eq210211021025ec0249e4fe47ee9f0a283c81beaf7d");
-        mode1.setName("KW_1F_3");
-        equipList.add(mode);
-        equipList.add(mode1);
-        //TODO 通过设备类型获取设备类型详细信息
-        ClassInfoModel classInfo = new ClassInfoModel();
-        classInfo.setCode("ACATAH");
-        classInfo.setName("空调机组");
-        String name = classInfo.getName();
+        DmpInParam objectParam = new DmpInParam();
+        objectParam.setIds(objectIds.toArray(new String[objectIds.size()]));
+        objectParam.setProjectId(projectId);
+        JSONArray arrayData = dmpFeignClient.listObjectDataByIdsFeign(objectParam).getData();
+        for (Object data : arrayData){
+            JSONObject info = JSON.parseObject(JSON.toJSONString(data));
+            EquipListModel mode = new EquipListModel();
+            mode.setObjectId(info.getString("id"));
+            mode.setName(info.getString("localName"));
+            equipList.add(mode);
+        }
+        DmpInParam classParam = new DmpInParam();
+        JSONObject condition = new JSONObject();
+        condition.put("classCode", classCode);
+        classParam.setProjectId(projectId);
+        classParam.setCondition(condition);
+        JSONArray classData = dmpFeignClient.listClassDefinerFeign(classParam).getData();
+        JSONObject classInfo = JSON.parseObject(JSON.toJSONString(classData.get(0)));
+        String className = classInfo.getString("name");
+        String xlsFileName = className +"运行记录表";
         ExcelWriter writer = ExcelUtil.getBigWriter();
         boolean firstSheet = true;
         for (EquipListModel equip : equipList) {
             if (firstSheet) {
-                writer.renameSheet(name + equip.getName());
+                writer.renameSheet(className + equip.getName());
                 firstSheet = false;
             } else {
-                writer.setSheet(name + equip.getName());
+                writer.setSheet(className + equip.getName());
             }
             // 设置所有列为自动宽度，不考虑合并单元格
             SXSSFSheet sheet = (SXSSFSheet) writer.getSheet();
@@ -304,7 +308,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         //保存报表用户操作运行日志
         String operateDetail = "导出报表：" + xlsFileName;
 //        logUtils.log(operateDetail, groupCode, projectId, LOG_REPORT_MANAGEMENT, LogConstant.SourceType.user);
-
+        xlsFileName += DateUtils.formatNow("yyyy-MM-dd HHmmss") + ".xlsx";
         xlsFileName = URLEncoder.encode(xlsFileName, "UTF-8");
         response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=utf-8");
         response.setHeader("Content-Disposition", "attachment;filename=" + xlsFileName);

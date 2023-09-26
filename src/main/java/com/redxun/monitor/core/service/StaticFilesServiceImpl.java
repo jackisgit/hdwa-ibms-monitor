@@ -44,9 +44,6 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
         return staticFilesMapper;
     }
 
-    public JsonResult<StaticFileModel> queryStaticFile(String projectId, String systemType, String subSystemName) {
-        return  null;
-    }
 
     /***
      * 调用项目构建接口查询子系统嵌套地址
@@ -60,6 +57,11 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
         return systemDiagramClient.querySubsystemUrl(projectId);
     }
 
+    /***
+     * 调用中台查询项目信息接口
+     * @param projectId
+     * @return
+     */
     public JsonResult queryProjectInfo(List<String> projectId) {
         if (CollectionUtil.isEmpty(projectId)) {
             return  JsonResult.Fail("项目id不可为空!");
@@ -68,6 +70,11 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
     }
 
 
+    /***
+     * 查询数据库中，由工程信息化同步过来的数据
+     * @param projectId
+     * @return
+     */
     public JsonResult queryEngineInfo(String projectId) {
         if (StringUtils.isEmpty(projectId)) {
             return  JsonResult.Fail("项目id不可为空!");
@@ -82,6 +89,11 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
         }
     }
 
+    /***
+     * 调用中台查询天气信息接口
+     * @param param
+     * @return
+     */
     public JsonResult queryWeather(WeatherInterfaceDTO param) {
         if (StringUtils.isEmpty(param.getProjectId())) {
             return JsonResult.Fail("项目id不可为空!");

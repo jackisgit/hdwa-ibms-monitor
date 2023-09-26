@@ -27,7 +27,7 @@ public class EquipListRequestDTO implements Serializable {
     /***
      * 设备类型
      */
-    private List<String> classCode;
+    private String classCode;
 
     /***
      *

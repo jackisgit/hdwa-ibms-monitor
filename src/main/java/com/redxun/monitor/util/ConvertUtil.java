@@ -1370,7 +1370,7 @@ public class ConvertUtil {
         return stringBuffer.toString();
     }
 
-    //TODO  Page<Entity> 分页对象转 Page<Vo>  ( list 循环)
+    //  Page<Entity> 分页对象转 Page<Vo>  ( list 循环)
     public static <T, V> IPage<V> pageVo(IPage<T> page, Class<V> v) {
         IPage<V> vs = page.convert(item -> {
             try {
@@ -1385,7 +1385,7 @@ public class ConvertUtil {
     }
 
     /**
-     * TODO  dot ,Do ,entity 相互转换
+     *   dot ,Do ,entity 相互转换
      * 同：BeanUtils.copyProperties(dtoEntity, newInstance);
      *
      * @param oldClass 原数据--Dto，Vo，entity

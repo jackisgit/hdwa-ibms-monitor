@@ -113,11 +113,3 @@ spring:
           developer: ray
     stream:
       default-binder: kafka
-  elasticsearch:
-    rest:
-      #测试
-#      uris: http://10.199.205.71:9200
-      #生产
-      uris: http://10.199.87.62:9201
-      username: elastic
-      password: hdwaelastic0916

@@ -195,7 +195,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         String [] objIds = groupingLogicalObjects.stream()
                 .map(LogicalObjectInfo::getObjId)
                 .toArray(String[]::new);
-        if (objIds!=null && objIds.length>0){
+        if (objIds !=null && objIds.length>0){
             //通过id获取位置信息
             DmpInParam dmpParam = new DmpInParam();
             dmpParam.setIds(objIds);
@@ -203,7 +203,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             DmpResult<JSONArray> jsonArrayDmpResult = dmpFeignClient.listObjectDataByIdsFeign(dmpParam);
             JSONArray data = jsonArrayDmpResult.getData();
             //TODO
-            QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
+/*            QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
             List<String> childByIds = null;
             if(ObjectUtil.isNotEmpty(logicalObject.getLogicalGroupingId())){
                 childByIds = logicalGroupingService.selectChildByIdNotRecursive(logicalObject.getLogicalGroupingId());
@@ -212,9 +212,9 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                     .in(ObjectUtil.isNotEmpty(childByIds), "LOGICAL_GROUPING_ID_", childByIds)
                     .in(ObjectUtil.isNotEmpty(logicalObject.getLogicalGroupingIds()), "LOGICAL_GROUPING_ID_", logicalObject.getLogicalGroupingIds())
                     .eq(ObjectUtil.isNotEmpty(logicalObject.getFloorId()), "FLOOR_ID_", logicalObject.getFloorId());
-            List<LogicalObjectInfo> logicalObjectInfos = logicalObjectInfoMapper.selectList(queryWrapper);
+            List<LogicalObjectInfo> logicalObjectInfos = logicalObjectInfoMapper.selectList(queryWrapper);*/
             //查询2级编组 1级编组
-            return JsonResult.Success().setData(logicalObjectInfos);
+            return JsonResult.Success().setData(data);
         }
 
         return JsonResult.Success().setData(null);
@@ -259,6 +259,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         String ibmsSceneCode = logicalObjectDTO.getIbmsSceneCode();
         String floorId = logicalObjectDTO.getFloorId();
         String objName = logicalObjectDTO.getObjName();
+        String keyWord = logicalObjectDTO.getKeyWord();
         DmpInParam param = new DmpInParam();
         JSONObject criteria = new JSONObject();
         JSONObject jsonObject = new JSONObject();
@@ -271,13 +272,13 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         //所有设备的ids
         List<String> allIds = allDataResult.stream()
                 .filter(object-> StringUtils.isEmpty(floorId) ? true:(JSON.parseObject(JSON.toJSONString(object))).getString("floorId").equals(floorId))
-                .filter(object-> StringUtils.isEmpty(objName) ? true:(JSON.parseObject(JSON.toJSONString(object))).getString("localName").contains(objName))
+                .filter(object-> StringUtils.isEmpty(keyWord) ? true:(JSON.parseObject(JSON.toJSONString(object))).getString("localName").contains(keyWord))
                 .map(object -> (JSON.parseObject(JSON.toJSONString(object))).getString("id"))
                 .collect(Collectors.toList());
         QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getProjectId()), "PROJECT_ID_", logicalObjectDTO.getProjectId())
                 .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getFloorId()), "FLOOR_ID_", logicalObjectDTO.getFloorId())
-                .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()),q -> q.like("OBJ_NAME_", logicalObjectDTO.getKeyWord()));
+                .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()),q -> q.like("OBJ_NAME_", keyWord));
         List<String> existIds = logicalObjectInfoMapper.selectList(queryWrapper).stream().map(result -> result.getObjId()).collect(Collectors.toList());
         String [] notExistIds = allIds.stream()
                 .filter(all -> existIds.stream().noneMatch(existId -> existId.equals(all))).toArray(String[]::new);
@@ -290,7 +291,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             for (Object objectInfo : arrayData){
                 JSONObject info = JSON.parseObject(JSON.toJSONString(objectInfo));
                 JSONObject equip = new JSONObject();
-                equip.put("name", info.getString("localName"));
+                equip.put("objName", info.getString("localName"));
                 equip.put("localId", info.getString("localId"));
                 equip.put("localName", info.getString("localName"));
                 equip.put("objectId", info.getString("id"));

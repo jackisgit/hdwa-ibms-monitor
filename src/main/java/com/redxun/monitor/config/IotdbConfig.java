@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * @author Liurs
  * @title: IotdbConfig
- * @description: TODO
+ * @description: iotdb配置
  * @date 2023/07/27 10:52
  */
 @Configuration

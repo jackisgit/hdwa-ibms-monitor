@@ -44,8 +44,8 @@ public class IotDBUtil {
         Map<String, String> property2Meter = equipListRequestDto.getProperty2Meter();
         String projectId = equipListRequestDto.getProjectId();
         String deviceId = equipListRequestDto.getObjectId();
-        //TODO 通过projectId, classCode获取点位信息
-        Map<String, JSONArray> funcidMap = new HashMap<>() ;// queryFuncId(projectId, classCode);
+        String classCode = equipListRequestDto.getClassCode();
+        Map<String, JSONArray> funcidMap = queryFuncId(projectId, classCode);
         SessionDataSetWrapper sessionDataSetWrapper = null;
         List<Map<String, String>> list = new ArrayList<>();
         SessionPool sessionPool = iotdbConfig.getSessionPool();
@@ -138,8 +138,9 @@ public class IotDBUtil {
 
     public List<Map<String, String>> queryGroupByData(String sql, ReportFormDataDto equipListRequestDto) {
         Map<String, String> property2Meter = equipListRequestDto.getProperty2Meter();
-        //TODO 通过projectId, classCode获取点位信息
-        Map<String, JSONArray> funcidMap = new HashMap<>() ;// queryFuncId(projectId, classCode);
+        String projectId = equipListRequestDto.getProjectId();
+        String classCode = equipListRequestDto.getClassCode();
+        Map<String, JSONArray> funcidMap = queryFuncId(projectId, classCode);
         SessionDataSetWrapper sessionDataSetWrapper = null;
         List<Map<String, String>> list = new ArrayList<>();
         SessionPool sessionPool = iotdbConfig.getSessionPool();
@@ -478,7 +479,6 @@ public class IotDBUtil {
      * @param classCode
      */
     public Map<String, JSONArray> queryFuncId(String projectId, String classCode) {
-
         DmpInParam param = new DmpInParam();
         JSONObject condition = new JSONObject();
         condition.put("classCode", classCode);
