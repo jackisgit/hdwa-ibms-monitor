@@ -17,24 +17,25 @@ import java.util.List;
 @Setter
 @Getter
 @Accessors(chain = true)
-public class ShiftTypeConfigDto {
-
-
+public class ShiftTypeConfigDTO {
 
     /**
      * 有效状态
      */
-    @ApiModelProperty(value = "有效状态")
     private Integer valid;
 
 
+    /**
+     * 排班开始时间
+     */
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @ApiModelProperty(value = "排班开始时间")
     private Date startTime;
 
 
+    /**
+     * 排班结束时间
+     */
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @ApiModelProperty(value = "排班结束时间")
     private Date endTime;
 
 

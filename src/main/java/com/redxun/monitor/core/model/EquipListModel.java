@@ -1,9 +1,7 @@
 package com.redxun.monitor.core.model;
 
 import lombok.Data;
-
 import java.io.Serializable;
-import java.util.List;
 
 /**
  * @description: 设备列表信息参数

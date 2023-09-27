@@ -14,7 +14,7 @@ import com.redxun.common.utils.ExceptionUtil;
 import com.redxun.monitor.core.entity.UserRole;
 import com.redxun.monitor.core.service.UserRoleServiceImpl;
 import com.redxun.monitor.core.vo.ProjectInfoVo;
-import com.redxun.monitor.core.vo.UserInfoVo;
+import com.redxun.monitor.core.vo.UserInfoVO;
 import com.redxun.web.controller.BaseController;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -77,7 +77,7 @@ public class UserRoleController extends BaseController<UserRole> {
             if (response.isSuccessful()) {
                 Map result = new HashMap<>();
                 JSONObject userData = JSON.parseObject(response.body().string()).getJSONObject("data").getJSONObject("user");
-                UserInfoVo userInfoVo = JSONObject.parseObject(userData.toJSONString(),UserInfoVo.class);
+                UserInfoVO userInfoVo = JSONObject.parseObject(userData.toJSONString(), UserInfoVO.class);
                 result.put("user", userInfoVo);
                 //根据用户id查询对应的广场
                 List<ProjectInfoVo> projectList = userRoleService.getProjectByUserId(userInfoVo.getUserId());

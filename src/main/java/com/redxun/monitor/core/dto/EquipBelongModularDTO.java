@@ -1,7 +1,5 @@
 package com.redxun.monitor.core.dto;
 
-
-import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.annotation.JSONField;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -16,7 +14,6 @@ import java.io.Serializable;
 @Data
 @NoArgsConstructor
 public class EquipBelongModularDTO  implements Serializable {
-
 
     //对象id
     private String id;
@@ -54,7 +51,6 @@ public class EquipBelongModularDTO  implements Serializable {
     //集团编码
     private String groupCode;
 
-
     //设备id
     private String equipId;
 
@@ -87,30 +83,5 @@ public class EquipBelongModularDTO  implements Serializable {
 
     //楼层name
     private String floorName;
-
-
-    public String getIbmsxianshimingcheng() {
-        String localName = null;
-        if ("WD".equals(groupCode) && StrUtil.isNotBlank(wdhuiyunbendimingcheng)) {
-            localName = wdhuiyunbendimingcheng;
-        } else if (StrUtil.isNotBlank(ibmsxianshimingcheng)) {
-            localName = ibmsxianshimingcheng;
-        } else {
-            localName = this.localName;
-        }
-        return localName;
-    }
-
-    public String getIbmsxianshibianma() {
-        String localId = null;
-        if ("WD".equals(groupCode) && StrUtil.isNotBlank(wdHuiyunbendibianma)) {
-            localId = wdHuiyunbendibianma;
-        } else if (StrUtil.isNotBlank(ibmsxianshibianma)) {
-            localId = ibmsxianshibianma;
-        } else {
-            localId = this.localId;
-        }
-        return localId;
-    }
 
 }

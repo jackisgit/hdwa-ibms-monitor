@@ -5,8 +5,6 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.io.Serializable;
-import java.util.List;
-
 
 /**
  * @description: 查询报表对象历史数据
@@ -14,20 +12,32 @@ import java.util.List;
  * @date: 2023/08/30 15:25
  */
 @Data
-@ApiModel(value = "查询环境品质平均历史曲线")
+@ApiModel(value = "查询单点平均历史曲线")
 @NoArgsConstructor
-public class QueryReportHistoryCurveAvgDto implements Serializable {
+public class QueryReportHistoryCurveDTO implements Serializable {
 
-    @ApiModelProperty(value = "项目id")
+    /***
+     * 项目id
+     */
     private String projectId;
 
-    @ApiModelProperty(value = "属性标识")
+    /***
+     * 属性标识
+     */
     private String property;
 
-    @ApiModelProperty(value = "设备类型")
-    private String classCode;
+    /***
+     * 设备id
+     */
+    private String objectId;
 
-    @ApiModelProperty(value = "楼层ids")
-    private List<String> floorObject;
+    /***
+     * 开始时间
+     */
+    private Long startTime;
 
+    /***
+     * 结束时间
+     */
+    private Long endTime;
 }

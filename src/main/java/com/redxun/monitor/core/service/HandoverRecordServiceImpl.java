@@ -18,9 +18,8 @@ import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
-import com.redxun.monitor.core.dto.DutyPersonnelDTO;
 import com.redxun.monitor.core.dto.HandoverRecordDTO;
-import com.redxun.monitor.core.dto.UserDto;
+import com.redxun.monitor.core.dto.UserDTO;
 import com.redxun.monitor.core.entity.HandoverRecord;
 import com.redxun.monitor.core.entity.HandoverRecordComment;
 import com.redxun.monitor.core.entity.ShiftTypeConfig;
@@ -38,9 +37,7 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
 * [交接班记录表]业务服务类
@@ -150,7 +147,7 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
         JsonResult userInfo = orgPosClient.getUserInfo("", userId, "1", "");
         if (userInfo !=null && userInfo.getData() != null){
             // 将 JSON 字符串转换为 List<User> 对象
-            List<UserDto> userList = JSON.parseArray(JSON.toJSONString(userInfo.getData()), UserDto.class);
+            List<UserDTO> userList = JSON.parseArray(JSON.toJSONString(userInfo.getData()), UserDTO.class);
             String fullName = userList.get(0).getFullName();
             return fullName;
         }
@@ -158,14 +155,14 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
     }
 
     public JsonResult queryHandoverUser(HandoverRecordDTO handoverRecord) {
-        Map<String,List<UserDto>>  userList = new HashMap<>();
+        Map<String,List<UserDTO>>  userList = new HashMap<>();
         String projectId = handoverRecord.getProjectId();
         Date startTime = handoverRecord.getStartTime();
         Date endTime = handoverRecord.getEndTime();
         //交班人
-        List<UserDto> handoverUser = handoverRecordMapper.selectHandoverUser(projectId, startTime, endTime);
+        List<UserDTO> handoverUser = handoverRecordMapper.selectHandoverUser(projectId, startTime, endTime);
         //接班人
-        List<UserDto> recipientUser  = handoverRecordMapper.selectRecipientUser(projectId, startTime, endTime);
+        List<UserDTO> recipientUser  = handoverRecordMapper.selectRecipientUser(projectId, startTime, endTime);
         userList.put("handoverUser", handoverUser);
         userList.put("recipientUser", recipientUser);
         return JsonResult.Success().setData(userList);

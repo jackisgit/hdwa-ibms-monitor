@@ -8,10 +8,10 @@ import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.monitor.config.IotdbConfig;
 import com.redxun.monitor.constants.DataConstant;
-import com.redxun.monitor.core.dto.QueryReportHistoryCurveAvgDto;
-import com.redxun.monitor.core.dto.QueryReportHistoryCurveDto;
-import com.redxun.monitor.core.dto.QueryReportListPlaybackDto;
-import com.redxun.monitor.core.dto.ReportFormDataDto;
+import com.redxun.monitor.core.dto.QueryReportHistoryCurveAvgDTO;
+import com.redxun.monitor.core.dto.QueryReportHistoryCurveDTO;
+import com.redxun.monitor.core.dto.QueryReportListPlaybackDTO;
+import com.redxun.monitor.core.dto.ReportFormDataDTO;
 import org.apache.commons.lang.StringUtils;
 import org.apache.iotdb.isession.IDataIterator;
 import org.apache.iotdb.rpc.IoTDBConnectionException;
@@ -40,7 +40,7 @@ public class IotDBUtil {
 
     private final static Logger logger = LoggerFactory.getLogger(IotDBUtil.class);
 
-    public List<Map<String, String>> queryData(String sql, ReportFormDataDto equipListRequestDto) {
+    public List<Map<String, String>> queryData(String sql, ReportFormDataDTO equipListRequestDto) {
         Map<String, String> property2Meter = equipListRequestDto.getProperty2Meter();
         String projectId = equipListRequestDto.getProjectId();
         String deviceId = equipListRequestDto.getObjectId();
@@ -92,7 +92,7 @@ public class IotDBUtil {
 
 
 
-    public List<Map<String, String>> queryDataOriginal(String sql, ReportFormDataDto equipListRequestDto) {
+    public List<Map<String, String>> queryDataOriginal(String sql, ReportFormDataDTO equipListRequestDto) {
         Map<String, String> property2Meter = equipListRequestDto.getProperty2Meter();
         String projectId = equipListRequestDto.getProjectId();
         String deviceId = equipListRequestDto.getObjectId();
@@ -136,7 +136,7 @@ public class IotDBUtil {
         return list;
     }
 
-    public List<Map<String, String>> queryGroupByData(String sql, ReportFormDataDto equipListRequestDto) {
+    public List<Map<String, String>> queryGroupByData(String sql, ReportFormDataDTO equipListRequestDto) {
         Map<String, String> property2Meter = equipListRequestDto.getProperty2Meter();
         String projectId = equipListRequestDto.getProjectId();
         String classCode = equipListRequestDto.getClassCode();
@@ -179,7 +179,7 @@ public class IotDBUtil {
         return list;
     }
 
-    public JSONObject queryCurveAvgData(List<String> sqlList, QueryReportHistoryCurveAvgDto queryReportHistoryCurveDto) {
+    public JSONObject queryCurveAvgData(List<String> sqlList, QueryReportHistoryCurveAvgDTO queryReportHistoryCurveDto) {
         SessionDataSetWrapper sessionDataSetWrapper = null;
         String property = queryReportHistoryCurveDto.getProperty();
         JSONObject jsonObject = new JSONObject();
@@ -222,7 +222,7 @@ public class IotDBUtil {
         return jsonObject;
     }
 
-    public List<Map<String, String>> queryCurveData(String sql, QueryReportHistoryCurveDto queryReportHistoryCurveDto) {
+    public List<Map<String, String>> queryCurveData(String sql, QueryReportHistoryCurveDTO queryReportHistoryCurveDto) {
         SessionDataSetWrapper sessionDataSetWrapper = null;
         String property = queryReportHistoryCurveDto.getProperty();
         List<Map<String, String>> list = new ArrayList<>();
@@ -260,7 +260,7 @@ public class IotDBUtil {
     }
 
 
-    public List<Map<String, String>> queryListPlaybackData(List<Map<String, String>> listSqlMap, QueryReportListPlaybackDto queryReportHistoryCurveDto) {
+    public List<Map<String, String>> queryListPlaybackData(List<Map<String, String>> listSqlMap, QueryReportListPlaybackDTO queryReportHistoryCurveDto) {
         SessionDataSetWrapper sessionDataSetWrapper;
         List<Map<String, String>> resultList = new ArrayList<>();
         SessionPool sessionPool = iotdbConfig.getSessionPool();
@@ -306,7 +306,7 @@ public class IotDBUtil {
     }
 
 
-    public List<String> assemblingCurveAvgSql(QueryReportHistoryCurveAvgDto queryReportHistoryCurveDto) throws ParseException {
+    public List<String> assemblingCurveAvgSql(QueryReportHistoryCurveAvgDTO queryReportHistoryCurveDto) throws ParseException {
         List<String> sqlList = new ArrayList<>();
         String projectId = queryReportHistoryCurveDto.getProjectId();
         String property = queryReportHistoryCurveDto.getProperty();
@@ -337,7 +337,7 @@ public class IotDBUtil {
         return sqlList;
     }
 
-    public String assemblingCurveSql(QueryReportHistoryCurveDto queryReportHistoryCurveDto) throws ParseException {
+    public String assemblingCurveSql(QueryReportHistoryCurveDTO queryReportHistoryCurveDto) throws ParseException {
         String projectId = queryReportHistoryCurveDto.getProjectId();
         String property = queryReportHistoryCurveDto.getProperty();
         String objectId = queryReportHistoryCurveDto.getObjectId();
@@ -361,13 +361,13 @@ public class IotDBUtil {
         return sql.toString();
     }
 
-    public List<Map<String, String>> assemblingListPlaybackSql(QueryReportListPlaybackDto queryReportHistoryCurveDto) {
+    public List<Map<String, String>> assemblingListPlaybackSql(QueryReportListPlaybackDTO queryReportHistoryCurveDto) {
         String projectId = queryReportHistoryCurveDto.getProjectId();
-        List<ReportFormDataDto> listPlaybackDto = queryReportHistoryCurveDto.getListPlaybackDto();
+        List<ReportFormDataDTO> listPlaybackDto = queryReportHistoryCurveDto.getListPlaybackDto();
         String startTime = queryReportHistoryCurveDto.getStartTime();
         String endTime = queryReportHistoryCurveDto.getEndTime();
         List<Map<String, String>> sqlListMap = new ArrayList<>();
-        for (ReportFormDataDto playback : listPlaybackDto) {
+        for (ReportFormDataDTO playback : listPlaybackDto) {
             Map<String, String> sqlMap = new HashMap<>();
             String property = playback.getPropertyName();
             String objectId = playback.getObjectId();
@@ -395,7 +395,7 @@ public class IotDBUtil {
         return sqlListMap;
     }
 
-    public String assemblingQuerySql(ReportFormDataDto equipListRequestDto) {
+    public String assemblingQuerySql(ReportFormDataDTO equipListRequestDto) {
         String startTime = equipListRequestDto.getStartTime();
         String endTime = equipListRequestDto.getEndTime();
         String projectId = equipListRequestDto.getProjectId();
@@ -422,7 +422,7 @@ public class IotDBUtil {
     }
 
 
-    public String assemblingGroupByQuerySql(ReportFormDataDto equipListRequestDto) {
+    public String assemblingGroupByQuerySql(ReportFormDataDTO equipListRequestDto) {
         String startTime = equipListRequestDto.getStartTime();
         String endTime = equipListRequestDto.getEndTime();
         String projectId = equipListRequestDto.getProjectId();

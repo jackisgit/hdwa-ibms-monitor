@@ -13,7 +13,7 @@ import java.util.Map;
  */
 @Data
 @ApiModel(value = "报表数据dto")
-public class ReportFormDataDto implements Serializable {
+public class ReportFormDataDTO implements Serializable {
 
 
     /***

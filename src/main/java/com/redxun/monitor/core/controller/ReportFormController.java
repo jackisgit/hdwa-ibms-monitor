@@ -1,7 +1,6 @@
 package com.redxun.monitor.core.controller;
 
 import com.redxun.common.annotation.ClassDefine;
-import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.monitor.core.dto.*;
 import com.redxun.monitor.core.entity.ReportFormCommon;
@@ -13,7 +12,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import javax.servlet.http.HttpServletResponse;
-import javax.validation.Valid;
 import java.io.IOException;
 
 
@@ -67,7 +65,7 @@ public class ReportFormController {
      */
     @ApiOperation(value = "查询设备报表数据", notes = "查询设备报表数据")
     @PostMapping("/queryReportFormData")
-    public JsonResult<EquipListModel> queryReportFormData(@RequestBody ReportFormDataDto reportFormDataDto) {
+    public JsonResult<EquipListModel> queryReportFormData(@RequestBody ReportFormDataDTO reportFormDataDto) {
         return reportFormCommonService.queryReportFormData(reportFormDataDto);
     }
 
@@ -78,7 +76,7 @@ public class ReportFormController {
      */
     @ApiOperation(value = "导出设备报表数据", notes = "导出设备报表数据")
     @PostMapping("/exportReportFormData")
-    public void exportReportFormData(@RequestBody ReportFormDataExportDto reportFormDataExportDto, HttpServletResponse response) throws IOException {
+    public void exportReportFormData(@RequestBody ReportFormDataExportDTO reportFormDataExportDto, HttpServletResponse response) throws IOException {
         reportFormCommonService.exportReportFormData(reportFormDataExportDto, response);
     }
 
@@ -89,7 +87,7 @@ public class ReportFormController {
      */
     @ApiOperation(value = "环境品质平均历史曲线图", notes = "环境品质平均历史曲线图")
     @PostMapping("/curveAvg")
-    public JsonResult queryReportHistoryCureAvg(@RequestBody QueryReportHistoryCurveAvgDto queryReportHistoryCurveDto)  {
+    public JsonResult queryReportHistoryCureAvg(@RequestBody QueryReportHistoryCurveAvgDTO queryReportHistoryCurveDto)  {
         return reportFormCommonService.queryReportHistoryCureAvg(queryReportHistoryCurveDto);
     }
 
@@ -100,7 +98,7 @@ public class ReportFormController {
      */
     @ApiOperation(value = "单点历史曲线图", notes = "单点历史曲线图")
     @PostMapping("/curve")
-    public JsonResult queryReportHistoryCure(@RequestBody QueryReportHistoryCurveDto queryReportHistoryCurveDto)  {
+    public JsonResult queryReportHistoryCure(@RequestBody QueryReportHistoryCurveDTO queryReportHistoryCurveDto)  {
         return reportFormCommonService.queryReportHistoryCure(queryReportHistoryCurveDto);
     }
 
@@ -111,7 +109,7 @@ public class ReportFormController {
      */
     @ApiOperation(value = "系统图历史回放", notes = "系统图历史回放")
     @PostMapping("/queryReportHistoryPlayback")
-    public JsonResult queryReportHistoryPlayback(@RequestBody ReportFormDataDto reportFormDataDto)  {
+    public JsonResult queryReportHistoryPlayback(@RequestBody ReportFormDataDTO reportFormDataDto)  {
         return reportFormCommonService.queryReportHistoryPlayback(reportFormDataDto);
     }
 
@@ -122,7 +120,7 @@ public class ReportFormController {
      */
     @ApiOperation(value = "列表回放", notes = "列表回放")
     @PostMapping("/queryReportListPlayback")
-    public JsonResult queryReportListPlayback(@RequestBody QueryReportListPlaybackDto reportFormDataDto)  {
+    public JsonResult queryReportListPlayback(@RequestBody QueryReportListPlaybackDTO reportFormDataDto)  {
         return reportFormCommonService.queryReportListPlayback(reportFormDataDto);
     }
 

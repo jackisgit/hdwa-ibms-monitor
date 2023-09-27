@@ -14,7 +14,7 @@ import java.util.Map;
  */
 @Data
 @ApiModel(value = "报表数据导出")
-public class ReportFormDataExportDto implements Serializable {
+public class ReportFormDataExportDTO implements Serializable {
 
     /***
      * 集团编码

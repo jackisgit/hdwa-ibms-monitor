@@ -62,13 +62,13 @@ return logicalObjectService;
         return logicalObjectService.updateLogicalObject(queryData);
     }
 
-    @ApiOperation(value = "查询逻辑编组下设备", notes = "查询逻辑编组下设备（照明）")
+    @ApiOperation(value = "查询逻辑编组下设备(已编组)", notes = "查询逻辑编组下设备（照明）")
     @PostMapping("/queryLogicalLoopObjectDetails")
     public JsonResult queryLogicalLoopObjectDetails(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) {
         return logicalObjectService.queryLogicalLoopObjectDetails(logicalObjectDTO);
     }
 
-    @ApiOperation(value = "查询照明下设备", notes = "查询照明下设备")
+    @ApiOperation(value = "查询照明下设备(未编组)", notes = "查询照明下设备")
     @PostMapping("/queryLightingObject")
     public JsonResult queryLightingObject(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) {
         return logicalObjectService.queryLightingObject(logicalObjectDTO);

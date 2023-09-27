@@ -6,7 +6,7 @@ import java.util.List;
 
 
 @Data
-public class UserInfoVo {
+public class UserInfoVO {
 
     private String deptName;
     private String fullName;

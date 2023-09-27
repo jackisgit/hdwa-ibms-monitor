@@ -1,6 +1,6 @@
 package com.redxun.monitor.core.mapper;
 
-import com.redxun.monitor.core.dto.UserDto;
+import com.redxun.monitor.core.dto.UserDTO;
 import com.redxun.monitor.core.entity.HandoverRecord;
 import org.apache.ibatis.annotations.Mapper;
 import com.redxun.common.base.db.BaseDao;
@@ -14,8 +14,8 @@ import java.util.List;
 @Mapper
 public interface HandoverRecordMapper extends BaseDao<HandoverRecord> {
 
-    List<UserDto> selectHandoverUser(String projectId, Date startTime, Date endTime);
+    List<UserDTO> selectHandoverUser(String projectId, Date startTime, Date endTime);
 
-    List<UserDto> selectRecipientUser(String projectId, Date startTime, Date endTime);
+    List<UserDTO> selectRecipientUser(String projectId, Date startTime, Date endTime);
 
 }

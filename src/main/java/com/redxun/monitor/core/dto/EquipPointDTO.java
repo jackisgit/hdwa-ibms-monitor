@@ -3,7 +3,6 @@ package com.redxun.monitor.core.dto;
 import com.alibaba.fastjson.JSONObject;
 import io.swagger.annotations.ApiModel;
 import lombok.Data;
-
 import java.io.Serializable;
 
 /**

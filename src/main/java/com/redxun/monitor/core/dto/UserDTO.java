@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 @Data
 @Accessors(chain = true)
-public class UserDto implements Serializable {
+public class UserDTO implements Serializable {
     private static final long serialVersionUID = 859310702899010677L;
 
     private String pkId;

@@ -98,6 +98,7 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
         if (StringUtils.isEmpty(param.getProjectId())) {
             return JsonResult.Fail("项目id不可为空!");
         }
-        return weatherClient.getWeatherInfoByCode(param);
+        param.setJdProjectId(param.getProjectId());
+        return weatherClient.getWeatherNewInfoByjdProjectId(param);
     }
 }

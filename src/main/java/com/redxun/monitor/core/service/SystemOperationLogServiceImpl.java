@@ -8,16 +8,16 @@ import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
 import com.alibaba.excel.write.metadata.WriteSheet;
 import com.google.common.base.Enums;
+import com.redxun.core.dto.SystemOperationLogSaveDto;
+import com.redxun.core.enums.LogSystemType;
+import com.redxun.core.enums.ProjectModule;
 import com.redxun.core.util.date.DateUtils;
 import com.redxun.monitor.constants.SystemOperationLogConstant;
-import com.redxun.monitor.core.dto.SystemOperationLogRequestDto;
-import com.redxun.monitor.core.dto.SystemOperationLogSaveDto;
+import com.redxun.monitor.core.dto.SystemOperationLogRequestDTO;
 import com.redxun.monitor.core.entity.SystemOperationLog;
-import com.redxun.monitor.core.vo.SysLogExportVo;
-import com.redxun.monitor.core.vo.SystemOperationLogVo;
-import com.redxun.monitor.core.vo.UserLogExportVo;
-import com.redxun.monitor.enums.LogSystemType;
-import com.redxun.monitor.enums.ProjectModule;
+import com.redxun.monitor.core.vo.SysLogExportVO;
+import com.redxun.monitor.core.vo.SystemOperationLogVO;
+import com.redxun.monitor.core.vo.UserLogExportVO;
 import com.redxun.monitor.util.UserInfoUtil;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
@@ -67,23 +67,23 @@ public class SystemOperationLogServiceImpl {
      * @param operationLogRequestDto
      * @return
      */
-    public Map<String, Object> queryPage(SystemOperationLogRequestDto operationLogRequestDto) {
+    public Map<String, Object> queryPage(SystemOperationLogRequestDTO operationLogRequestDto) {
         NativeSearchQuery searchQueryBuilder = buildMySearchQuery(operationLogRequestDto, true);
         final val search = elasticsearchRestTemplate.search(searchQueryBuilder, SystemOperationLog.class);
         long count = elasticsearchRestTemplate.count(searchQueryBuilder, SystemOperationLog.class);
         final val collect = search.get().map(item -> item.getContent()).collect(Collectors.toList());
-        List<SystemOperationLogVo> logVoList = transforDict(collect);
+        List<SystemOperationLogVO> logVoList = transforDict(collect);
         Map<String, Object> res = new HashMap<>();
         res.put("list", logVoList);
         res.put("total", count);
         return res;
     }
 
-    private List<SystemOperationLogVo> transforDict(List<SystemOperationLog> logList) {
-        List<SystemOperationLogVo> logVoList = new ArrayList<>();
+    private List<SystemOperationLogVO> transforDict(List<SystemOperationLog> logList) {
+        List<SystemOperationLogVO> logVoList = new ArrayList<>();
         if (CollectionUtil.isNotEmpty(logList)) {
             for (SystemOperationLog log : logList) {
-                SystemOperationLogVo operatorLogVo = new SystemOperationLogVo();
+                SystemOperationLogVO operatorLogVo = new SystemOperationLogVO();
                 BeanUtils.copyProperties(log, operatorLogVo);
                 operatorLogVo.setLoginUserId(ObjectUtils.defaultIfNull(log.getUserId(), "-").toString());
                 operatorLogVo.setLogUserName(ObjectUtils.defaultIfNull(log.getUserName(), "-").toString());
@@ -108,7 +108,7 @@ public class SystemOperationLogServiceImpl {
      * 构建查询条件
      * @return
      */
-    private NativeSearchQuery buildMySearchQuery(SystemOperationLogRequestDto operationLogRequestDto, boolean queryType) {
+    private NativeSearchQuery buildMySearchQuery(SystemOperationLogRequestDTO operationLogRequestDto, boolean queryType) {
 
         BoolQueryBuilder boolQueryBuilder = QueryBuilders.boolQuery();
 
@@ -152,11 +152,11 @@ public class SystemOperationLogServiceImpl {
      * @param operationLogRequestDto
      * @param response
      */
-    public void logExport(SystemOperationLogRequestDto operationLogRequestDto, HttpServletResponse response) throws IOException {
+    public void logExport(SystemOperationLogRequestDTO operationLogRequestDto, HttpServletResponse response) throws IOException {
         NativeSearchQuery searchQueryBuilder = buildMySearchQuery(operationLogRequestDto, false);
         final val search = elasticsearchRestTemplate.search(searchQueryBuilder, SystemOperationLog.class);
         final val collect = search.get().map(item -> item.getContent()).collect(Collectors.toList());
-        List<SystemOperationLogVo> logVoList = transforDict(collect);
+        List<SystemOperationLogVO> logVoList = transforDict(collect);
 
         //设置 Excel 文件名和表格名
         String source = operationLogRequestDto.getSource();
@@ -169,22 +169,22 @@ public class SystemOperationLogServiceImpl {
         ExcelWriter excelWriter = EasyExcel.write(response.getOutputStream()).build();
         //用户操作日志
         if (SystemOperationLogConstant.LOG_SOURCE_USER.equals(source)) {
-            List<UserLogExportVo> exportVoList = new ArrayList<>();
+            List<UserLogExportVO> exportVoList = new ArrayList<>();
             for (int i = 0; i < logVoList.size(); i++) {
-                UserLogExportVo vo = new UserLogExportVo();
+                UserLogExportVO vo = new UserLogExportVO();
                 BeanUtils.copyProperties(logVoList.get(i), vo);
                 exportVoList.add(vo);
             }
-            WriteSheet writeSheet = EasyExcel.writerSheet(0, sheetName).head(UserLogExportVo.class).build();
+            WriteSheet writeSheet = EasyExcel.writerSheet(0, sheetName).head(UserLogExportVO.class).build();
             excelWriter.write(exportVoList, writeSheet);
         } else {
-            List<SysLogExportVo> exportVoList = new ArrayList<>();
+            List<SysLogExportVO> exportVoList = new ArrayList<>();
             for (int i = 0; i < logVoList.size(); i++) {
-                SysLogExportVo vo = new SysLogExportVo();
+                SysLogExportVO vo = new SysLogExportVO();
                 BeanUtils.copyProperties(logVoList.get(i), vo);
                 exportVoList.add(vo);
             }
-            WriteSheet writeSheet = EasyExcel.writerSheet(0, sheetName).head(SysLogExportVo.class).build();
+            WriteSheet writeSheet = EasyExcel.writerSheet(0, sheetName).head(SysLogExportVO.class).build();
             excelWriter.write(exportVoList, writeSheet);
         }
         excelWriter.finish();
@@ -230,7 +230,7 @@ public class SystemOperationLogServiceImpl {
      * @param operationLogRequestDto
      */
     @Async("ESBatchInsertTaskExecutor")
-    public void insertExportLog(SystemOperationLogRequestDto operationLogRequestDto, HttpServletRequest request) {
+    public void insertExportLog(SystemOperationLogRequestDTO operationLogRequestDto, HttpServletRequest request) {
 //        HttpServletRequest request = ((ServletRequestAttributes) RequestContextHolder.getRequestAttributes()).getRequest();
         SystemOperationLogSaveDto log = new SystemOperationLogSaveDto(request, operationLogRequestDto.getProjectGroup(),
                 operationLogRequestDto.getProjectId(), operationLogRequestDto.getLoginUserId(), SystemOperationLogConstant.LOG_SOURCE_USER, LogSystemType.exportFile.name(), ProjectModule.reportforms.name(), operationLogRequestDto.getDetails());

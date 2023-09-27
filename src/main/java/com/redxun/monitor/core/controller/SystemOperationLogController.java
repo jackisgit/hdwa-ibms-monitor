@@ -3,9 +3,9 @@ package com.redxun.monitor.core.controller;
 import cn.hutool.core.util.StrUtil;
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.entity.JsonResult;
+import com.redxun.core.dto.SystemOperationLogSaveDto;
 import com.redxun.monitor.constants.SystemOperationLogConstant;
-import com.redxun.monitor.core.dto.SystemOperationLogRequestDto;
-import com.redxun.monitor.core.dto.SystemOperationLogSaveDto;
+import com.redxun.monitor.core.dto.SystemOperationLogRequestDTO;
 import com.redxun.monitor.core.service.SystemOperationLogServiceImpl;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -39,7 +39,7 @@ public class SystemOperationLogController {
 
     @ApiOperation(value = "运行日志分页查询", notes = "运行日志分页查询")
     @PostMapping(value = "/queryPage", produces = "application/json")
-    public JsonResult queryPage(@RequestBody SystemOperationLogRequestDto operationLogRequestDto) {
+    public JsonResult queryPage(@RequestBody SystemOperationLogRequestDTO operationLogRequestDto) {
         try {
             return JsonResult.getSuccessResult(operationLogService.queryPage(operationLogRequestDto));
         } catch (Exception e) {
@@ -50,7 +50,7 @@ public class SystemOperationLogController {
 
     @ApiOperation(value = "导出日志")
     @PostMapping("/logExport")
-    public void logExport(@RequestBody SystemOperationLogRequestDto operationLogRequestDto, HttpServletResponse response, HttpServletRequest request) {
+    public void logExport(@RequestBody SystemOperationLogRequestDTO operationLogRequestDto, HttpServletResponse response, HttpServletRequest request) {
         boolean exportFlag = true;
         try {
             operationLogService.logExport(operationLogRequestDto, response);

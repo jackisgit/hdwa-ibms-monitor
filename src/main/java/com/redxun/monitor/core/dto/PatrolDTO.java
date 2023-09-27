@@ -16,16 +16,24 @@ import lombok.NoArgsConstructor;
 public class PatrolDTO {
 
 
-    @ApiModelProperty(value = "播放时间：秒")
+    /***
+     * 播放时间：秒
+     */
     private int period;
 
-    @ApiModelProperty("对象名称")
+    /***
+     * 对象名称
+     */
     private String objectName;
 
-    @ApiModelProperty("对象Id")
+    /***
+     * 对象Id
+     */
     private String id;
 
-    @ApiModelProperty("cameraIndexCode")
+    /***
+     * cameraIndexCode
+     */
     private String cameraIndexCode;
 
 }

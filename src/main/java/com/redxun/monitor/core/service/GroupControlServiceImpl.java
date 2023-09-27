@@ -3,7 +3,7 @@ package com.redxun.monitor.core.service;
 import com.alibaba.fastjson.JSONObject;
 import com.google.common.base.Joiner;
 import com.redxun.common.base.entity.JsonResult;
-import com.redxun.monitor.core.dto.GroupControlDto;
+import com.redxun.monitor.core.dto.GroupControlDTO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -23,7 +23,7 @@ public class GroupControlServiceImpl {
     private static final Joiner joiner = Joiner.on(":").skipNulls();
 
 
-    public JsonResult saveBatchGroupControl(GroupControlDto groupControlDto) {
+    public JsonResult saveBatchGroupControl(GroupControlDTO groupControlDto) {
         String projectId = groupControlDto.getProjectId();
         String logicalGroupId = groupControlDto.getObjectId();
         String ibmsClassCode = groupControlDto.getIbmsClassCode();
@@ -38,7 +38,7 @@ public class GroupControlServiceImpl {
         return JsonResult.Success().setData("保存成功");
     }
 
-    public JsonResult queryGroupControl(GroupControlDto groupControlDto) {
+    public JsonResult queryGroupControl(GroupControlDTO groupControlDto) {
         String projectId = groupControlDto.getProjectId();
         String logicalGroupId = groupControlDto.getObjectId();
         String ibmsClassCode = groupControlDto.getIbmsClassCode();
@@ -53,7 +53,7 @@ public class GroupControlServiceImpl {
         return JsonResult.Success().setData(jsonObject);
     }
 
-    public JsonResult saveBatchFloorControl(GroupControlDto groupControlDto) {
+    public JsonResult saveBatchFloorControl(GroupControlDTO groupControlDto) {
         String projectId = groupControlDto.getProjectId();
         String floorId = groupControlDto.getObjectId();
         String ibmsClassCode = groupControlDto.getIbmsClassCode();
@@ -68,7 +68,7 @@ public class GroupControlServiceImpl {
         return JsonResult.Success().setData("保存成功");
     }
 
-    public JsonResult queryFloorControl(GroupControlDto groupControlDto) {
+    public JsonResult queryFloorControl(GroupControlDTO groupControlDto) {
         String projectId = groupControlDto.getProjectId();
         String floorId = groupControlDto.getObjectId();
         String ibmsClassCode = groupControlDto.getIbmsClassCode();

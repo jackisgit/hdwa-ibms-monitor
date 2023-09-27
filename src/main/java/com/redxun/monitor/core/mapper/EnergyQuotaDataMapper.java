@@ -1,6 +1,6 @@
 package com.redxun.monitor.core.mapper;
 
-import com.redxun.monitor.core.dto.RatedData;
+import com.redxun.monitor.core.vo.RatedDataVO;
 import com.redxun.monitor.core.entity.EnergyQuotaData;
 import org.apache.ibatis.annotations.Mapper;
 import com.redxun.common.base.db.BaseDao;
@@ -18,7 +18,7 @@ public interface EnergyQuotaDataMapper extends BaseDao<EnergyQuotaData> {
      * @param queryTime
      * @return
      */
-    List<RatedData> queryRatedData(@Param("queryTime") String queryTime, @Param("projectId") String projectId);
+    List<RatedDataVO> queryRatedData(@Param("queryTime") String queryTime, @Param("projectId") String projectId);
 
     /**
      * 查询月能耗额定值
@@ -26,7 +26,7 @@ public interface EnergyQuotaDataMapper extends BaseDao<EnergyQuotaData> {
      * @param queryTime
      * @return
      */
-    RatedData queryMonthSumRatedData(@Param("queryTime") String queryTime, @Param("projectId") String projectId);
+    RatedDataVO queryMonthSumRatedData(@Param("queryTime") String queryTime, @Param("projectId") String projectId);
 
     /**
      * 查询年能耗额定值
@@ -34,7 +34,7 @@ public interface EnergyQuotaDataMapper extends BaseDao<EnergyQuotaData> {
      * @param queryTime
      * @return
      */
-    RatedData queryYearSumRatedData(@Param("queryTime") String queryTime, @Param("projectId") String projectId);
+    RatedDataVO queryYearSumRatedData(@Param("queryTime") String queryTime, @Param("projectId") String projectId);
 
     /**
      * 查询今日能耗额定值
@@ -42,5 +42,5 @@ public interface EnergyQuotaDataMapper extends BaseDao<EnergyQuotaData> {
      * @param queryTime
      * @return
      */
-    RatedData queryDaySumRatedData(@Param("queryTime") String queryTime, @Param("projectId") String projectId);
+    RatedDataVO queryDaySumRatedData(@Param("queryTime") String queryTime, @Param("projectId") String projectId);
 }

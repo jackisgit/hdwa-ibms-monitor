@@ -16,10 +16,14 @@ import java.time.LocalDate;
 @ApiModel(value = "能源定额请求实体")
 public class EnergyQuotaParamDTO implements Serializable {
 
-    @ApiModelProperty(value = "项目id")
+    /***
+     * 项目id
+     */
     private String projectId;
 
-    @ApiModelProperty(value = "定额时间")
+    /***
+     * 定额时间
+     */
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate quotaTime;
 

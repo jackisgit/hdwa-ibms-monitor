@@ -12,16 +12,13 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.entity.DmpInParam;
-import com.redxun.core.entity.DmpResult;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.core.util.date.DateUtils;
 import com.redxun.monitor.core.dto.*;
 import com.redxun.monitor.core.entity.ReportFormCommon;
 import com.redxun.monitor.core.mapper.ReportFormCommonMapper;
-import com.redxun.monitor.core.model.ClassInfoModel;
 import com.redxun.monitor.core.model.EquipListModel;
 import com.redxun.monitor.core.model.PointInfoModel;
-import com.redxun.monitor.feign.DevicePointClient;
 import com.redxun.monitor.util.ConvertUtil;
 import com.redxun.monitor.util.DateConvertUtil;
 import com.redxun.monitor.util.IotDBUtil;
@@ -114,7 +111,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      * @author LiuRS
      * @date: 2023/8/1 15:18
      */
-    public JsonResult queryReportFormData(ReportFormDataDto equipListRequestDto) {
+    public JsonResult queryReportFormData(ReportFormDataDTO equipListRequestDto) {
         JSONObject result = new JSONObject();
         String projectId = equipListRequestDto.getProjectId();
         String objectId = equipListRequestDto.getObjectId();
@@ -219,11 +216,11 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      * @author LiuRS
      * @date: 2023/8/1 15:18
      */
-    public void exportReportFormData(ReportFormDataExportDto reportFormDataExportDto, HttpServletResponse response) throws IOException {
+    public void exportReportFormData(ReportFormDataExportDTO reportFormDataExportDto, HttpServletResponse response) throws IOException {
         List<String> objectIds = reportFormDataExportDto.getObjectId();
         String projectId = reportFormDataExportDto.getProjectId();
         String classCode = reportFormDataExportDto.getClassCode();
-        ReportFormDataDto reportFormDataDto = new ReportFormDataDto();
+        ReportFormDataDTO reportFormDataDto = new ReportFormDataDTO();
         BeanUtils.copyProperties(reportFormDataExportDto, reportFormDataDto);
         List<EquipListModel> equipList = new ArrayList<>();
         DmpInParam objectParam = new DmpInParam();
@@ -323,7 +320,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      * @param: queryReportHistoryCurveDto
      * @return: JsonResult
      */
-    public JsonResult queryReportHistoryCureAvg(QueryReportHistoryCurveAvgDto queryReportHistoryCurveDto) {
+    public JsonResult queryReportHistoryCureAvg(QueryReportHistoryCurveAvgDTO queryReportHistoryCurveDto) {
         JSONObject jsonObject = null;
         try {
             //获取多个楼层sql
@@ -341,7 +338,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      * @param: queryReportHistoryCurveDto
      * @return: JsonResult
      */
-    public JsonResult queryReportHistoryCure(QueryReportHistoryCurveDto queryReportHistoryCurveDto) {
+    public JsonResult queryReportHistoryCure(QueryReportHistoryCurveDTO queryReportHistoryCurveDto) {
         List<Map<String, String>> list = null;
         try {
             String querySql = iotDBUtil.assemblingCurveSql(queryReportHistoryCurveDto);
@@ -357,7 +354,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      * @param: queryReportHistoryPlayback
      * @return: JsonResult
      */
-    public JsonResult queryReportHistoryPlayback(ReportFormDataDto reportFormDataDto) {
+    public JsonResult queryReportHistoryPlayback(ReportFormDataDTO reportFormDataDto) {
         JSONObject result = new JSONObject();
         String projectId = reportFormDataDto.getProjectId();
         String objectId = reportFormDataDto.getObjectId();
@@ -455,7 +452,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         return JsonResult.Success().setData(result);
     }
 
-    public JsonResult queryReportListPlayback(QueryReportListPlaybackDto reportFormDataDto) {
+    public JsonResult queryReportListPlayback(QueryReportListPlaybackDTO reportFormDataDto) {
         List<Map<String, String>> list;
         try {
             List<Map<String, String>> querySql = iotDBUtil.assemblingListPlaybackSql(reportFormDataDto);

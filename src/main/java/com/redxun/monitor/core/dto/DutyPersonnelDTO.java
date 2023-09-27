@@ -20,34 +20,50 @@ import java.time.LocalTime;
 @ApiModel(value = "当班人员信息DTO")
 public class DutyPersonnelDTO implements Serializable {
 
-    @ApiModelProperty(value = "万信账号")
+    /***
+     * 万信账号
+     */
     private String username;
 
-    @ApiModelProperty(value = "职位")
+    /***
+     * 职位
+     */
     private String jobName;
 
-    @ApiModelProperty(value = "姓名")
+    /***
+     * 姓名
+     */
     private String employeeName;
 
-    @ApiModelProperty(value = "电话")
+    /***
+     * 电话
+     */
     private String mobile;
 
+    /***
+     * 班次日期
+     */
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     @JsonFormat(shape = JsonFormat.Shape.STRING)
-    @ApiModelProperty(value = "班次日期")
     private LocalDate scheduleDate;
 
-    @ApiModelProperty(value = "班次名称")
+    /***
+     * 班次名称
+     */
     private String shiftName;
 
+    /***
+     * 班次开始时间
+     */
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     @JsonFormat(shape = JsonFormat.Shape.STRING)
-    @ApiModelProperty(value = "班次开始时间")
     private LocalTime startTime;
 
+    /***
+     * 班次结束时间
+     */
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     @JsonFormat(shape = JsonFormat.Shape.STRING)
-    @ApiModelProperty(value = "班次结束时间")
     private LocalTime endTime;
 
 }

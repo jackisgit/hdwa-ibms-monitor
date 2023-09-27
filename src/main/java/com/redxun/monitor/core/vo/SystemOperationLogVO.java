@@ -9,7 +9,7 @@ import lombok.Data;
  */
 
 @Data
-public class SystemOperationLogVo {
+public class SystemOperationLogVO {
 
     /**
      * 时间

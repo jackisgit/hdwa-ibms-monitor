@@ -1,4 +1,4 @@
-package com.redxun.monitor.core.dto;
+package com.redxun.monitor.core.vo;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.annotations.ApiModelProperty;
@@ -19,14 +19,18 @@ import java.util.Date;
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
-public class RatedData {
+public class RatedDataVO {
 
     private Long id;
 
-    @ApiModelProperty(value = "额定能耗")
+    /***
+     * 额定能耗
+     */
     private Double ratedValue;
 
-    @ApiModelProperty(value = "时间")
+    /***
+     * 时间
+     */
     @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     @JsonFormat(timezone = "GMT+8", pattern = "yyyy-MM-dd HH:mm:ss")
     private Date time;
