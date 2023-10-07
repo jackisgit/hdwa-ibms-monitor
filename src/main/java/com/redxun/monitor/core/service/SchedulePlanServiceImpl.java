@@ -1,4 +1,3 @@
-
 package com.redxun.monitor.core.service;
 
 import cn.afterturn.easypoi.excel.ExcelExportUtil;
@@ -7,9 +6,9 @@ import cn.afterturn.easypoi.excel.entity.ExportParams;
 import cn.afterturn.easypoi.excel.entity.ImportParams;
 import cn.afterturn.easypoi.excel.entity.enmus.ExcelType;
 import cn.afterturn.easypoi.excel.entity.params.ExcelExportEntity;
+import com.alibaba.fastjson.JSON;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.redxun.api.feign.UserClient;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
@@ -25,15 +24,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
-
 import javax.annotation.Resource;
-import javax.json.Json;
 import javax.servlet.http.HttpServletResponse;
-import java.io.IOException;
 import java.lang.reflect.Field;
-import java.text.SimpleDateFormat;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
@@ -52,6 +46,9 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
 
     @Autowired
     private ShiftTypeConfigServiceImpl shiftTypeConfigService;
+
+    @Autowired
+    private UserClient userClient;
 
     @Override
     public BaseDao<SchedulePlan> getRepository() {
@@ -124,9 +121,6 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
      */
     private List<ExcelExportEntity> getExcelStyle(String projectId, LocalDate nowDate) {
         List<ShiftTypeConfig> shiftTypeDTOList = getAndValidShiftType(projectId);
-//        if (CollectionUtils.isEmpty(shiftTypeDTOList)) {
-//            return JsonResult.Fail("请先设置交接班班次");
-//        }
         Date date = Date.from(nowDate.atStartOfDay(ZoneId.systemDefault()).toInstant());
         int daysOfMonth = getDaysOfMonth(date);
 
@@ -222,15 +216,9 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
         List<ShiftTypeConfig> shiftTypeDTOList = getAndValidShiftType(projectId);
         Date date = Date.from(scheduleMonth.atStartOfDay(ZoneId.systemDefault()).toInstant());
         int daysOfMonth = getDaysOfMonth(date);
-        // 万信账号id
-        //TODO
-        Set<String> allNumberSet = new HashSet();//userDao.getIdNumberSet();
         // 待新增记录
         List<SchedulePlan> insertList = new ArrayList<>();
         for (SchedulePlanExcelDTO dto : excelDataList) {
-            /*if (!allNumberSet.contains(dto.getUsername())) {
-                return JsonResult.Fail(String.format("万信账号%s不存在，请检查后重新输入", dto.getUsername()));
-            }*/
             CalendarExcelDTO calendarDTO = dto.getCalenderList().get(0);
             Field[] calendarField = calendarDTO.getClass().getDeclaredFields();
             for (Field field : calendarField) {
@@ -293,6 +281,15 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
             }
         }
         List<DutyPersonnelDTO> collect = result.stream().distinct().collect(Collectors.toList());
+        List<String> userNoList = collect.stream().map(item -> item.getUsername()).collect(Collectors.toList());
+        Object userData = userClient.getUserByUserNo(userNoList).getData();
+        List<UserDTO> userList = JSON.parseArray(JSON.toJSONString(userData), UserDTO.class);
+        collect.stream().forEach(user -> {
+            userList.stream()
+                    .filter(item -> item.getUserNo().equals(user.getUsername()))
+                    .findFirst()
+                    .ifPresent(item -> user.setMobile(item.getMobile()));
+        });
         return JsonResult.Success().setData(collect);
     }
 }

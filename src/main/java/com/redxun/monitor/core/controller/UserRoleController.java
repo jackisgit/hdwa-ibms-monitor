@@ -1,4 +1,3 @@
-
 package com.redxun.monitor.core.controller;
 
 import com.alibaba.fastjson.JSON;

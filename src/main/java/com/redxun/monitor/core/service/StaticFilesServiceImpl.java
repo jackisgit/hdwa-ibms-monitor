@@ -85,7 +85,7 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
             JSONObject jsonObject = JSONObject.parseObject(examAttendStr);
             return JsonResult.Success().setData(jsonObject);
         } else {
-            return JsonResult.Fail("查询失败");
+            return JsonResult.Fail("数据为空");
         }
     }
 

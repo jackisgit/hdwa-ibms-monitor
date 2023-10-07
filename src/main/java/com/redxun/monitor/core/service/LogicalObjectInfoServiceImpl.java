@@ -202,6 +202,8 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             dmpParam.setProjectId(logicalObject.getProjectId());
             DmpResult<JSONArray> jsonArrayDmpResult = dmpFeignClient.listObjectDataByIdsFeign(dmpParam);
             JSONArray data = jsonArrayDmpResult.getData();
+            DmpResult<JSONArray> jsonArrayDmpResult1 = dmpFeignClient.listLightingCircuitByIdsFeign(dmpParam);
+            JSONArray data1 = jsonArrayDmpResult.getData();
             //TODO
 /*            QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
             List<String> childByIds = null;
@@ -224,12 +226,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
     public List<LogicalObjectInfo> listLogicalObjectDTOLocalId(LogicalObjectInfoDTO record) {
         QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq(ObjectUtil.isNotEmpty(record.getProjectId()), "PROJECT_ID_", record.getProjectId())
-        .in(ObjectUtil.isNotEmpty(record.getLogicalGroupingId()), "LOGICAL_GROUPING_ID_", logicalGroupingService.selectChildByIdNotRecursive(record.getLogicalGroupingId()))
-        .in(ObjectUtil.isNotEmpty(record.getLogicalGroupingIds()), "LOGICAL_GROUPING_ID_", record.getLogicalGroupingIds())
-        .in(ObjectUtil.isNotEmpty(record.getObjIds()), "OBJ_ID_", record.getObjIds())
-        .eq(ObjectUtil.isNotEmpty(record.getFloorId()), "FLOOR_ID_", record.getFloorId())
-        .nested(ObjectUtil.isNotEmpty(record.getKeyWord()),q -> q.like("OBJ_NAME_", record.getKeyWord())
-        .or().eq("LOCAL_ID_", record.getKeyWord()));
+        .in(ObjectUtil.isNotEmpty(record.getLogicalGroupingId()), "LOGICAL_GROUPING_ID_", record.getLogicalGroupingId());
         List<LogicalObjectInfo> logicalGroupingList = logicalObjectInfoMapper.selectList(queryWrapper);
         return logicalGroupingList;
 
@@ -355,11 +352,11 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             //按照楼层筛选回路
             notGroupIngobjectList =  notGroupIngobjectList.stream().filter(item -> logicalObjectDTO.getFloorId().equals(((JSONObject)item).getString("floorId"))).collect(Collectors.toList());
         }
+
         Map<String, List<JSONObject>> lightLocate = notGroupIngobjectList.stream().collect(Collectors.groupingBy(item -> item.getString("lightLocate")));
         DmpInParam dmpInParam = new DmpInParam();
         JSONObject condition = new JSONObject();
-        condition.put("code","lightLocate");
-        condition.put("classCode","SELTCC");
+        condition.put("classCode","PSPLLP");
         dmpInParam.setProjectId(projectId);
         dmpInParam.setCondition(condition);
         JSONArray data = dmpFeignClient.listPointDefinerFeign(dmpInParam).getData();

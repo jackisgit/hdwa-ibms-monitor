@@ -359,13 +359,9 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         String projectId = reportFormDataDto.getProjectId();
         String objectId = reportFormDataDto.getObjectId();
         String classCode = reportFormDataDto.getClassCode();
-        //分页按照时间处理
-        LocalDateTime startLdt = DateConvertUtil.parse(reportFormDataDto.getStartTime());
-        LocalDateTime endLdt = DateConvertUtil.parse(reportFormDataDto.getEndTime());
         //分页参数
         Integer size = reportFormDataDto.getSize();
         Integer page = reportFormDataDto.getPage();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
         JSONArray header = new JSONArray();
         //存放属性 propertyName -> meter-funcid
         Map<String, String> meterMap = new HashMap<>();

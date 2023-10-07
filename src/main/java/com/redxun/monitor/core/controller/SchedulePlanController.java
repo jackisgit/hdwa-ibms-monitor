@@ -99,7 +99,7 @@ public class SchedulePlanController extends BaseController<SchedulePlan> {
     }
 
 
-    @ApiOperation(value = "查询接班记录", notes = "查询接班记录")
+    @ApiOperation(value = "查询当班人员", notes = "查询当班人员")
     @PostMapping("/queryOnDutyPersonnel")
     public JsonResult queryOnDutyPersonnel(@RequestParam("projectId") String projectId,
                                            @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate scheduleMonth) {
