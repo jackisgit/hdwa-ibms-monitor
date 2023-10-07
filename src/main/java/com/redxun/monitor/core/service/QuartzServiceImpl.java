@@ -33,11 +33,7 @@ public class QuartzServiceImpl {
      * @param jobGroupName : job分组
      * @param jobDataMap   :触发器的数据（任务相关的数据都放在这里）
      * @param jobClass     : 任务类
-     * @return
-     * @throws SchedulerException
      * @description: 添加单次的定时任务（自动覆盖）
-     * @author: LuoGuangyi
-     * @createTime: 2021/03/29 14:59
      */
     public void addSingleJob(String mode, Date startTime, long beforeMinute, String jobName, String jobGroupName, JobDataMap jobDataMap, Class<? extends Job> jobClass)  {
         try {

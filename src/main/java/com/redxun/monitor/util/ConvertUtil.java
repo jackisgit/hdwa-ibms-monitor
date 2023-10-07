@@ -581,8 +581,6 @@ public class ConvertUtil {
      * @param srcDatePattern  源日期字符串格式
      * @param destDatePattern 目标日期字符串格式
      * @return String
-     * @author luoguangyi
-     * @since 2019年10月9日: 下午2:29:23 Update By luoguangyi 2019年10月9日: 下午2:29:23
      */
     public static String transferDateFormat(String srcDateStr, String srcDatePattern, String destDatePattern) {
         DateTimeFormatter srcFommater = DateTimeFormatter.ofPattern(srcDatePattern);

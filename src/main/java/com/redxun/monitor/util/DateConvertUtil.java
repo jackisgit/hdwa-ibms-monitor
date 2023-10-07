@@ -48,8 +48,6 @@ public class DateConvertUtil {
      *
      * @param date
      * @return LocalDateTime
-     * @author luoguangyi
-     * @since 2019年8月5日: 下午5:25:27 Update By luoguangyi 2019年8月5日: 下午5:25:27
      */
     public static LocalDateTime date2LocalDateTime(Date date) {
         return LocalDateTime.ofInstant(date.toInstant(), ZoneId.systemDefault());

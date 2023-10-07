@@ -16,7 +16,7 @@ import lombok.Data;
 
 
 @Data
-public class ProjectInfoVo {
+public class ProjectInfoVO {
 
     private String projectId;
     private String projectName;

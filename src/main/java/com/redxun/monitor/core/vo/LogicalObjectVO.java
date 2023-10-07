@@ -9,8 +9,8 @@ import java.io.Serializable;
  * 逻辑分组对象VO
  * </p>
  *
- * @author chenxin
- * @since 2023/8/10
+ * @author zhuhaoran
+ * @date 2023/8/10
  */
 @Data
 public class LogicalObjectVO implements Serializable {

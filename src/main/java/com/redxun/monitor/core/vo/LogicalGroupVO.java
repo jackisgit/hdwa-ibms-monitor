@@ -10,8 +10,8 @@ import java.util.List;
  * 编辑分组vo
  * </p>
  *
- * @author chenxin
- * @since 2023/8/10
+ * @author zhuhaoran
+ * @date 2023/8/10
  */
 @Data
 public class LogicalGroupVO implements Serializable {

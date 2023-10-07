@@ -33,7 +33,7 @@
         </if>
     </select>
 
-    <select id="getProjectByUserId" resultType="com.redxun.monitor.core.vo.ProjectInfoVo" parameterType="java.lang.String">
+    <select id="getProjectByUserId" resultType="com.redxun.monitor.core.vo.ProjectInfoVO" parameterType="java.lang.String">
         select wp.id_ projectId,wp.name_ projectName ,wp.url_ url from w_user_role wur join w_project wp on wur.project_id_=wp.id_  where wur.USER_ID_=#{userId} group by wp.id_
     </select>
 

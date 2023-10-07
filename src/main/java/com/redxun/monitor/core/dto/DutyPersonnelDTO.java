@@ -14,7 +14,7 @@ import java.time.LocalTime;
  * 当班人员信息DTO
  *
  * @author liurs
- * @since 2023-0-20
+ * @date 2023-0-20
  */
 @Data
 @ApiModel(value = "当班人员信息DTO")

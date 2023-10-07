@@ -36,13 +36,13 @@ public class ClientWebsecurityConfigurer extends WebSecurityConfigurerAdapter {
     @Override
     public void configure(HttpSecurity http) throws Exception {
         http
-                .authorizeRequests()
-                .antMatchers("/", "/login","/demo/**","/dictApi/**","/monitor/**","/executor/**",
-                        "/actuator/**","/wxent/**","/dd/**",
-                        "/global/**","/druid/**", "/v2/api-docs/**",
-                        "/openApi/**").permitAll()
-                .anyRequest().authenticated()
-                .withObjectPostProcessor(urlObjectPostProcessor());
+            .authorizeRequests()
+            .antMatchers("/", "/login","/demo/**","/dictApi/**","/monitor/**","/executor/**",
+                    "/actuator/**","/wxent/**","/dd/**",
+                    "/global/**","/druid/**", "/v2/api-docs/**",
+                    "/openApi/**").permitAll()
+            .anyRequest().authenticated()
+            .withObjectPostProcessor(urlObjectPostProcessor());
 
         // 不加会导致退出 不支持GET方式
         http.csrf().disable();

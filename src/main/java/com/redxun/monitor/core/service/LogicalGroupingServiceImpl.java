@@ -90,8 +90,7 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
      *
      * @param id id
      * @return {@link java.util.List<java.lang.String>}
-     * @author luogy
-     * @since 2021/6/29 19:42
+     * @date 2021/6/29 19:42
      */
     public List<String> selectChildByIdNotRecursive(String id) {
         List<LogicalGrouping> list = lambdaQuery().nested(ObjectUtil.isNotEmpty(id), item -> item.eq(LogicalGrouping::getLogicalGroupingId, id).or().eq(LogicalGrouping::getParentId, id))

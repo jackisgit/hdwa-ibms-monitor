@@ -12,7 +12,7 @@ import com.redxun.common.constant.HttpMethodConstants;
 import com.redxun.common.utils.ExceptionUtil;
 import com.redxun.monitor.core.entity.UserRole;
 import com.redxun.monitor.core.service.UserRoleServiceImpl;
-import com.redxun.monitor.core.vo.ProjectInfoVo;
+import com.redxun.monitor.core.vo.ProjectInfoVO;
 import com.redxun.monitor.core.vo.UserInfoVO;
 import com.redxun.web.controller.BaseController;
 import io.swagger.annotations.Api;
@@ -79,7 +79,7 @@ public class UserRoleController extends BaseController<UserRole> {
                 UserInfoVO userInfoVo = JSONObject.parseObject(userData.toJSONString(), UserInfoVO.class);
                 result.put("user", userInfoVo);
                 //根据用户id查询对应的广场
-                List<ProjectInfoVo> projectList = userRoleService.getProjectByUserId(userInfoVo.getUserId());
+                List<ProjectInfoVO> projectList = userRoleService.getProjectByUserId(userInfoVo.getUserId());
                 result.put("projectList", projectList);
                 jsonResult.setData(result);
             }

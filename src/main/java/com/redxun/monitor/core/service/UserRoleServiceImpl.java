@@ -4,23 +4,16 @@ import com.redxun.api.feign.OrgPosClient;
 import com.redxun.api.feign.SpaceClient;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
-import com.redxun.common.base.entity.JsonPageResult;
-import com.redxun.common.base.entity.JsonResult;
-import com.redxun.common.base.entity.QueryData;
 import com.redxun.common.service.impl.SuperServiceImpl;
 import com.redxun.monitor.feign.SystemDiagramClient;
 import com.redxun.monitor.core.entity.UserRole;
 import com.redxun.monitor.core.mapper.UserRoleMapper;
-import com.redxun.monitor.core.vo.ProjectInfoVo;
+import com.redxun.monitor.core.vo.ProjectInfoVO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.web.bind.annotation.RequestBody;
 
 import javax.annotation.Resource;
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
 * [w_user_role]业务服务类
@@ -45,8 +38,8 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
         return userRoleMapper;
     }
 
-    public List<ProjectInfoVo> getProjectByUserId(String userId) {
-        List<ProjectInfoVo> list = userRoleMapper.getProjectByUserId(userId);
+    public List<ProjectInfoVO> getProjectByUserId(String userId) {
+        List<ProjectInfoVO> list = userRoleMapper.getProjectByUserId(userId);
         //TODO 请求中台接口，根据项目id获取项目详情
 //        List<String> ids = new ArrayList<>();
 //        list.forEach(projectInfoVo -> ids.add(projectInfoVo.getProjectId()));
