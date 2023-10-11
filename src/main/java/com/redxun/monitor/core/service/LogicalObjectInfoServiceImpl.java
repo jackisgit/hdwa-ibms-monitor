@@ -14,8 +14,10 @@ import com.redxun.api.feign.OrgPosClient;
 import com.redxun.common.base.entity.JsonPage;
 import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
+import com.redxun.core.entity.ConfigDictionaryDto;
 import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.entity.DmpResult;
+import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.monitor.core.dto.LogicalGroupingDTO;
 import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
@@ -190,7 +192,6 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
     }
 
     public JsonResult queryLogicalLoopObjectDetails(LogicalObjectInfoDTO logicalObject) {
-        //通过逻辑编组ID查询逻辑编组下设备
         List<LogicalObjectInfo> groupingLogicalObjects = listLogicalObjectDTOLocalId(logicalObject);
         String [] objIds = groupingLogicalObjects.stream()
                 .map(LogicalObjectInfo::getObjId)
@@ -200,22 +201,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             DmpInParam dmpParam = new DmpInParam();
             dmpParam.setIds(objIds);
             dmpParam.setProjectId(logicalObject.getProjectId());
-            DmpResult<JSONArray> jsonArrayDmpResult = dmpFeignClient.listObjectDataByIdsFeign(dmpParam);
-            JSONArray data = jsonArrayDmpResult.getData();
-            DmpResult<JSONArray> jsonArrayDmpResult1 = dmpFeignClient.listLightingCircuitByIdsFeign(dmpParam);
-            JSONArray data1 = jsonArrayDmpResult.getData();
-            //TODO
-/*            QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
-            List<String> childByIds = null;
-            if(ObjectUtil.isNotEmpty(logicalObject.getLogicalGroupingId())){
-                childByIds = logicalGroupingService.selectChildByIdNotRecursive(logicalObject.getLogicalGroupingId());
-            }
-            queryWrapper.eq(ObjectUtil.isNotEmpty(logicalObject.getProjectId()), "PROJECT_ID_", logicalObject.getProjectId())
-                    .in(ObjectUtil.isNotEmpty(childByIds), "LOGICAL_GROUPING_ID_", childByIds)
-                    .in(ObjectUtil.isNotEmpty(logicalObject.getLogicalGroupingIds()), "LOGICAL_GROUPING_ID_", logicalObject.getLogicalGroupingIds())
-                    .eq(ObjectUtil.isNotEmpty(logicalObject.getFloorId()), "FLOOR_ID_", logicalObject.getFloorId());
-            List<LogicalObjectInfo> logicalObjectInfos = logicalObjectInfoMapper.selectList(queryWrapper);*/
-            //查询2级编组 1级编组
+            JSONArray data = dmpFeignClient.listLightingCircuitByIdsFeign(dmpParam).getData();
             return JsonResult.Success().setData(data);
         }
 
@@ -255,7 +241,6 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         String ibmsClassCode = logicalObjectDTO.getIbmsClassCode();
         String ibmsSceneCode = logicalObjectDTO.getIbmsSceneCode();
         String floorId = logicalObjectDTO.getFloorId();
-        String objName = logicalObjectDTO.getObjName();
         String keyWord = logicalObjectDTO.getKeyWord();
         DmpInParam param = new DmpInParam();
         JSONObject criteria = new JSONObject();
@@ -292,9 +277,9 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                 equip.put("localId", info.getString("localId"));
                 equip.put("localName", info.getString("localName"));
                 equip.put("objectId", info.getString("id"));
-                equip.put("lightLocate", info.getString("lightLocate"));
                 equip.put("floorId", info.getString("floorId"));
                 equip.put("floorName", info.getString("floorName"));
+                equip.put("classCode", info.getString("classCode"));
                 equipList.add(equip);
             }
         }
@@ -339,7 +324,6 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                     object.put("buildName",lObject.getBuildName());
                     object.put("spaceId",lObject.getSpaceId());
                     object.put("spaceName",lObject.getSpaceName());
-                    object.put("lightLocate",item.getString("lightLocate"));
                     object.put("objectId",item.getString("id"));
                 }
                 object.put("logicalGroupingId", logicalGroupingId);
@@ -352,26 +336,22 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             //按照楼层筛选回路
             notGroupIngobjectList =  notGroupIngobjectList.stream().filter(item -> logicalObjectDTO.getFloorId().equals(((JSONObject)item).getString("floorId"))).collect(Collectors.toList());
         }
-
-        Map<String, List<JSONObject>> lightLocate = notGroupIngobjectList.stream().collect(Collectors.groupingBy(item -> item.getString("lightLocate")));
-        DmpInParam dmpInParam = new DmpInParam();
-        JSONObject condition = new JSONObject();
-        condition.put("classCode","PSPLLP");
-        dmpInParam.setProjectId(projectId);
-        dmpInParam.setCondition(condition);
-        JSONArray data = dmpFeignClient.listPointDefinerFeign(dmpInParam).getData();
+        Map<String, List<JSONObject>> lightLocate = notGroupIngobjectList.stream().collect(Collectors.groupingBy(item -> item.getString("classCode")));
+        DmpInParam dmp = new DmpInParam();
+        dmp.setProjectId(projectId);
+        Map<String, List<JSONObject>> classLocate = new HashMap<>();
+        lightLocate.keySet().forEach(item-> {
+                dmp.setClassCode(item);
+                Object data = dmpFeignClient.getClassDefinerByCodeFeign(dmp).getData();
+                String name = JSON.parseObject(JSON.toJSONString(data)).getString("name");
+                classLocate.put(name, lightLocate.get(item));
+        });
         ArrayList<JSONObject> objResult = new ArrayList<>();
-        if (data.size() == 1) {
-            JSONObject jsonObject = JSON.parseObject(JSON.toJSONString(data.get(0)));
-            JSONArray dataSource = jsonObject.getJSONArray("dataSource");
-            Map<String, String> lightLocateCodeNameMap = dataSource.stream().map(item -> JSONObject.parseObject(JSON.toJSONString(item))).collect(Collectors.toMap(item -> item.getString("code"), item -> item.getString("name")));
-            for (Map.Entry<String, List<JSONObject>> entry : lightLocate.entrySet()) {
-                JSONObject tmp = new JSONObject();
-                tmp.put("code", entry.getKey());
-                tmp.put("name", lightLocateCodeNameMap.get(entry.getKey()));
-                tmp.put("children", entry.getValue());
-                objResult.add(tmp);
-            }
+        for (Map.Entry<String, List<JSONObject>> entry : classLocate.entrySet()) {
+            JSONObject tmp = new JSONObject();
+            tmp.put("name", entry.getKey());
+            tmp.put("children", entry.getValue());
+            objResult.add(tmp);
         }
         return JsonResult.Success().setData(objResult);
     }
