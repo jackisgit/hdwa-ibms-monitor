@@ -4,12 +4,15 @@ import cn.hutool.core.lang.tree.Tree;
 import cn.hutool.core.lang.tree.TreeUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
+import com.redxun.core.entity.DmpInParam;
+import com.redxun.core.entity.DmpResult;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.core.util.common.ItvJsonUtil;
 import com.redxun.monitor.core.dto.LogicalGroupingDTO;
@@ -300,5 +303,30 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
             logicalGroupingDTOList = ItvJsonUtil.jsonToList(JSONObject.toJSONString(treeNodes), LogicalGroupingDTO.class);
         }
         return logicalGroupingDTOList;
+    }
+
+    public JsonResult queryFloor(String projectId) {
+        DmpInParam param = new DmpInParam();
+        JSONObject criteria = new JSONObject();
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("classCode", "floor");
+//        jsonObject.put("buildingId", buildingId);
+        criteria.put("criteria",jsonObject);
+        param.setProjectId(projectId);
+        param.setCondition(criteria);
+        DmpResult<JSONArray> jsonArrayDmpResult = dmpFeignClient.listObjectDataFeign(param);
+        return JsonResult.Success().setData(jsonArrayDmpResult.getData());
+    }
+
+    public JsonResult queryBuilding(String projectId) {
+        DmpInParam param = new DmpInParam();
+        JSONObject criteria = new JSONObject();
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("classCode", "building");
+        criteria.put("criteria",jsonObject);
+        param.setProjectId(projectId);
+        param.setCondition(criteria);
+        DmpResult<JSONArray> jsonArrayDmpResult = dmpFeignClient.listObjectDataFeign(param);
+        return JsonResult.Success().setData(jsonArrayDmpResult.getData());
     }
 }

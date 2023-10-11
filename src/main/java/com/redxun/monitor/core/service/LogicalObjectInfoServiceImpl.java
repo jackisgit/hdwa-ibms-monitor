@@ -314,23 +314,26 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             dmpInParam.setProjectId(logicalObjectDTO.getProjectId());
             dmpInParam.setIds(groupingObjIds);
             JSONArray data = dmpFeignClient.listObjectDataByIdsFeign(dmpInParam).getData();
-            List<JSONObject> groupIngobjectList = data.stream().map(item -> JSONObject.parseObject(JSON.toJSONString(item))).map(item -> {
-                JSONObject object = new JSONObject();
-                if(idToLobjMap.containsKey(item.getString("id")) && !ObjectUtils.isEmpty(idToLobjMap.get(item.getString("id")) )){
-                    LogicalObjectInfo lObject = idToLobjMap.get(item.getString("id"));
-                    object.put("floorId",lObject.getFloorId());
-                    object.put("floorName",lObject.getFloorName());
-                    object.put("buildId",lObject.getBuildId());
-                    object.put("buildName",lObject.getBuildName());
-                    object.put("spaceId",lObject.getSpaceId());
-                    object.put("spaceName",lObject.getSpaceName());
-                    object.put("objectId",item.getString("id"));
-                }
-                object.put("logicalGroupingId", logicalGroupingId);
-                object.put("checked", "checked");
-                return object;
-            }).collect(Collectors.toList());
-            notGroupIngobjectList.addAll(groupIngobjectList);
+            if (CollectionUtil.isNotEmpty(data)){
+                List<JSONObject> groupIngobjectList = data.stream().map(item -> JSONObject.parseObject(JSON.toJSONString(item))).map(item -> {
+                    JSONObject object = new JSONObject();
+                    if(idToLobjMap.containsKey(item.getString("id")) && !ObjectUtils.isEmpty(idToLobjMap.get(item.getString("id")) )){
+                        LogicalObjectInfo lObject = idToLobjMap.get(item.getString("id"));
+                        object.put("floorId",lObject.getFloorId());
+                        object.put("floorName",lObject.getFloorName());
+                        object.put("buildId",lObject.getBuildId());
+                        object.put("buildName",lObject.getBuildName());
+                        object.put("spaceId",lObject.getSpaceId());
+                        object.put("spaceName",lObject.getSpaceName());
+                        object.put("objectId",item.getString("id"));
+                        object.put("classCode",item.getString("classCode"));
+                    }
+                    object.put("logicalGroupingId", logicalGroupingId);
+                    object.put("checked", "checked");
+                    return object;
+                }).collect(Collectors.toList());
+                notGroupIngobjectList.addAll(groupIngobjectList);
+            }
         }
         if(org.apache.commons.lang.StringUtils.isNotBlank(logicalObjectDTO.getFloorId())){
             //按照楼层筛选回路

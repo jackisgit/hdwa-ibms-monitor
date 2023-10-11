@@ -11,10 +11,8 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
 import java.util.List;
 
 /**
@@ -86,6 +84,19 @@ public class LogicalGroupingController extends BaseController<LogicalGrouping> {
     public List<LogicalGroupingDTO> listGroupingObject(@RequestBody LogicalGroupingDTO queryData) {
         return logicalGroupingService.listGroupingObject(queryData);
     }
+
+    @ApiOperation(value = "查询项目下建筑", notes = "照明编组建筑接口")
+    @PostMapping("/queryBuilding")
+    public JsonResult queryBuilding(@RequestParam String projectId) {
+        return logicalGroupingService.queryBuilding(projectId);
+    }
+
+    @ApiOperation(value = "查询楼层接口", notes = "照明编组楼层接口")
+    @PostMapping("/queryFloor")
+    public JsonResult queryFloor(@RequestParam String projectId) {
+        return logicalGroupingService.queryFloor(projectId);
+    }
+
 }
 
 
