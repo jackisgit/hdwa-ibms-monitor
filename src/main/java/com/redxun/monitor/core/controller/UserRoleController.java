@@ -10,6 +10,8 @@ import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.constant.HttpMethodConstants;
 import com.redxun.common.utils.ExceptionUtil;
+import com.redxun.core.dto.SystemOperationLogSaveDto;
+import com.redxun.core.feign.SystemLogFeignClient;
 import com.redxun.monitor.core.entity.UserRole;
 import com.redxun.monitor.core.service.UserRoleServiceImpl;
 import com.redxun.monitor.core.vo.ProjectInfoVO;
@@ -19,6 +21,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
+import org.apache.commons.logging.LogSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import java.util.HashMap;
@@ -34,6 +37,9 @@ public class UserRoleController extends BaseController<UserRole> {
 
     @Autowired
     UserRoleServiceImpl userRoleService;
+
+    @Autowired
+    SystemLogFeignClient systemLogFeignClient;
 
     @NacosValue(value = "${url.getLoginUserAndMenu}", autoRefreshed = true)
     private String getLoginUserAndMenuUrl;

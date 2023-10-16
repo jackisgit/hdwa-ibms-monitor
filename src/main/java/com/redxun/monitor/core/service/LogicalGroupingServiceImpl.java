@@ -305,12 +305,12 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         return logicalGroupingDTOList;
     }
 
-    public JsonResult queryFloor(String projectId) {
+    public JsonResult queryFloor(String projectId, String buildingId) {
         DmpInParam param = new DmpInParam();
         JSONObject criteria = new JSONObject();
         JSONObject jsonObject = new JSONObject();
         jsonObject.put("classCode", "floor");
-//        jsonObject.put("buildingId", buildingId);
+        jsonObject.put("所属建筑-id", buildingId);
         criteria.put("criteria",jsonObject);
         param.setProjectId(projectId);
         param.setCondition(criteria);

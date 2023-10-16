@@ -124,4 +124,26 @@ public class ReportFormController {
         return reportFormCommonService.queryReportListPlayback(reportFormDataDto);
     }
 
+    /***
+     * 查询dmp点位
+     *
+     * @return
+     */
+    @ApiOperation(value = "查询dmp点位数据", notes = "查询dmp点位数据")
+    @PostMapping("/queryDmp")
+    public void queryDmp(){
+        reportFormCommonService.queryDmp();
+    }
+
+    /***
+     * 查询dmp点位数量
+     *
+     * @return
+     */
+    @ApiOperation(value = "查询dmp点位数量", notes = "查询dmp点位数量")
+    @GetMapping("/queryDmpData")
+    public JsonResult queryDmpData(@RequestParam String projectId){
+        return reportFormCommonService.queryDmpData(projectId);
+    }
+
 }

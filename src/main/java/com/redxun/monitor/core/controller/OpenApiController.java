@@ -7,14 +7,13 @@ import com.redxun.monitor.core.dto.LogicalGroupingDTO;
 import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
 import com.redxun.monitor.core.service.LogicalGroupingServiceImpl;
 import com.redxun.monitor.core.service.LogicalObjectInfoServiceImpl;
+import com.redxun.monitor.core.service.ReportFormCommonServiceImpl;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+
 import javax.validation.Valid;
 import java.util.List;
 
@@ -31,17 +30,19 @@ import java.util.List;
 @ClassDefine(title = "开放接口",alias = "OpenApiController",path = "/monitor/core/openApi",packages = "core",packageName = "开放接口")
 public class OpenApiController {
 
-
     @Autowired
     LogicalGroupingServiceImpl logicalGroupingService;
 
     @Autowired
     LogicalObjectInfoServiceImpl logicalObjectService;
 
+    @Autowired
+    ReportFormCommonServiceImpl reportFormCommonService;
+
 
     /**
      * 查询专业-系统类型-逻辑编组
-     *
+     * 使用方：sdk
      * @param queryData 查询条件
      * @return
      */
@@ -51,10 +52,26 @@ public class OpenApiController {
         return logicalGroupingService.queryLogicalGrouping(queryData);
     }
 
-
+    /**
+     * 查询空调末端一级逻辑编组下的设备
+     * 使用方：sdk
+     * @param logicalObjectDTO 查询条件
+     * @return
+     */
     @ApiOperation(value = "查询空调末端一级逻辑编组下的设备", notes = "查询空调末端一级逻辑编组下的设备")
     @PostMapping("/queryLogicalObject")
     public JsonPageResult queryLogicalObject(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) {
         return logicalObjectService.queryLogicalObject(logicalObjectDTO);
+    }
+
+    /***
+     * 查询dmp点位数量
+     * 使用方：实施平台
+     * @return
+     */
+    @ApiOperation(value = "查询dmp点位数量", notes = "查询dmp点位数量")
+    @GetMapping("/queryDmpData")
+    public JsonResult queryDmpData(@RequestParam String projectId){
+        return reportFormCommonService.queryDmpData(projectId);
     }
 }

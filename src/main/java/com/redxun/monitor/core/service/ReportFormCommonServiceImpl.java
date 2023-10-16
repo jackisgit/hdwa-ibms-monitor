@@ -10,6 +10,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.google.common.base.Joiner;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.feign.DmpFeignClient;
@@ -19,6 +20,7 @@ import com.redxun.monitor.core.entity.ReportFormCommon;
 import com.redxun.monitor.core.mapper.ReportFormCommonMapper;
 import com.redxun.monitor.core.model.EquipListModel;
 import com.redxun.monitor.core.model.PointInfoModel;
+import com.redxun.monitor.feign.SystemDiagramClient;
 import com.redxun.monitor.util.ConvertUtil;
 import com.redxun.monitor.util.DateConvertUtil;
 import com.redxun.monitor.util.IotDBUtil;
@@ -28,6 +30,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
 import javax.servlet.ServletOutputStream;
@@ -52,6 +55,13 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
     @Autowired
     private DmpFeignClient dmpFeignClient;
 
+    @Autowired
+    SystemDiagramClient systemDiagramClient;
+
+    @Autowired
+    RedisTemplate redisTemplate;
+
+    private static final Joiner joiner = Joiner.on(":").skipNulls();
     /**
      * @description: 查询常用报表
      * @param: projectId
@@ -456,5 +466,61 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
             return JsonResult.Fail("查询失败");
         }
         return JsonResult.Success().setData(list);
+    }
+
+    /***
+     *
+     * @Description 查询DMP点位
+     *
+     * @return
+     *
+     *   {"ACCC":[
+     *          {"root.wanda.Pj1101050001.eqId1":["runstatus","onlineStatus"]},
+     *           {"root.wanda.Pj1101050001.eqId2":["runstatus","onlineStatus"]}
+     *         ],
+     *   "HYEC":[]}
+     */
+    public void queryDmp() {
+
+        Map<String, Object> dmpPointMap = systemDiagramClient.getIotParam("Pj2102110210");
+        if (dmpPointMap == null || !dmpPointMap.isEmpty()){
+            for (String classCode : dmpPointMap.keySet()){
+                Object pointInfo = dmpPointMap.get(classCode);
+                List<Map<String, Object>> pointInfoListMap = (List<Map<String, Object>>)pointInfo;
+                Integer size = 0;
+                for (Map<String, Object> pointMap: pointInfoListMap){
+                    for (String deviceId :pointMap.keySet()){
+                        String[] split = deviceId.split("\\.");
+                        if (split.length == 4){
+                            List<String> property = (List<String>)pointMap.get(deviceId);
+                            size += iotDBUtil.queryDmpData(deviceId, property);
+                            redisTemplate.opsForValue().set(joiner.join("DMP_POINT", "Pj2102110210", classCode), size);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /***
+     * 查询DMP点位个数
+     * @param projectId
+     * @return
+     */
+    public JsonResult queryDmpData(String projectId) {
+        if (StringUtils.isEmpty(projectId)){
+            return JsonResult.Fail("projectId不能为空");
+        }
+        Set<String> keys = redisTemplate.keys(joiner.join("DMP_POINT", projectId, "*"));
+        Map<String, Integer> map = new HashMap<>();
+        if (!CollectionUtils.isEmpty(keys)) {
+            for (String key: keys){
+                String[] split = key.split(":");
+                String classCode = split[2];
+                Integer size = (Integer) redisTemplate.opsForValue().get(key);
+                map.put(classCode ,size);
+            }
+        }
+        return JsonResult.Success().setData(map);
     }
 }

@@ -149,11 +149,9 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
         ExcelExportEntity colEntity = new ExcelExportEntity("时间", "time", 8);
         colEntity.setNeedMerge(true);
         colList.add(colEntity);
-
         colEntity = new ExcelExportEntity("实际能耗", "real", 16);
         colEntity.setNeedMerge(true);
         colList.add(colEntity);
-
         colEntity = new ExcelExportEntity("计划能耗", "rated", 12);
         colEntity.setNeedMerge(true);
         colList.add(colEntity);

@@ -11,5 +11,4 @@ public class DataConstant {
 
     public static String IOTDB_ROOT ="root";
 
-
 }

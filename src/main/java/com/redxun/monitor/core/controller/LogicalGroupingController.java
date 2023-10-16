@@ -93,8 +93,9 @@ public class LogicalGroupingController extends BaseController<LogicalGrouping> {
 
     @ApiOperation(value = "查询楼层接口", notes = "照明编组楼层接口")
     @PostMapping("/queryFloor")
-    public JsonResult queryFloor(@RequestParam String projectId) {
-        return logicalGroupingService.queryFloor(projectId);
+    public JsonResult queryFloor(@RequestParam String projectId,
+                                @RequestParam String buildingId) {
+        return logicalGroupingService.queryFloor(projectId, buildingId);
     }
 
 }

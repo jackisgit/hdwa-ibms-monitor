@@ -18,15 +18,15 @@ import java.util.List;
 /**
  * @author Liurs
  * @version 1.0
- * @description: 静态文件
+ * @description: 首页及全局功能
  * @date 2023/7/27 11:08
  */
 @Slf4j
 @RestController
 @RequestMapping("/monitor/core/staticFiles")
-@Api(tags = "系统图维护")
-@ClassDefine(title = "系统图维护",alias = "staticFilesController",path = "/monitor/core/staticFiles",packages = "core",packageName = "子系统名称")
-public class StaticFilesController extends BaseController<StaticFiles> {
+@Api(tags = "首页及其他功能")
+@ClassDefine(title = "首页及其他功能",alias = "staticFilesController",path = "/monitor/core/staticFiles",packages = "core",packageName = "子系统名称")
+public class HomePageController extends BaseController<StaticFiles> {
 
     @Autowired
     StaticFilesServiceImpl staticFilesService;
@@ -39,7 +39,7 @@ public class StaticFilesController extends BaseController<StaticFiles> {
 
     @Override
     public String getComment() {
-    return "系统图维护";
+    return "首页及其他功能";
     }
 
 

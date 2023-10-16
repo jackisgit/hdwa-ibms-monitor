@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollectionUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.monitor.config.IotdbConfig;
@@ -12,6 +13,7 @@ import com.redxun.monitor.core.dto.QueryReportHistoryCurveAvgDTO;
 import com.redxun.monitor.core.dto.QueryReportHistoryCurveDTO;
 import com.redxun.monitor.core.dto.QueryReportListPlaybackDTO;
 import com.redxun.monitor.core.dto.ReportFormDataDTO;
+import com.redxun.monitor.feign.SystemDiagramClient;
 import org.apache.commons.lang.StringUtils;
 import org.apache.iotdb.isession.IDataIterator;
 import org.apache.iotdb.rpc.IoTDBConnectionException;
@@ -37,8 +39,8 @@ public class IotDBUtil {
     @Autowired
     private DmpFeignClient dmpFeignClient;
 
-
     private final static Logger logger = LoggerFactory.getLogger(IotDBUtil.class);
+
 
     public List<Map<String, String>> queryData(String sql, ReportFormDataDTO equipListRequestDto) {
         Map<String, String> property2Meter = equipListRequestDto.getProperty2Meter();
@@ -313,7 +315,6 @@ public class IotDBUtil {
         String classCode = queryReportHistoryCurveDto.getClassCode();
         List<String> floorObject = queryReportHistoryCurveDto.getFloorObject();
         Long sameTime = ConvertUtil.getSameDayTime();
-
         Long nowTime = ConvertUtil.geNowDayTime();
         for (String floorId : floorObject) {
             StringBuffer sql = new StringBuffer("select ");
@@ -512,6 +513,45 @@ public class IotDBUtil {
             }
         }
         return value;
+    }
+
+    public String assemblingDmpSql(String deviceId, List<String> property){
+        long nowTime = System.currentTimeMillis()-3600;
+        String column = String.join(",", property);
+        StringBuffer sql = new StringBuffer("select last ");
+        sql.append(column);
+        sql.append(" from ");
+        sql.append(deviceId);
+        sql.append(" where ");
+        sql.append(" time>= ");
+        sql.append(nowTime);
+        return sql.toString();
+    }
+
+    public Integer queryDmpData(String deviceId, List<String> property) {
+        String sql = assemblingDmpSql(deviceId, property);
+        SessionDataSetWrapper sessionDataSetWrapper = null;
+        SessionPool sessionPool = iotdbConfig.getSessionPool();
+        try {
+            sessionDataSetWrapper = sessionPool.executeQueryStatement(sql);
+            List<String> columnNames = sessionDataSetWrapper.getColumnNames();
+            IDataIterator iterator = sessionDataSetWrapper.iterator();
+            while (iterator.next()) {
+
+            }
+            if (CollectionUtil.isNotEmpty(columnNames)){
+                return columnNames.size();
+            }
+        } catch (IoTDBConnectionException e) {
+            e.printStackTrace();
+        } catch (StatementExecutionException e) {
+            e.printStackTrace();
+        } catch (Exception e) {
+            e.printStackTrace();
+        } finally {
+            sessionDataSetWrapper.close();
+        }
+        return 0;
     }
 
 }

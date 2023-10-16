@@ -5,9 +5,11 @@ import com.redxun.monitor.config.FeignConfiguration;
 import com.redxun.monitor.core.entity.XjwbwotDat;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * @author liurs
@@ -26,5 +28,12 @@ public interface SystemDiagramClient {
     @GetMapping("constructionJidian/core/nestConfig/listByProjectId")
     JsonResult querySubsystemUrl(@RequestParam String projectId);
 
+    /**
+     * 根据项目ID查询 DMP点位
+     * @param projectId
+     * @return
+     */
+    @GetMapping("/constructionJidian/core/systemEquipmentType/getIotParam")
+    Map<String, Object> getIotParam(@RequestParam("projectId") String projectId);
 }
 
