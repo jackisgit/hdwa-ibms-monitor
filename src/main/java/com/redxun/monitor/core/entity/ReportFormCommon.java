@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -49,6 +50,7 @@ public class ReportFormCommon  {
      * 对象设备类
      */
     @TableField(value = "class_code_", typeHandler = JacksonTypeHandler.class)
+    @JsonProperty("classAbbrCode")
     private List<String> classCode;
 
     /***

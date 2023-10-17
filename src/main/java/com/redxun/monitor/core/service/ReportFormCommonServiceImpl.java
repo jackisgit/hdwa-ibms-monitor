@@ -230,11 +230,22 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         String classCode = reportFormDataExportDto.getClassCode();
         ReportFormDataDTO reportFormDataDto = new ReportFormDataDTO();
         BeanUtils.copyProperties(reportFormDataExportDto, reportFormDataDto);
-        List<EquipListModel> equipList = new ArrayList<>();
+        JSONArray arrayData ;
         DmpInParam objectParam = new DmpInParam();
-        objectParam.setIds(objectIds.toArray(new String[objectIds.size()]));
-        objectParam.setProjectId(projectId);
-        JSONArray arrayData = dmpFeignClient.listObjectDataByIdsFeign(objectParam).getData();
+        if(CollectionUtils.isEmpty(objectIds)){
+            JSONObject criteria = new JSONObject();
+            JSONObject jsonObject = new JSONObject();
+            jsonObject.put("classCode", classCode);
+            criteria.put("criteria",jsonObject);
+            objectParam.setProjectId(projectId);
+            objectParam.setCondition(criteria);
+            arrayData = dmpFeignClient.listObjectDataFeign(objectParam).getData();
+        }else {
+            objectParam.setIds(objectIds.toArray(new String[objectIds.size()]));
+            objectParam.setProjectId(projectId);
+            arrayData = dmpFeignClient.listObjectDataByIdsFeign(objectParam).getData();
+        }
+        List<EquipListModel> equipList = new ArrayList<>();
         for (Object data : arrayData){
             JSONObject info = JSON.parseObject(JSON.toJSONString(data));
             EquipListModel mode = new EquipListModel();

@@ -2,6 +2,7 @@ package com.redxun.monitor.core.service;
 
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.json.JSONUtil;
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.redxun.api.feign.SpaceClient;
 import com.redxun.api.feign.WeatherClient;
@@ -98,8 +99,25 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
         if (StringUtils.isEmpty(param.getProjectId())) {
             return JsonResult.Fail("项目id不可为空!");
         }
+        String tempDay = "";
+        String tempNight = "";
         param.setJdProjectId(param.getProjectId());
         param.setProjectId(null);
-        return weatherClient.getWeatherNewInfoByjdProjectId(param);
+        param.setType("2");
+        JsonResult predictionInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
+        if (predictionInfo != null){
+            JSONObject prediction = JSON.parseObject(JSON.toJSONString(predictionInfo.getData()));
+            tempDay = prediction.getString("tempDay");
+            tempNight = prediction.getString("tempNight");
+        }
+        param.setType("1");
+        JsonResult  actualInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
+        if (actualInfo != null) {
+            JSONObject actual = JSON.parseObject(JSON.toJSONString(actualInfo.getData()));
+            actual.put("tempDay", tempDay);
+            actual.put("tempNight", tempNight);
+            return JsonResult.Success().setData(actual);
+        }
+        return JsonResult.Fail("查询天气信息失败");
     }
 }

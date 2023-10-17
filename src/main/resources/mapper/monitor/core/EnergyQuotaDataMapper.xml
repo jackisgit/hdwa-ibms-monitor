@@ -4,30 +4,30 @@
 
     <select id="queryRatedData" resultType="com.redxun.monitor.core.vo.RatedDataVO" parameterType="java.lang.String">
         select id_,ratedValue_,`time_`
-        from `energy_rated_data`
-        where CONCAT(YEAR(time),SUBSTR(time,6,2)) = #{queryTime}
-        and projectId= #{projectId}
+        from `w_energy_quota_data`
+        where CONCAT(YEAR(time_),SUBSTR(time_,6,2)) = #{queryTime}
+        and project_Id_ = #{projectId}
   	</select>
 
     <select id="queryMonthSumRatedData" resultType="com.redxun.monitor.core.vo.RatedDataVO" parameterType="java.lang.String">
         select sum(ratedValue_) ratedValue
-        from `energy_rated_data`
-        where CONCAT(YEAR(time),SUBSTR(time,6,2)) = #{queryTime}
-        and projectId= #{projectId}
+        from `w_energy_quota_data`
+        where CONCAT(YEAR(time_),SUBSTR(time_,6,2)) = #{queryTime}
+        and project_Id_ = #{projectId}
   	</select>
 
     <select id="queryYearSumRatedData" resultType="com.redxun.monitor.core.vo.RatedDataVO" parameterType="java.lang.String">
         select sum(ratedValue_) ratedValue
-        from `energy_rated_data`
-        where CONCAT(YEAR(time)) = left(#{queryTime},4)
-        and projectId= #{projectId}
+        from `w_energy_quota_data`
+        where CONCAT(YEAR(time_)) = left(#{queryTime},4)
+        and project_Id_ = #{projectId}
   	</select>
 
     <select id="queryDaySumRatedData" resultType="com.redxun.monitor.core.vo.RatedDataVO" parameterType="java.lang.String">
         select ratedValue_
-        from `energy_rated_data`
-        where CONCAT(YEAR(time),SUBSTR(time,6,2),SUBSTR(time,9,2)) = #{queryTime}
-        and projectId= #{projectId}
+        from `w_energy_quota_data`
+        where CONCAT(YEAR(time_),SUBSTR(time_,6,2),SUBSTR(time_,9,2)) = #{queryTime}
+        and project_Id_ = #{projectId}
   	</select>
 
 </mapper>

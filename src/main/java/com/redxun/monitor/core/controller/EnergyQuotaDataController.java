@@ -39,9 +39,6 @@ public class EnergyQuotaDataController extends BaseController<EnergyQuotaData> {
     @Autowired
     EnergyQuotaDataServiceImpl energyQuotaDataService;
 
-    @Autowired
-    private EnergyQuotaDataMapper ratedDataMapper;
-
     @Override
     public BaseService getBaseService() {
         return energyQuotaDataService;
@@ -94,48 +91,5 @@ public class EnergyQuotaDataController extends BaseController<EnergyQuotaData> {
         return  energyQuotaDataService.importExcel(file, projectId, quotaTime);
     }
 
-    /**
-     * 查询日能耗额定值
-     * @param queryTime
-     * @return
-     */
-    @ApiOperation(value = "查询日能耗额定值", notes = "查询日能耗额定值")
-    @GetMapping("/queryRatedData")
-    List<RatedDataVO> queryRatedData(String queryTime, String projectId){
-        List<RatedDataVO> ratedDatumVOS = ratedDataMapper.queryRatedData(queryTime,projectId);
-        return ratedDatumVOS;
-    }
-
-
-    @ApiOperation(value = "查询月能耗额定值", notes = "查询月能耗额定值")
-    @PostMapping("/queryMonthSumRatedData")
-    public RatedDataVO queryMonthSumRatedData(String queryTime, String projectId) {
-        RatedDataVO monthSumRatedDataVO = ratedDataMapper.queryMonthSumRatedData(queryTime,projectId);
-        return monthSumRatedDataVO;
-    }
-
-    /**
-     * 查询年能耗额定值
-     * @param queryTime
-     * @return
-     */
-    @ApiOperation(value = "查询年能耗额定值", notes = "查询年能耗额定值")
-    @GetMapping("/queryYearSumRatedData")
-    RatedDataVO queryYearSumRatedData(String queryTime, String projectId){
-        RatedDataVO yearSumRatedDataVO = ratedDataMapper.queryYearSumRatedData(queryTime,projectId);
-        return yearSumRatedDataVO;
-    }
-
-    /**
-     * 查询今日能耗额定值
-     * @param queryTime
-     * @return
-     */
-    @ApiOperation(value = "查询今日能耗额定值", notes = "查询今日能耗额定值")
-    @GetMapping("/queryDaySumRatedData")
-    RatedDataVO queryDaySumRatedData(String queryTime, String projectId){
-        RatedDataVO daySumRatedDataVO = ratedDataMapper.queryDaySumRatedData(queryTime,projectId);
-        return daySumRatedDataVO;
-    }
 }
 
