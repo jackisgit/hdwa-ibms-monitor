@@ -3,12 +3,14 @@ package com.redxun.monitor.core.controller;
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
+import com.redxun.core.dto.SystemOperationLogSaveDto;
 import com.redxun.monitor.core.dto.LogicalGroupingDTO;
 import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
 import com.redxun.monitor.core.mapper.EnergyQuotaDataMapper;
 import com.redxun.monitor.core.service.LogicalGroupingServiceImpl;
 import com.redxun.monitor.core.service.LogicalObjectInfoServiceImpl;
 import com.redxun.monitor.core.service.ReportFormCommonServiceImpl;
+import com.redxun.monitor.core.service.SystemOperationLogServiceImpl;
 import com.redxun.monitor.core.vo.RatedDataVO;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -17,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -43,6 +46,9 @@ public class OpenApiController {
 
     @Autowired
     private EnergyQuotaDataMapper ratedDataMapper;
+
+    @Autowired
+    SystemOperationLogServiceImpl operationLogService;
 
 
     /**
@@ -122,5 +128,29 @@ public class OpenApiController {
     RatedDataVO queryDaySumRatedData(String queryTime, String projectId){
         RatedDataVO daySumRatedDataVO = ratedDataMapper.queryDaySumRatedData(queryTime,projectId);
         return daySumRatedDataVO;
+    }
+
+    @ApiOperation(value = "运行日志批量保存", notes = "运行日志批量保存")
+    @PostMapping(value = "/insertBatch", produces = "application/json")
+    public JsonResult insertBatch(@RequestBody List<SystemOperationLogSaveDto> logSaveDtoList) {
+        try {
+            operationLogService.insertBatch(logSaveDtoList);
+            return JsonResult.Success();
+        } catch (Exception e) {
+            log.error("运行日志批量保存异常：", e);
+        }
+        return JsonResult.getFailResult("运行日志批量保存异常");
+    }
+
+    @ApiOperation(value = "运行日志保存", notes = "运行日志保存")
+    @PostMapping(value = "/insert", produces = "application/json")
+    public JsonResult insert(@RequestBody SystemOperationLogSaveDto logSaveDto) {
+        try {
+            operationLogService.insertBatch(Arrays.asList(logSaveDto));
+            return JsonResult.Success();
+        } catch (Exception e) {
+            log.error("运行日志保存异常：", e);
+        }
+        return JsonResult.getFailResult("运行日志保存异常");
     }
 }
