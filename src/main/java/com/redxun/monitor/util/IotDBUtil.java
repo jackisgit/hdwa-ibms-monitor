@@ -4,8 +4,9 @@ import cn.hutool.core.collection.CollectionUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.entity.DmpInParam;
+import com.redxun.core.entity.ProjectDeviceDto;
+import com.redxun.core.entity.ProjectPointDto;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.monitor.config.IotdbConfig;
 import com.redxun.monitor.constants.DataConstant;
@@ -13,7 +14,6 @@ import com.redxun.monitor.core.dto.QueryReportHistoryCurveAvgDTO;
 import com.redxun.monitor.core.dto.QueryReportHistoryCurveDTO;
 import com.redxun.monitor.core.dto.QueryReportListPlaybackDTO;
 import com.redxun.monitor.core.dto.ReportFormDataDTO;
-import com.redxun.monitor.feign.SystemDiagramClient;
 import org.apache.commons.lang.StringUtils;
 import org.apache.iotdb.isession.IDataIterator;
 import org.apache.iotdb.rpc.IoTDBConnectionException;
@@ -24,6 +24,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -553,5 +554,43 @@ public class IotDBUtil {
         }
         return 0;
     }
+
+    /**
+     * @param projectDeviceDto
+     * @return java.util.List<com.redxun.datacenter.dto.ProjectPointDto>
+     * @Description:根据设备点位批量查询实时值
+     * @author cgd
+     * @date 2023/8/14 7:25 PM
+     */
+    public List<ProjectPointDto> findDevicePointList(ProjectDeviceDto projectDeviceDto) {
+        List<String> pathList = new ArrayList<>();
+        String pointPre = "root.wanda." + projectDeviceDto.getProjectId() + ".";
+        for (ProjectPointDto pointDto : projectDeviceDto.getData()) {
+            String path = pointPre + pointDto.getObjectId() + "." + pointDto.getInfoCode();
+            pathList.add(path);
+            pointDto.setPath(path);
+        }
+        SessionDataSetWrapper sessionDataSetWrapper = null;
+        try {
+            sessionDataSetWrapper = iotdbConfig.getSessionPool().executeLastDataQuery(pathList);
+            IDataIterator iterator = sessionDataSetWrapper.iterator();
+            while (iterator.next()) {
+                for (ProjectPointDto pointDto : projectDeviceDto.getData()) {
+                    if (pointDto.getPath().equals(iterator.getString("Timeseries"))) {
+                        pointDto.setData(Float.parseFloat(iterator.getString("Value")));
+                        break;
+                    }
+                }
+            }
+        } catch (StatementExecutionException e) {
+            throw new RuntimeException(e);
+        } catch (IoTDBConnectionException e) {
+            throw new RuntimeException(e);
+        } finally {
+            sessionDataSetWrapper.close();
+        }
+        return projectDeviceDto.getData();
+    }
+
 
 }
