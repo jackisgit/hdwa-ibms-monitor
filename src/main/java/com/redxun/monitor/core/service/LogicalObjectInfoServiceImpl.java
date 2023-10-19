@@ -327,6 +327,8 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                         object.put("spaceName",lObject.getSpaceName());
                         object.put("objectId",item.getString("id"));
                         object.put("classCode",item.getString("classCode"));
+                        object.put("localName",item.getString("localName"));
+                        object.put("objName",lObject.getObjName());
                     }
                     object.put("logicalGroupingId", logicalGroupingId);
                     object.put("checked", "checked");
