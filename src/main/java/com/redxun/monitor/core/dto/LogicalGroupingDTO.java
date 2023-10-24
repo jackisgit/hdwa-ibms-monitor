@@ -83,7 +83,7 @@ public class LogicalGroupingDTO implements Serializable {
     /**
      * 对象数量
      */
-    private int objNum;
+    private Integer objNum;
 
     /**
      * 创建时间:时间格式为yyyyMMddHHmmss
@@ -162,7 +162,7 @@ public class LogicalGroupingDTO implements Serializable {
     /**
      * 照明回路的objId
      */
-    private List<String> deleteObjIds;
+    private List<String> delete;
 
     /**
      * 照明的一级编组下的二级编组

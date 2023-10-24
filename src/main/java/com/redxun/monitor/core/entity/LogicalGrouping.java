@@ -97,7 +97,7 @@ public class LogicalGrouping  extends BaseExtEntity<java.lang.String> {
      * 编组下对象数量
      */
     @TableField(value = "OBJ_NUM_")
-    private int objNum;
+    private Integer objNum;
 
     /***
      * 父ID

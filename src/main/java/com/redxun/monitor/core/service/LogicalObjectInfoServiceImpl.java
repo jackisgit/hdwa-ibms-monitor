@@ -86,6 +86,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         if (deleteObjIdList.size()>0 || addObjList.size()>0  || updateObjList.size()>0 ){
             updateGroupObjectRelation(objectDTO, deleteObjIdList, addObjList, updateObjList);
         }
+        logicalGroupingService.sendSdkPullDataMgsFeign(objectDTO.getProjectId());
         return JsonResult.getSuccessResult("更新编组信息成功");
     }
 
@@ -190,6 +191,14 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         boolean remove = lambdaUpdate().in(ObjectUtil.isNotEmpty(logicalGroupingIds), LogicalObjectInfo::getLogicalGroupingId, logicalGroupingIds).remove();
         return remove;
     }
+
+    public boolean removeByLogicalGroupingObjIds(List<String> objIds,String logicalGroupingId){
+        boolean remove = lambdaUpdate().in(ObjectUtil.isNotEmpty(objIds), LogicalObjectInfo::getObjId, objIds)
+                .eq(ObjectUtil.isNotEmpty(objIds),LogicalObjectInfo::getLogicalGroupingId,logicalGroupingId).remove();
+        return remove;
+
+    }
+
 
     public JsonResult queryLogicalLoopObjectDetails(LogicalObjectInfoDTO logicalObject) {
         List<LogicalObjectInfo> groupingLogicalObjects = listLogicalObjectDTOLocalId(logicalObject);
