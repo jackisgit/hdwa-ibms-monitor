@@ -166,7 +166,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
     }
 
 
-    private void updateObjNum(String lgicalGroupingId) {
+    public void updateObjNum(String lgicalGroupingId) {
         //更新编组对象数量
         LogicalGrouping groupDetail = logicalGroupingService.getById(lgicalGroupingId);
         Integer count = lambdaQuery().eq(LogicalObjectInfo::getLogicalGroupingId, lgicalGroupingId).count();

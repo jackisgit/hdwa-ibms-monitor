@@ -176,6 +176,7 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
             if(!ObjectUtil.isAllEmpty(deleteObjIds, logicalGroupingId)){
                 if(!CollectionUtils.isEmpty(deleteObjIds)){
                     boolean delFlag =  logicalObjectService.removeByLogicalGroupingObjIds(deleteObjIds,logicalGroupingId);
+                    logicalObjectService.updateObjNum(logicalGroupingId);
                     Assert.isTrue(delFlag, "保存数据库失败");
                 }
                 //保存編輯對象

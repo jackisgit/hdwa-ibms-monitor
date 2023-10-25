@@ -492,7 +492,6 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      *   "HYEC":[]}
      */
     public void queryDmp() {
-
         Map<String, Object> dmpPointMap = systemDiagramClient.getIotParam("Pj2102110210");
         if (dmpPointMap == null || !dmpPointMap.isEmpty()){
             for (String classCode : dmpPointMap.keySet()){
