@@ -105,8 +105,8 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                 result.put("menuList", changToMenuDto(sysMenuList));
             }
             //根据用户id查询对应的广场
-//            List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId());
-//            result.put("projectList", projectList);
+            List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId());
+            result.put("projectList", projectList);
             jsonResult.setData(result);
         }
 
