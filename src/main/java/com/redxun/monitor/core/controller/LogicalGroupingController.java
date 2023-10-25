@@ -75,7 +75,7 @@ public class LogicalGroupingController extends BaseController<LogicalGrouping> {
 
     @ApiOperation(value = "修改逻辑编组", notes = "根据条件修改逻辑编组")
     @PostMapping("/updateLogicalGrouping")
-    public JsonResult updateLogicalGrouping(@RequestBody List<LogicalGrouping> queryData) throws Exception {
+    public JsonResult updateLogicalGrouping(@RequestBody List<LogicalGroupingDTO> queryData) throws Exception {
         return logicalGroupingService.updateLogicalGroupId(queryData);
     }
 

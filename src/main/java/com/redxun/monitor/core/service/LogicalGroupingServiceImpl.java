@@ -1,5 +1,6 @@
 package com.redxun.monitor.core.service;
 
+import cn.hutool.core.lang.Assert;
 import cn.hutool.core.lang.tree.Tree;
 import cn.hutool.core.lang.tree.TreeUtil;
 import cn.hutool.core.util.ObjectUtil;
@@ -13,11 +14,13 @@ import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
 import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.entity.DmpResult;
+import com.redxun.core.entity.control.entity.dto.LogicalObjectDTO;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.core.util.common.ItvJsonUtil;
 import com.redxun.monitor.core.dto.LogicalGroupingDTO;
 import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
 import com.redxun.monitor.core.entity.LogicalGrouping;
+import com.redxun.monitor.core.entity.LogicalObjectInfo;
 import com.redxun.monitor.core.mapper.LogicalGroupingMapper;
 import com.redxun.monitor.util.ConvertLogicalGrouping;
 import org.apache.commons.lang3.StringUtils;
@@ -126,6 +129,7 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
             logicalObjectDTO.setLogicalGroupingId(logicalGrouping.getLogicalGroupingId());
             logicalObjectService.updateLogicalObject(logicalObjectDTO);
         }
+        sendSdkPullDataMgsFeign(queryData.getProjectId());
         return JsonResult.Success().setData("编组保存成功");
 
     }
@@ -136,6 +140,7 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         if(!flag){
             return JsonResult.Fail("删除编组数据失败");
         }
+        sendSdkPullDataMgsFeign(queryData.getProjectId());
         return JsonResult.Success("删除编组数据成功");
 
 }
@@ -152,7 +157,8 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
             }else {
                 for (LogicalGrouping logicalGrouping:lists) {
                     removeById(logicalGrouping.getLogicalGroupingId());
-                    logicalObjectService.deleteByLogicalObjectIds(logicalGroupingIds);
+                    List<String> logicalGroupIds = Arrays.asList(logicalGrouping.getLogicalGroupingId());
+                    logicalObjectService.deleteByLogicalObjectIds(logicalGroupIds);
                 }
             }
         }else {
@@ -161,43 +167,39 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         return result;
     }
 
-    public JsonResult updateLogicalGroupId(List<LogicalGrouping> logicalGroupingList) throws Exception {
-     /*   List<LogicalGrouping> logicalGroupingList=new ArrayList<>(logicalGroupingDtoList.size());
-        LogicalGrouping logicalGrouping=new LogicalGrouping();
-        for (LogicalGroupingDTO logicalGroupingDTO: logicalGroupingDtoList) {
-            BeanUtils.copyProperties(logicalGroupingDTO,logicalGrouping);
-            logicalGroupingList.add(logicalGrouping);
-        }
-        JsonResult result=JsonResult.getSuccessResult("更新编组信息成功！");
-        //先删除编辑时候的对象，处理额外的照明编辑对象的情况
-        if(logicalGroupingDtoList.size()>0) {
+    public JsonResult updateLogicalGroupId(List<LogicalGroupingDTO> logicalGroupingDTOList) throws Exception {
+        if(!CollectionUtils.isEmpty(logicalGroupingDTOList) && logicalGroupingDTOList.size() ==1) {
             //表示只有一个编辑
-            LogicalGroupingDTO logicalGroupingDTO = logicalGroupingDtoList.get(0);
-            BeanUtils.copyProperties(logicalGroupingDTO,logicalGrouping);
-            boolean flag = updateById(logicalGrouping);
-            List<String> deleteObjIds = logicalGroupingDTO.getDeleteObjIds();
-            String logicalGroupingId = logicalGroupingDTO.getLogicalGroupingId();
-            if (!ObjectUtil.isAllEmpty(deleteObjIds, logicalGroupingId)) {
-                if (!CollectionUtils.isEmpty(deleteObjIds)) {
-                    boolean delFlag = logicalObjectService.deteleByLogicalGroupingObjIds(deleteObjIds, logicalGroupingId);
+            LogicalGroupingDTO logicalGroupingDTO = logicalGroupingDTOList.get(0);
+            List<String> deleteObjIds =  logicalGroupingDTO.getDelete();
+            String logicalGroupingId =   logicalGroupingDTO.getLogicalGroupingId();
+            if(!ObjectUtil.isAllEmpty(deleteObjIds, logicalGroupingId)){
+                if(!CollectionUtils.isEmpty(deleteObjIds)){
+                    boolean delFlag =  logicalObjectService.removeByLogicalGroupingObjIds(deleteObjIds,logicalGroupingId);
+                    Assert.isTrue(delFlag, "保存数据库失败");
                 }
                 //保存編輯對象
                 if (ObjectUtil.isNotEmpty(logicalGroupingDTO.getAdd())) {
-                    LogicalObjectInfoDTO logicalObjectDTOs = new LogicalObjectInfoDTO();
-                    logicalObjectDTOs.setGroupCode(logicalGroupingDTO.getGroupCode());
-                    logicalObjectDTOs.setProjectId(logicalGroupingDTO.getProjectId());
-                    logicalObjectDTOs.setLogicalGroupingId(logicalGroupingId);
-                    logicalObjectDTOs.setAdd(logicalGroupingDTO.getAdd());
-                    logicalObjectService.updateLogicalObject(logicalObjectDTOs);
+                    LogicalObjectInfoDTO logicalObjectDTO = new LogicalObjectInfoDTO();
+                    logicalObjectDTO.setGroupCode(logicalGroupingDTO.getGroupCode());
+                    logicalObjectDTO.setProjectId(logicalGroupingDTO.getProjectId());
+                    logicalObjectDTO.setLogicalGroupingId(logicalGroupingDTO.getLogicalGroupingId());
+                    logicalObjectDTO.setAdd(logicalGroupingDTO.getAdd());
+                    logicalObjectService.updateLogicalObject(logicalObjectDTO);
                 }
             }
         }
-        return  result;*/
         try {
-            updateBatchById(logicalGroupingList);
+            for (LogicalGroupingDTO logicalGroupingDTO : logicalGroupingDTOList){
+                LogicalGrouping logicalGrouping = new LogicalGrouping();
+                BeanUtils.copyProperties(logicalGroupingDTO, logicalGrouping);
+                updateById(logicalGrouping);
+            }
+
         }catch (Exception e){
             return JsonResult.getFailResult("修改逻辑编组失败"+e.getMessage());
         }
+        sendSdkPullDataMgsFeign(logicalGroupingDTOList.get(0).getProjectId());
         return JsonResult.Success().setData("修改逻辑编组成功");
     }
 
@@ -328,5 +330,11 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         param.setCondition(criteria);
         DmpResult<JSONArray> jsonArrayDmpResult = dmpFeignClient.listObjectDataFeign(param);
         return JsonResult.Success().setData(jsonArrayDmpResult.getData());
+    }
+
+    public void sendSdkPullDataMgsFeign(String projectId){
+        DmpInParam dmpInParam = new DmpInParam();
+        dmpInParam.setProjectId(projectId);
+        dmpFeignClient.sendSdkPullDataMgsFeign(dmpInParam);
     }
 }
