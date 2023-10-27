@@ -14,5 +14,5 @@ import java.util.List;
 @Mapper
 public interface UserRoleMapper extends BaseDao<UserRole> {
 
-    List<ProjectInfoVO> getProjectByUserId(@Param("userId") String userId);
+    List<ProjectInfoVO> getProjectByUserId();
 }
