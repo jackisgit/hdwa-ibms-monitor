@@ -152,7 +152,7 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
         }
         for (int i = 1; i <= daysOfMonth; i++) {
             ExcelExportEntity entity = new ExcelExportEntity(String.valueOf(i) + "号", String.valueOf(i), 10);
-//            entity.setAddressList(true);
+            entity.setAddressList(true);
             entity.setReplace(selecter);
             dateColList.add(entity);
         }
