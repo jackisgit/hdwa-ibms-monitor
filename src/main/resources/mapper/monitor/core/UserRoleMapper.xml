@@ -33,8 +33,10 @@
         </if>
     </select>
 
-    <select id="getProjectByUserId" resultType="com.redxun.monitor.core.vo.ProjectInfoVO" parameterType="java.lang.String">
-        select wp.id_ projectId,wp.name_ projectName ,wp.url_ url from w_user_role wur join w_project wp on wur.project_id_=wp.id_  where wur.USER_ID_=#{userId} group by wp.id_
+    <select id="getProjectByUserId" resultType="com.redxun.monitor.core.vo.ProjectInfoVO">
+        <!--select wp.id_ projectId,wp.name_ projectName ,wp.url_ url from w_user_role wur join w_project wp on wur.project_id_=wp.id_  where wur.USER_ID_=#{userId} group by wp.id_
+         上线前默认写死，等中台接口-->
+        select wp.id_ projectId,wp.name_ projectName from w_user_role wur join w_project wp on wur.project_id_=wp.id_  where wp.id_="Pj2102110210" group by wp.id_
     </select>
 
 </mapper>

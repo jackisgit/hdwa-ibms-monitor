@@ -65,7 +65,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
     }
 
     public List<ProjectInfoVO> getProjectByUserId(String userId) {
-        List<ProjectInfoVO> list = userRoleMapper.getProjectByUserId(userId);
+        List<ProjectInfoVO> list = userRoleMapper.getProjectByUserId();
         //TODO 请求中台接口，根据项目id获取项目详情
 //        List<String> ids = new ArrayList<>();
 //        list.forEach(projectInfoVo -> ids.add(projectInfoVo.getProjectId()));
