@@ -5,11 +5,13 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.redxun.common.base.entity.BaseExtEntity;
+import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
-
+import org.springframework.format.annotation.DateTimeFormat;
 
 @Setter
 @Getter
@@ -54,13 +56,17 @@ public class ShiftTypeConfig  extends BaseExtEntity<java.lang.String> {
     /***
      * 开始时间
      */
+    @ApiModelProperty(value = "排班开始时间")
     @TableField(value = "START_TIME_")
+    @JsonFormat(timezone = "GMT+8", pattern = "yyyyMMddHHmmss")
     private java.util.Date startTime;
 
     /***
      * 结束时间
      */
+    @ApiModelProperty(value = "排班结束时间")
     @TableField(value = "END_TIME_")
+    @JsonFormat(timezone = "GMT+8", pattern = "yyyyMMddHHmmss")
     private java.util.Date endTime;
 
     @Override
