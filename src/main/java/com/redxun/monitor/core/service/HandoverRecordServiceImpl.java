@@ -40,8 +40,8 @@ import java.time.LocalDateTime;
 import java.util.*;
 
 /**
-* [交接班记录表]业务服务类
-*/
+ * [交接班记录表]业务服务类
+ */
 @Service
 public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMapper, HandoverRecord> implements BaseService<HandoverRecord> {
 
@@ -63,14 +63,14 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
         IPage<HandoverRecord> memberPage = new Page<>(handoverRecordDto.getPage(), handoverRecordDto.getSize(), true);
         QueryWrapper<HandoverRecord> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq(StringUtils.isNotEmpty(handoverRecordDto.getProjectId()),"PROJECT_ID_",handoverRecordDto.getProjectId())
-        .eq(StringUtils.isNotEmpty(handoverRecordDto.getHandoverState()),"HANDOVER_STATE_",handoverRecordDto.getHandoverState())
-        .eq(StringUtils.isNotEmpty(handoverRecordDto.getHandoverPersonId()),"HANDOVER_PERSON_ID_",handoverRecordDto.getHandoverPersonId())
-        .eq(StringUtils.isNotEmpty(handoverRecordDto.getShiftType()),"SHIFT_TYPE_",handoverRecordDto.getShiftType())
-        .eq(StringUtils.isNotEmpty(handoverRecordDto.getHandoverShiftId()),"HANDOVER_SHIFT_ID_",handoverRecordDto.getHandoverShiftId())
-        .eq(StringUtils.isNotEmpty(handoverRecordDto.getRecipientId()),"RECIPIENT_ID_",handoverRecordDto.getRecipientId())
-        .eq("VALID_","1")
-        .orderByAsc("HANDOVER_TIME_")
-        .like(StringUtils.isNotEmpty(handoverRecordDto.getHandoverContent()), "HANDOVER_CONTENT_",handoverRecordDto.getHandoverContent());
+                .eq(StringUtils.isNotEmpty(handoverRecordDto.getHandoverState()),"HANDOVER_STATE_",handoverRecordDto.getHandoverState())
+                .eq(StringUtils.isNotEmpty(handoverRecordDto.getHandoverPersonId()),"HANDOVER_PERSON_ID_",handoverRecordDto.getHandoverPersonId())
+                .eq(StringUtils.isNotEmpty(handoverRecordDto.getShiftType()),"SHIFT_TYPE_",handoverRecordDto.getShiftType())
+                .eq(StringUtils.isNotEmpty(handoverRecordDto.getHandoverShiftId()),"HANDOVER_SHIFT_ID_",handoverRecordDto.getHandoverShiftId())
+                .eq(StringUtils.isNotEmpty(handoverRecordDto.getRecipientId()),"RECIPIENT_ID_",handoverRecordDto.getRecipientId())
+                .eq("VALID_","1")
+                .orderByDesc("HANDOVER_TIME_")
+                .like(StringUtils.isNotEmpty(handoverRecordDto.getHandoverContent()), "HANDOVER_CONTENT_",handoverRecordDto.getHandoverContent());
         if (!Objects.isNull(handoverRecordDto.getStartTime()) && !Objects.isNull(handoverRecordDto.getEndTime())) {
             queryWrapper.between("HANDOVER_TIME_", handoverRecordDto.getStartTime(), handoverRecordDto.getEndTime());
         }
@@ -180,7 +180,7 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
         }catch (Exception e){
             return JsonResult.Fail("接班失败");
         }
-            return JsonResult.Success().setData("接班成功");
+        return JsonResult.Success().setData("接班成功");
 
     }
 
