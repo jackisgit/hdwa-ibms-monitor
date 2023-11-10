@@ -11,6 +11,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.base.Joiner;
+import com.redxun.api.feign.SpaceClient;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.feign.DmpFeignClient;
@@ -41,8 +42,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
-* [常用报表]业务服务类
-*/
+ * [常用报表]业务服务类
+ */
 @Service
 public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMapper, ReportFormCommon> {
 
@@ -60,6 +61,9 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
 
     @Autowired
     RedisTemplate redisTemplate;
+
+    @Autowired
+    SpaceClient spaceClient;
 
     private static final Joiner joiner = Joiner.on(":").skipNulls();
     /**
@@ -90,17 +94,23 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         DmpInParam param = new DmpInParam();
         JSONObject criteria = new JSONObject();
         JSONObject jsonObject = new JSONObject();
-        jsonObject.put("classCode", classCode);
-        criteria.put("criteria",jsonObject);
         param.setProjectId(projectId);
         param.setCondition(criteria);
-        JSONArray allDataResult = dmpFeignClient.listObjectDataFeign(param).getData();
+        JSONArray allDataResult = new JSONArray();
+        for (String code :classCode.split(",")){
+            jsonObject.put("classCode", code);
+            criteria.put("criteria",jsonObject);
+            JSONArray DataResult = dmpFeignClient.listObjectDataFeign(param).getData();
+            if (!CollectionUtils.isEmpty(DataResult)){
+                allDataResult.addAll(DataResult);
+            }
+        }
         List<EquipListModel> result = new ArrayList<>();
         if (! CollectionUtils.isEmpty(allDataResult)){
             for (Object equipInfo : allDataResult){
                 JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipInfo));
                 EquipListModel model = new EquipListModel();
-                model.setClassCode(classCode);
+                model.setClassCode(equipJsonObject.getString("classCode"));
                 model.setWdCode(equipJsonObject.getString("wdCode"));
                 model.setName(equipJsonObject.getString("localName"));
                 model.setObjectId(equipJsonObject.getString("id"));
@@ -133,7 +143,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipData));
         //查询iotdb获取数据
         if (equipJsonObject != null && equipJsonObject.size() > 0) {
-             String classCode = equipJsonObject.getString("classCode");
+            String classCode = equipJsonObject.getString("classCode");
             //meterMap: propertyName -> meter-funcid
             Map<String, String> meterMap = new HashMap<>();
             DmpInParam param = new DmpInParam();
@@ -492,19 +502,26 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      *   "HYEC":[]}
      */
     public void queryDmp() {
-        Map<String, Object> dmpPointMap = systemDiagramClient.getIotParam("Pj2102110210");
-        if (dmpPointMap == null || !dmpPointMap.isEmpty()){
-            for (String classCode : dmpPointMap.keySet()){
-                Object pointInfo = dmpPointMap.get(classCode);
-                List<Map<String, Object>> pointInfoListMap = (List<Map<String, Object>>)pointInfo;
-                Integer size = 0;
-                for (Map<String, Object> pointMap: pointInfoListMap){
-                    for (String deviceId :pointMap.keySet()){
-                        String[] split = deviceId.split("\\.");
-                        if (split.length == 4){
-                            List<String> property = (List<String>)pointMap.get(deviceId);
-                            size += iotDBUtil.queryDmpData(deviceId, property);
-                            redisTemplate.opsForValue().set(joiner.join("DMP_POINT", "Pj2102110210", classCode), size);
+        JsonResult jsonResult = spaceClient.getJdProjectList("JD");
+        JSONArray jsonArray = (JSONArray) JSON.toJSON(jsonResult.getData());
+        if (CollectionUtils.isEmpty(jsonArray)){
+            for (Object object : jsonArray){
+                JSONObject projectInfo = (JSONObject) JSON.toJSON(object);
+                Map<String, Object> dmpPointMap = systemDiagramClient.getIotParam(projectInfo.getString("jdProjectId"));
+                if (dmpPointMap == null || !dmpPointMap.isEmpty()){
+                    for (String classCode : dmpPointMap.keySet()){
+                        Object pointInfo = dmpPointMap.get(classCode);
+                        List<Map<String, Object>> pointInfoListMap = (List<Map<String, Object>>)pointInfo;
+                        Integer size = 0;
+                        for (Map<String, Object> pointMap: pointInfoListMap){
+                            for (String deviceId :pointMap.keySet()){
+                                String[] split = deviceId.split("\\.");
+                                if (split.length == 4){
+                                    List<String> property = (List<String>)pointMap.get(deviceId);
+                                    size += iotDBUtil.queryDmpData(deviceId, property);
+                                    redisTemplate.opsForValue().set(joiner.join("DMP_POINT", "Pj2102110210", classCode), size);
+                                }
+                            }
                         }
                     }
                 }
