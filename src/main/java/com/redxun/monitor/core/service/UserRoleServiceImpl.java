@@ -1,24 +1,22 @@
 package com.redxun.monitor.core.service;
 
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.nacos.api.config.annotation.NacosValue;
-import com.redxun.api.feign.OrgPosClient;
-import com.redxun.api.feign.SpaceClient;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.dto.SysMenuDto;
 import com.redxun.common.service.impl.SuperServiceImpl;
-import com.redxun.core.entity.ConfigSysModuleDto;
 import com.redxun.core.util.beanUtil.ListConverterUtils;
 import com.redxun.feign.org.UserClient;
 import com.redxun.monitor.core.dto.MenuDto;
-import com.redxun.monitor.core.vo.UserInfoVO;
-import com.redxun.monitor.feign.SystemDiagramClient;
 import com.redxun.monitor.core.entity.UserRole;
 import com.redxun.monitor.core.mapper.UserRoleMapper;
 import com.redxun.monitor.core.vo.ProjectInfoVO;
+import com.redxun.monitor.core.vo.UserInfoVO;
+import com.redxun.monitor.feign.SystemDiagramClient;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -27,9 +25,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -37,19 +33,10 @@ import java.util.stream.Collectors;
  */
 @Service
 public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRole> implements BaseService<UserRole> {
-
     @Autowired
     private SystemDiagramClient systemDiagramClient;
-
     @Resource
     private UserRoleMapper userRoleMapper;
-
-    @Autowired
-    private SpaceClient spaceClient;
-
-    @Autowired
-    private OrgPosClient orgPosClient;
-
     @Autowired
     private UserClient userClient;
     @NacosValue(value = "${wzt.getLoginUserAndMenu.url}", autoRefreshed = true)
@@ -65,20 +52,23 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
     }
 
     public List<ProjectInfoVO> getProjectByUserId(String userId) {
-        List<ProjectInfoVO> list = userRoleMapper.getProjectByUserId();
-        //TODO 请求中台接口，根据项目id获取项目详情
-//        List<String> ids = new ArrayList<>();
-//        list.forEach(projectInfoVo -> ids.add(projectInfoVo.getProjectId()));
-//        Map<String, String> params = new HashMap<>();
-//        params.put("JdProjectId",ids.toString());
-//        JsonResult jsonResult = spaceClient.getProjectList(params);
-//        System.out.println(jsonResult);
-//        QueryData queryData = new QueryData();
-//        Map params = new HashMap<>();
-//        params.put("projectId","Pj2102110210");
-//        queryData.setParams(params);
-//        JsonPageResult s = systemDiagramClient.getQueryData(queryData);
-//        System.out.println(s);
+        //List<ProjectInfoVO> list = userRoleMapper.getProjectByUserId();
+        List<ProjectInfoVO> list = new ArrayList<>();
+        JsonResult jsonResult = systemDiagramClient.getProjectsByUserId(userId);
+        if (jsonResult.isSuccess()) {
+            JSONArray pointArray = JSONArray.parseArray(JSON.toJSONString(jsonResult.getData()));
+            //添加广场信息
+            for (Object o : pointArray) {
+                ProjectInfoVO projectInfoVO = new ProjectInfoVO();
+                JSONObject jsonObject = (JSONObject) o;
+                JSONObject infos = jsonObject.getJSONObject("infos");
+                projectInfoVO.setProjectId(infos.getString("jdProjectId"));
+                projectInfoVO.setProjectName(jsonObject.getString("name"));
+                projectInfoVO.setLatitude(infos.getDouble("latitude"));
+                projectInfoVO.setLongitude(infos.getDouble("longitude"));
+                list.add(projectInfoVO);
+            }
+        }
         return list;
     }
 

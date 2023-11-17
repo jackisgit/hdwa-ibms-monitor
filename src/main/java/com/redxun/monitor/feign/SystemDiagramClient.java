@@ -22,6 +22,7 @@ public interface SystemDiagramClient {
 
     /**
      * querySubsystemUrl
+     *
      * @param projectId
      * @return
      */
@@ -30,10 +31,21 @@ public interface SystemDiagramClient {
 
     /**
      * 根据项目ID查询 DMP点位
+     *
      * @param projectId
      * @return
      */
     @GetMapping("/constructionJidian/core/systemEquipmentType/getIotParam")
     Map<String, Object> getIotParam(@RequestParam("projectId") String projectId);
+
+
+    /**
+     * 根据用户id查询用户能看到的广场
+     *
+     * @param userId
+     * @return
+     */
+    @GetMapping("/constructionJidian/core/sysUserProject/getProjectsByUserId")
+    JsonResult getProjectsByUserId(@RequestParam("userId") String userId);
 }
 
