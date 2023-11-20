@@ -21,6 +21,7 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -39,9 +40,10 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
     private UserRoleMapper userRoleMapper;
     @Autowired
     private UserClient userClient;
+    @Autowired
+    StringRedisTemplate redisTemplate;
     @NacosValue(value = "${wzt.getLoginUserAndMenu.url}", autoRefreshed = true)
     private String getLoginUserAndMenuUrl;
-
     @NacosValue(value = "${wzt.huiyun.appId}", autoRefreshed = true)
     private String wztHuiyunAppId;
 
@@ -91,8 +93,10 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
 
             List<SysMenuDto> menuDtoList = userClient.getMenusByAppId(wztHuiyunAppId);
             if (menuDtoList.size() > 0) {
+                //配置过滤菜单，如果广场没有某个子系统，可以在redis配置过滤
+                String menuKeys = redisTemplate.opsForValue().get("MENU_KEYS");
                 List<SysMenuDto> sysMenuList = buildTreeUseStream(menuDtoList, "0").get(0).getChildren();
-                result.put("menuList", changToMenuDto(sysMenuList));
+                result.put("menuList", changToMenuDto(sysMenuList, menuKeys));
             }
             //根据用户id查询对应的广场
             List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId());
@@ -119,15 +123,17 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
     }
 
 
-    public static List<MenuDto> changToMenuDto(List<SysMenuDto> sysMenuList) {
+    public static List<MenuDto> changToMenuDto(List<SysMenuDto> sysMenuList, String muenKeys) {
         List<MenuDto> newMenuList = new ListConverterUtils(MenuDto.class).converterList(sysMenuList);
 
-        List<MenuDto> list = newMenuList.stream().map(treeNode -> {
-            if (treeNode.getChildren().size() > 0) {
-                treeNode.setIsControl(1);
-            }
-            return treeNode;
-        }).collect(Collectors.toList());
+        List<MenuDto> list = newMenuList.stream()
+                .filter(treeNode -> !treeNode.getMenuKey().contains(muenKeys))
+                .map(treeNode -> {
+                    if (treeNode.getChildren().size() > 0) {
+                        treeNode.setIsControl(1);
+                    }
+                    return treeNode;
+                }).collect(Collectors.toList());
         return list;
     }
 }
