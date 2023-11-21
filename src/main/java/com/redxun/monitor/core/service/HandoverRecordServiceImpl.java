@@ -144,7 +144,7 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
 
 
     private String getUserName(String userId){
-        JsonResult userInfo = orgPosClient.getUserInfo("", userId, "1", "");
+        JsonResult userInfo = orgPosClient.getUserInfo("", userId, "1580760662337761282", "");
         if (userInfo !=null && userInfo.getData() != null){
             // 将 JSON 字符串转换为 List<User> 对象
             List<UserDTO> userList = JSON.parseArray(JSON.toJSONString(userInfo.getData()), UserDTO.class);
