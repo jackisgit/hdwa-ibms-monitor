@@ -89,25 +89,21 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      * @date: 2023/8/1 10:45
      */
     public JsonResult<EquipListModel> queryEquipListByClassCode(EquipListRequestDTO requestDto) {
-        String classCode = requestDto.getClassCode();
         String projectId = requestDto.getProjectId();
+        String ibmsClassCode = requestDto.getIbmsClassCode();
+        String ibmsSceneCode = requestDto.getIbmsSceneCode();
         DmpInParam param = new DmpInParam();
         JSONObject criteria = new JSONObject();
         JSONObject jsonObject = new JSONObject();
         param.setProjectId(projectId);
         param.setCondition(criteria);
-        JSONArray allDataResult = new JSONArray();
-        for (String code :classCode.split(",")){
-            jsonObject.put("classCode", code);
-            criteria.put("criteria",jsonObject);
-            JSONArray DataResult = dmpFeignClient.listObjectDataFeign(param).getData();
-            if (!CollectionUtils.isEmpty(DataResult)){
-                allDataResult.addAll(DataResult);
-            }
-        }
+        jsonObject.put("ibmsClassCode", ibmsClassCode);
+        jsonObject.put("ibmsSceneCode", ibmsSceneCode);
+        criteria.put("criteria",jsonObject);
+        JSONArray DataResult = dmpFeignClient.listObjectDataFeign(param).getData();
         List<EquipListModel> result = new ArrayList<>();
-        if (! CollectionUtils.isEmpty(allDataResult)){
-            for (Object equipInfo : allDataResult){
+        if (! CollectionUtils.isEmpty(DataResult)){
+            for (Object equipInfo : DataResult){
                 JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipInfo));
                 EquipListModel model = new EquipListModel();
                 model.setClassCode(equipJsonObject.getString("classCode"));

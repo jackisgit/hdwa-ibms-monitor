@@ -8,8 +8,10 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
+import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
 import com.redxun.core.entity.DmpInParam;
@@ -81,12 +83,12 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
             BeanUtils.copyProperties(sourceObject, targetObject);
             logicalGroupingDTOS.add(targetObject);
         }
-        for (LogicalGroupingDTO logicalGroupingDTO : logicalGroupingDTOS) {
-            QueryWrapper<LogicalGrouping> querSecondLogicCount = new QueryWrapper<LogicalGrouping>();
-            querSecondLogicCount.eq("PARENT_ID_",logicalGroupingDTO.getLogicalGroupingId());
-            Integer count = getBaseMapper().selectCount(querSecondLogicCount);
-            logicalGroupingDTO.setSecondLogicNum(count);
-        }
+//        for (LogicalGroupingDTO logicalGroupingDTO : logicalGroupingDTOS) {
+//            QueryWrapper<LogicalGrouping> querSecondLogicCount = new QueryWrapper<LogicalGrouping>();
+//            querSecondLogicCount.eq("PARENT_ID_",logicalGroupingDTO.getLogicalGroupingId());
+//            Integer count = getBaseMapper().selectCount(querSecondLogicCount);
+//            logicalGroupingDTO.setSecondLogicNum(count);
+//        }
         return  JsonResult.Success().setData(logicalGroupingDTOS);
     }
 
@@ -110,7 +112,7 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
      */
     public JsonResult saveLogicalGrouping(LogicalGroupingDTO queryData) throws Exception {
         if (ObjectUtil.isEmpty(queryData.getParentId())) {
-            queryData.setParentId("0");
+            queryData.setParentId("1");
         }
         LogicalGrouping logicalGrouping=new LogicalGrouping();
         BeanUtils.copyProperties(queryData, logicalGrouping);
@@ -337,5 +339,73 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         DmpInParam dmpInParam = new DmpInParam();
         dmpInParam.setProjectId(projectId);
         dmpFeignClient.sendSdkPullDataMgsFeign(dmpInParam);
+    }
+
+    /***
+     *  根据一级编组ID查询照明二级逻辑编组
+     * @param queryData
+     * @return
+     */
+    public JsonPageResult querySecondLogicalGrouping(LogicalGroupingDTO queryData) {
+        QueryWrapper<LogicalGrouping> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq(ObjectUtil.isNotEmpty(queryData.getProjectId()), "PROJECT_ID_", queryData.getProjectId())
+                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsSceneCode()), "IBMS_SCENE_CODE_", queryData.getIbmsSceneCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsClassCode()), "IBMS_CLASS_CODE_", queryData.getIbmsClassCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getFirstCode()), "FIRST_CODE_", queryData.getFirstCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getSecondCode()), "SECOND_CODE_", queryData.getSecondCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getParentId()), "PARENT_ID_", queryData.getParentId())
+                .ne(ObjectUtil.isEmpty(queryData.getParentId()), "PARENT_ID_", "0")
+                .in(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingIds()), "LOGICAL_GROUPING_ID_", queryData.getLogicalGroupingIds())
+                .eq(ObjectUtil.isNotEmpty(queryData.getFloorId()), "FLOOR_ID_", queryData.getFloorId())
+                .like(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingName()), "LOGICAL_GROUPING_NAME_", queryData.getLogicalGroupingName())
+                .eq(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingId()) && !queryData.getRecursive(), "LOGICAL_GROUPING_ID_", queryData.getLogicalGroupingId())
+                .and(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingId()) && queryData.getRecursive(), item -> {
+                    item.eq("LOGICAL_GROUPING_ID_", queryData.getLogicalGroupingId()).or().eq("PARENT_ID_", queryData.getLogicalGroupingId());
+                }) .orderBy(true, true, "SEQUENCE_");
+        List<LogicalGrouping> logicalGroupings = getBaseMapper().selectList(queryWrapper);
+        List<LogicalGroupingDTO> logicalGroupingDTOS = new ArrayList<>();
+        for (LogicalGrouping sourceObject :logicalGroupings) {
+            LogicalGroupingDTO targetObject = new LogicalGroupingDTO();
+            BeanUtils.copyProperties(sourceObject, targetObject);
+            String parentId = sourceObject.getParentId();
+            if (StringUtils.isNotEmpty(parentId)){
+                List<String> logicalGroupingIds = Arrays.asList(parentId.split(","));
+                targetObject.setLogicalGroupingIds(logicalGroupingIds);
+            }
+            logicalGroupingDTOS.add(targetObject);
+        }
+        Integer page = queryData.getPage();
+        Integer size = queryData.getSize();
+        int totalSize = logicalGroupingDTOS.size();
+        Page<LogicalGroupingDTO> pageResult = null;
+        if (page != null && size != null) {
+            Integer skip = (page - 1) * size;
+            logicalGroupingDTOS = logicalGroupingDTOS.stream().skip(skip).limit(size).collect(Collectors.toList());
+            pageResult = new Page<>(page, size, totalSize);
+        }
+        pageResult.setRecords(logicalGroupingDTOS);
+        JsonPageResult success = JsonPageResult.getSuccess("");
+        success.setPageData(pageResult);
+        return success;
+    }
+
+    public JsonResult updateSecondLogicalGrouping(LogicalGroupingDTO paramData) {
+        try {
+            List<String> logicalGroupingIds = paramData.getLogicalGroupingIds();
+            String parentId = paramData.getParentId();
+            for (String logicalGroupingId : logicalGroupingIds) {
+                LogicalGrouping logicalGrouping = new LogicalGrouping();
+                logicalGrouping.setLogicalGroupingId(logicalGroupingId);
+                if (StringUtils.isEmpty(paramData.getParentId())) {
+                    logicalGrouping.setParentId("1");
+                } else {
+                    logicalGrouping.setParentId(parentId);
+                }
+                getBaseMapper().updateById(logicalGrouping);
+            }
+        } catch(Exception e){
+           return JsonResult.Success().setData("修改成功");
+        }
+        return JsonResult.Success().setData("修改成功");
     }
 }

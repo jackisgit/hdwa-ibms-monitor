@@ -76,5 +76,19 @@ public class LogicalObjectInfoController extends BaseController<LogicalObjectInf
                                           @RequestParam String ibmsClassCode) {
         return logicalObjectService.selectCountByEquipType(projectId, ibmsSceneCode, ibmsClassCode);
     }
+
+    @ApiOperation(value = "查询全部设备及一级编组", notes = "查询空调末端一级逻辑编组下全部设备")
+    @PostMapping("/queryLogicalObjectAllGrouping")
+    public JsonPageResult queryLogicalObjectAllGrouping(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) {
+        return logicalObjectService.queryLogicalObjectAllGrouping(logicalObjectDTO);
+    }
+
+    @ApiOperation(value = "查询一级编组设备", notes = "查询一级编组设备")
+    @PostMapping("/queryObjectByLogicalGrouping")
+    public JsonPageResult queryObjectByLogicalGrouping(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) {
+        return logicalObjectService.queryObjectByLogicalGrouping(logicalObjectDTO);
+    }
+
+
 }
 

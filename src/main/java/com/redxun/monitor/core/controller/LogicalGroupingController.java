@@ -2,6 +2,7 @@ package com.redxun.monitor.core.controller;
 
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.db.BaseService;
+import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.monitor.core.dto.LogicalGroupingDTO;
 import com.redxun.monitor.core.entity.LogicalGrouping;
@@ -97,6 +98,31 @@ public class LogicalGroupingController extends BaseController<LogicalGrouping> {
                                 @RequestParam String buildingId) {
         return logicalGroupingService.queryFloor(projectId, buildingId);
     }
+
+    /**
+     * 查询照明二级逻辑编组
+     *
+     * @param queryData 查询条件
+     * @return
+     */
+    @ApiOperation(value = "查询二级逻辑编组", notes = "根据一级编组ID查询照明二级逻辑编组")
+    @PostMapping("/querySecondLogicalGrouping")
+    public JsonPageResult querySecondLogicalGrouping(@RequestBody LogicalGroupingDTO queryData){
+        return logicalGroupingService.querySecondLogicalGrouping(queryData);
+    }
+
+    /**
+     * 编辑照明二级逻辑编组所属一级编组
+     *
+     * @param paramData 查询条件
+     * @return
+     */
+    @ApiOperation(value = "编辑二级逻辑编组", notes = "编辑照明二级逻辑编组所属一级编组")
+    @PostMapping("/updateSecondLogicalGrouping")
+    public JsonResult updateSecondLogicalGrouping(@RequestBody LogicalGroupingDTO paramData){
+        return logicalGroupingService.updateSecondLogicalGrouping(paramData);
+    }
+
 
 }
 
