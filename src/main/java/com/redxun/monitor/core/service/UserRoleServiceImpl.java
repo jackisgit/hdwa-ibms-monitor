@@ -1,35 +1,32 @@
 package com.redxun.monitor.core.service;
 
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.nacos.api.config.annotation.NacosValue;
-import com.redxun.api.feign.OrgPosClient;
-import com.redxun.api.feign.SpaceClient;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.dto.SysMenuDto;
 import com.redxun.common.service.impl.SuperServiceImpl;
-import com.redxun.core.entity.ConfigSysModuleDto;
 import com.redxun.core.util.beanUtil.ListConverterUtils;
 import com.redxun.feign.org.UserClient;
 import com.redxun.monitor.core.dto.MenuDto;
-import com.redxun.monitor.core.vo.UserInfoVO;
-import com.redxun.monitor.feign.SystemDiagramClient;
 import com.redxun.monitor.core.entity.UserRole;
 import com.redxun.monitor.core.mapper.UserRoleMapper;
 import com.redxun.monitor.core.vo.ProjectInfoVO;
+import com.redxun.monitor.core.vo.UserInfoVO;
+import com.redxun.monitor.feign.SystemDiagramClient;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -37,24 +34,16 @@ import java.util.stream.Collectors;
  */
 @Service
 public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRole> implements BaseService<UserRole> {
-
     @Autowired
     private SystemDiagramClient systemDiagramClient;
-
     @Resource
     private UserRoleMapper userRoleMapper;
-
-    @Autowired
-    private SpaceClient spaceClient;
-
-    @Autowired
-    private OrgPosClient orgPosClient;
-
     @Autowired
     private UserClient userClient;
+    @Autowired
+    StringRedisTemplate redisTemplate;
     @NacosValue(value = "${wzt.getLoginUserAndMenu.url}", autoRefreshed = true)
     private String getLoginUserAndMenuUrl;
-
     @NacosValue(value = "${wzt.huiyun.appId}", autoRefreshed = true)
     private String wztHuiyunAppId;
 
@@ -65,20 +54,23 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
     }
 
     public List<ProjectInfoVO> getProjectByUserId(String userId) {
-        List<ProjectInfoVO> list = userRoleMapper.getProjectByUserId();
-        //TODO 请求中台接口，根据项目id获取项目详情
-//        List<String> ids = new ArrayList<>();
-//        list.forEach(projectInfoVo -> ids.add(projectInfoVo.getProjectId()));
-//        Map<String, String> params = new HashMap<>();
-//        params.put("JdProjectId",ids.toString());
-//        JsonResult jsonResult = spaceClient.getProjectList(params);
-//        System.out.println(jsonResult);
-//        QueryData queryData = new QueryData();
-//        Map params = new HashMap<>();
-//        params.put("projectId","Pj2102110210");
-//        queryData.setParams(params);
-//        JsonPageResult s = systemDiagramClient.getQueryData(queryData);
-//        System.out.println(s);
+        //List<ProjectInfoVO> list = userRoleMapper.getProjectByUserId();
+        List<ProjectInfoVO> list = new ArrayList<>();
+        JsonResult jsonResult = systemDiagramClient.getProjectsByUserId(userId);
+        if (jsonResult.isSuccess()) {
+            JSONArray pointArray = JSONArray.parseArray(JSON.toJSONString(jsonResult.getData()));
+            //添加广场信息
+            for (Object o : pointArray) {
+                ProjectInfoVO projectInfoVO = new ProjectInfoVO();
+                JSONObject jsonObject = (JSONObject) o;
+                JSONObject infos = jsonObject.getJSONObject("infos");
+                projectInfoVO.setProjectId(infos.getString("jdProjectId"));
+                projectInfoVO.setProjectName(jsonObject.getString("name"));
+                projectInfoVO.setLatitude(infos.getDouble("latitude"));
+                projectInfoVO.setLongitude(infos.getDouble("longitude"));
+                list.add(projectInfoVO);
+            }
+        }
         return list;
     }
 
@@ -101,8 +93,10 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
 
             List<SysMenuDto> menuDtoList = userClient.getMenusByAppId(wztHuiyunAppId);
             if (menuDtoList.size() > 0) {
+                //配置过滤菜单，如果广场没有某个子系统，可以在redis配置过滤
+                String menuKeys = redisTemplate.opsForValue().get("MENU_KEYS");
                 List<SysMenuDto> sysMenuList = buildTreeUseStream(menuDtoList, "0").get(0).getChildren();
-                result.put("menuList", changToMenuDto(sysMenuList));
+                result.put("menuList", changToMenuDto(sysMenuList, menuKeys));
             }
             //根据用户id查询对应的广场
             List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId());
@@ -129,15 +123,17 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
     }
 
 
-    public static List<MenuDto> changToMenuDto(List<SysMenuDto> sysMenuList) {
+    public static List<MenuDto> changToMenuDto(List<SysMenuDto> sysMenuList, String muenKeys) {
         List<MenuDto> newMenuList = new ListConverterUtils(MenuDto.class).converterList(sysMenuList);
 
-        List<MenuDto> list = newMenuList.stream().map(treeNode -> {
-            if (treeNode.getChildren().size() > 0) {
-                treeNode.setIsControl(1);
-            }
-            return treeNode;
-        }).collect(Collectors.toList());
+        List<MenuDto> list = newMenuList.stream()
+                .filter(treeNode -> !treeNode.getMenuKey().contains(muenKeys))
+                .map(treeNode -> {
+                    if (treeNode.getChildren().size() > 0) {
+                        treeNode.setIsControl(1);
+                    }
+                    return treeNode;
+                }).collect(Collectors.toList());
         return list;
     }
 }
