@@ -24,6 +24,7 @@ import lombok.val;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.elasticsearch.index.query.BoolQueryBuilder;
+import org.elasticsearch.index.query.MatchQueryBuilder;
 import org.elasticsearch.index.query.QueryBuilders;
 import org.elasticsearch.search.sort.SortBuilders;
 import org.elasticsearch.search.sort.SortOrder;
@@ -119,10 +120,15 @@ public class SystemOperationLogServiceImpl {
         boolQueryBuilder.must(QueryBuilders.rangeQuery("createTime").gte(operationLogRequestDto.getBeginTime()).lte(operationLogRequestDto.getEndTime()));
 
         if (StrUtil.isNotBlank(operationLogRequestDto.getDetails())) {
+            BoolQueryBuilder typeQueryBuilder = new BoolQueryBuilder();
             if (SystemOperationLogConstant.LOG_SOURCE_USER.equals(operationLogRequestDto.getSource())) {
-                boolQueryBuilder.must(QueryBuilders.queryStringQuery(operationLogRequestDto.getDetails()).field("details").field("userName"));
+                boolQueryBuilder.must(typeQueryBuilder
+                        .should(QueryBuilders.matchPhraseQuery("details", operationLogRequestDto.getDetails()))
+                        .should(QueryBuilders.matchPhraseQuery("userName",operationLogRequestDto.getDetails())));
             } else {
-                boolQueryBuilder.must(QueryBuilders.queryStringQuery(operationLogRequestDto.getDetails()).field("details").field("deviceName"));
+                boolQueryBuilder.must(typeQueryBuilder
+                                .should(QueryBuilders.matchPhraseQuery("details", operationLogRequestDto.getDetails()))
+                                .should(QueryBuilders.matchPhraseQuery("deviceName",operationLogRequestDto.getDetails())));
             }
         }
 
