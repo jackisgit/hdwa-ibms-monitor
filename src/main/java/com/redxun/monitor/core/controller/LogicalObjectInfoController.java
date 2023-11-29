@@ -51,6 +51,7 @@ public class LogicalObjectInfoController extends BaseController<LogicalObjectInf
         return logicalObjectService.queryLogicalObjectNotGrouping(logicalObjectDTO);
     }
 
+    //TODO 删除
     @ApiOperation(value = "修改逻辑编组", notes = "根据条件修改逻辑编组")
     @PostMapping("/updateLogicalObject")
     public JsonResult updateLogicalObject(@RequestBody LogicalObjectInfoDTO queryData) throws Exception {
