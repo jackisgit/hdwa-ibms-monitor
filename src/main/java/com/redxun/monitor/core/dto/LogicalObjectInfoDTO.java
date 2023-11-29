@@ -136,6 +136,11 @@ public class LogicalObjectInfoDTO {
     private List<String> logicalGroupingIds;
 
     /***
+     * 设备id集合
+     */
+    private List<String> objectIds;
+
+    /***
      * 页大小
      */
     private transient Integer size = 1000;
@@ -159,11 +164,6 @@ public class LogicalObjectInfoDTO {
      * 所属模块名称
      */
     private String belongPowerBoxName;
-
-    /***
-     * 对象id集合
-     */
-    private List<String> objIds;
 
     /***
      * 场景code

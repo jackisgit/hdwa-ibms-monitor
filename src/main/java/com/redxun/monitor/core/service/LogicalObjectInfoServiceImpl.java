@@ -489,4 +489,76 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         success.setPageData(pageResult);
         return success;
     }
+
+    public JsonResult batchUpdateLogicalObject(LogicalObjectInfoDTO objectDTO) {
+        List<String> objectIdList = ObjectUtil.isEmpty(objectDTO.getObjectIds()) ? new ArrayList<>() : objectDTO.getObjectIds();
+        List<String> logicalGroupingIdsList = ObjectUtil.isEmpty(objectDTO.getLogicalGroupingIds()) ? new ArrayList<>() : objectDTO.getLogicalGroupingIds();
+        if (objectIdList.size()>0){
+            batchUpdateGroupObjectRelation(objectDTO, objectIdList, logicalGroupingIdsList);
+        }
+        logicalGroupingService.sendSdkPullDataMgsFeign(objectDTO.getProjectId());
+        return JsonResult.getSuccessResult("更新编组信息成功");
+    }
+
+    private boolean batchUpdateGroupObjectRelation(LogicalObjectInfoDTO objectDTO, List<String> objectIdList, List<String> logicalGroupingIdsList){
+        //循环objectIdList
+        //删除之前所有编组
+        //如果logicalGroupingIdsList不等于空，增加设备的编组
+        //计算编组数量
+        String projectId = objectDTO.getProjectId();
+        String ibmsSceneCode = objectDTO.getIbmsSceneCode();
+        String ibmsClassCode = objectDTO.getIbmsClassCode();
+        boolean result = true;
+        QueryWrapper<LogicalObjectInfo> deleteWrapper = new QueryWrapper<>();
+        deleteWrapper.in("OBJ_ID_",objectIdList);
+        deleteWrapper.eq("PROJECT_ID_",projectId);
+        logicalObjectInfoMapper.delete(deleteWrapper);
+        if (CollectionUtil.isNotEmpty(logicalGroupingIdsList)){
+            DmpInParam objectParam = new DmpInParam();
+            objectParam.setIds(objectIdList.toArray(new String[objectIdList.size()]));
+            objectParam.setProjectId(projectId);
+            JSONArray arrayData = dmpFeignClient.listObjectDataByIdsFeign(objectParam).getData();
+            List<LogicalObjectInfo> LogicalObjects = new ArrayList<>();
+            for (Object data : arrayData){
+                for (String logicalGroupingId:logicalGroupingIdsList){
+                    JSONObject groupExtraJson = new JSONObject();
+                    JSONObject info = JSON.parseObject(JSON.toJSONString(data));
+                    LogicalObjectInfo logicalObject = new LogicalObjectInfo();
+                    logicalObject.setProjectId(projectId);
+                    logicalObject.setObjId(info.getString("id"));
+                    logicalObject.setLogicalGroupingId(logicalGroupingId);
+                    logicalObject.setObjName(info.getString("localName"));
+                    logicalObject.setLocalId(info.getString("localId"));
+                    logicalObject.setObjType(info.getString("objType"));
+                    groupExtraJson.put("buildId", info.getString("buildingId"));
+                    groupExtraJson.put("buildName", info.getString("buildingName"));
+                    groupExtraJson.put("floorId", info.getString("floorId"));
+                    groupExtraJson.put("floorName", info.getString("floorName"));
+                    groupExtraJson.put("spaceId", info.getString("spaceId"));
+                    groupExtraJson.put("spaceName", info.getString("spaceName"));
+                    logicalObject.setGroupExtra(groupExtraJson);
+                    LogicalObjects.add(logicalObject);
+                }
+            }
+            result = saveBatch(LogicalObjects);
+        }
+        batchUpdateObjNum(ibmsSceneCode, ibmsClassCode);
+        return result;
+    }
+
+    public void batchUpdateObjNum(String ibmsSceneCode, String ibmsClassCode) {
+        QueryWrapper<LogicalGrouping> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("IBMS_SCENE_CODE_", ibmsSceneCode)
+                    .eq("IBMS_CLASS_CODE_", ibmsClassCode);
+        List<LogicalGrouping> logicalGroupings = logicalGroupingService.getBaseMapper().selectList(queryWrapper);
+       if (CollectionUtil.isNotEmpty(logicalGroupings)){
+            for (LogicalGrouping logicalGrouping: logicalGroupings){
+                QueryWrapper<LogicalObjectInfo> queryObjectWrapper = new QueryWrapper<>();
+                queryObjectWrapper.eq("LOGICAL_GROUPING_ID_", logicalGrouping.getLogicalGroupingId());
+                Integer count = this.getBaseMapper().selectCount(queryObjectWrapper);
+                logicalGrouping.setObjNum(count);
+                logicalGroupingService.updateById(logicalGrouping);
+            }
+       }
+    }
 }
