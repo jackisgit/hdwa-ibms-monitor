@@ -32,7 +32,7 @@ public class VideoWallJob extends QuartzJobBean {
     /**
      * 视频墙发送topic
      */
-    @Value("${spring.kafka.xinke.producer.topics}")
+    @Value("${spring.kafka.huida.producer.topics}")
     private String topicCloudMonitor;
 
     private static Map<String,Integer> indexMap = new HashMap<>();

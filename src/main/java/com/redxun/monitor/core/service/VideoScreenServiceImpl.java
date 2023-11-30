@@ -45,7 +45,7 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
     /**
      * 视频墙发送topic
      */
-    @Value("${spring.kafka.xinke.producer.topics}")
+    @Value("${spring.kafka.huida.producer.topics}")
     private String topicCloudMonitor;
 
     @Override
