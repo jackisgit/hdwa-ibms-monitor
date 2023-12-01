@@ -144,6 +144,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         //查询iotdb获取数据
         if (equipJsonObject != null && equipJsonObject.size() > 0) {
             String classCode = equipJsonObject.getString("classCode");
+            equipListRequestDto.setClassCode(classCode);
             //meterMap: propertyName -> meter-funcid
             Map<String, String> meterMap = new HashMap<>();
             DmpInParam param = new DmpInParam();
