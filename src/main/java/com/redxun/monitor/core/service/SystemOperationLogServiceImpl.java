@@ -127,8 +127,8 @@ public class SystemOperationLogServiceImpl {
                         .should(QueryBuilders.matchPhraseQuery("userName",operationLogRequestDto.getDetails())));
             } else {
                 boolQueryBuilder.must(typeQueryBuilder
-                                .should(QueryBuilders.matchPhraseQuery("details", operationLogRequestDto.getDetails()))
-                                .should(QueryBuilders.matchPhraseQuery("deviceName",operationLogRequestDto.getDetails())));
+                        .should(QueryBuilders.matchPhraseQuery("details", operationLogRequestDto.getDetails()))
+                        .should(QueryBuilders.matchPhraseQuery("deviceName",operationLogRequestDto.getDetails())));
             }
         }
 
