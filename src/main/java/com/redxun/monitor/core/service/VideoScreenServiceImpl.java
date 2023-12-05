@@ -21,6 +21,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
+
 import java.util.List;
 import javax.annotation.Resource;
 
@@ -121,6 +123,19 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         requestParam.setCode(1);
         Object jsonObject = JSONObject.toJSON(requestParam);
         kafkaProducer.send(topicCloudMonitor, jsonObject);
+        String layout = requestParam.getReservePlanId();
+        String projectId = requestParam.getProjectId();
+        List<VideoScreen> videoScreenList = queryCameraPlanList(layout, projectId);
+        for (VideoScreen videoScreen : videoScreenList){
+            JSONArray monitorData = videoScreen.getMonitorData();
+            if (!CollectionUtils.isEmpty(monitorData)){
+                JSONObject data = (JSONObject)JSONObject.toJSON(monitorData.get(0));
+                requestParam.setWindowNum(videoScreen.getName());
+                requestParam.setObjectId(String.valueOf(data.get("id")));
+                requestParam.setCode(2);
+                ScreenSelection(requestParam);
+            }
+        }
         return JsonResult.Success("预案切换成功");
     }
 
@@ -211,5 +226,57 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         }
         videoScreen.setStatus(1);
         videoScreenMapper.updateById(videoScreen);
+    }
+
+    /***
+     * 根据布局ID查询所有窗口预案
+     * @param layout
+     * @param projectId
+     * @return
+     */
+    public List<VideoScreen> queryCameraPlanList(String layout, String projectId) {
+        QueryWrapper<VideoScreen> queryWrapper = new QueryWrapper();
+        queryWrapper.eq("LAYOUT_", layout);
+        queryWrapper.eq("PROJECT_ID_", projectId);
+        queryWrapper.eq("TYPE_", "cameraPlan");
+        List<VideoScreen> videoScreenList = getBaseMapper().selectList(queryWrapper);
+        return  videoScreenList;
+    }
+
+    /***
+     * 根据项目ID、cameraPlan、窗口编号、布局查询窗口
+     * @param requestParam
+     * @return
+     */
+    public JsonResult<VideoScreen> queryCameraPlan(JSONObject requestParam) {
+        String projectId = String.valueOf(requestParam.get("projectId"));
+        String type = String.valueOf(requestParam.get("type"));
+        String code = String.valueOf(requestParam.get("code"));
+        String layout = String.valueOf(requestParam.get("layout"));
+        Assert.notEmpty(String.valueOf(projectId), "projectId不能为空");
+        Assert.notEmpty(String.valueOf(type), "type不能为空");
+        Assert.notEmpty(String.valueOf(code), "code不能为空");
+        Assert.notEmpty(String.valueOf(layout), "layout不能为空");
+        QueryWrapper<VideoScreen> queryWrapper = new QueryWrapper();
+        queryWrapper.eq("PROJECT_ID_",projectId);
+        queryWrapper.eq("TYPE_",type);
+        queryWrapper.eq("CODE_",code);
+        queryWrapper.eq("LAYOUT_",layout);
+        VideoScreen videoScreen = getBaseMapper().selectOne(queryWrapper);
+        return  JsonResult.Success().setData(videoScreen);
+    }
+
+    /***
+     * 保存预设布局、对应窗口、摄像头信息
+     * @param requestParam
+     * @return
+     */
+    public JsonResult editCameraPlan(VideoScreen requestParam) {
+        try {
+           saveOrUpdate(requestParam);
+        }catch (Exception e){
+            return JsonResult.getFailResult("编辑布局失败"+e.getMessage());
+        }
+        return JsonResult.Success("编辑布局成功");
     }
 }
