@@ -267,16 +267,20 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         String xlsFileName = "运行记录表";
         ExcelWriter writer = ExcelUtil.getBigWriter();
         boolean firstSheet = true;
+        //加入flag标识 防止名称重复
+        int flag = 0;
         for (EquipListModel equip : equipList) {
             if (firstSheet) {
-                writer.renameSheet(equip.getName());
+                writer.renameSheet(equip.getName()+"#"+flag);
                 firstSheet = false;
             } else {
-                writer.setSheet(equip.getName());
+                writer.setSheet(equip.getName()+"#"+flag);
             }
             // 设置所有列为自动宽度，不考虑合并单元格
             SXSSFSheet sheet = (SXSSFSheet) writer.getSheet();
             sheet.trackAllColumnsForAutoSizing();
+            String sheetName = sheet.getSheetName();
+            logger.info("sheetName:"+sheetName);
             reportFormDataDto.setObjectId(equip.getObjectId());
             JsonResult jsonResult = queryReportFormData(reportFormDataDto);
             JSONObject jsonObject = (JSONObject) JSON.toJSON(jsonResult.getData());
@@ -322,6 +326,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
                 int columnWidth = (sheet.getColumnWidth(i) * 16 / 10) > 30000 ? 30000 : (sheet.getColumnWidth(i) * 16 / 10);
                 sheet.setColumnWidth(i, columnWidth);
             }
+            ++flag ;
         }
 
         //保存报表用户操作运行日志
