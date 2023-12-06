@@ -28,6 +28,28 @@
         </if>
     </select>
 
+    <select id="queryDutyRecordList" resultType="com.redxun.monitor.core.dto.xinke.DutyRecordSendMessage">
+        select
+        hs.project_id_ projectId,
+        st.shift_name_ shiftName,
+        hs.handover_time_ handoverTime,
+        hs.handover_person_id_ handoverCTX,
+        hs.recipient_time_ takeoverTime ,
+        hs.recipient_id_ takeoverCTX,
+        replace(hs.handover_content_, char(10), '++') handoverItem
+        from
+        w_handover_record hs
+        inner join w_shift_type_config st on st.shift_type_ = hs.shift_type_
+        where
+        hs.valid_ = 1
+        and hs.handover_time_ is not null
+        and hs.recipient_time_ is not null
+        <if test="lastPushTime != null and lastPushTime != ''">
+            and (hs.handover_time_ &gt; #{lastPushTime} OR hs.recipient_time_ &gt; #{lastPushTime})
+        </if>
+        order by hs.handover_time_ desc
+    </select>
+
 </mapper>
 
 
