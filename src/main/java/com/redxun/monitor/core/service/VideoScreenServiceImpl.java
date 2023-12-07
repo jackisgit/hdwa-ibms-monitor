@@ -251,16 +251,16 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
     public JsonResult<VideoScreen> queryCameraPlan(JSONObject requestParam) {
         String projectId = String.valueOf(requestParam.get("projectId"));
         String type = String.valueOf(requestParam.get("type"));
-        String code = String.valueOf(requestParam.get("code"));
+        String name = String.valueOf(requestParam.get("name"));
         String layout = String.valueOf(requestParam.get("layout"));
         Assert.notEmpty(String.valueOf(projectId), "projectId不能为空");
         Assert.notEmpty(String.valueOf(type), "type不能为空");
-        Assert.notEmpty(String.valueOf(code), "code不能为空");
+        Assert.notEmpty(String.valueOf(name), "code不能为空");
         Assert.notEmpty(String.valueOf(layout), "layout不能为空");
         QueryWrapper<VideoScreen> queryWrapper = new QueryWrapper();
         queryWrapper.eq("PROJECT_ID_",projectId);
         queryWrapper.eq("TYPE_",type);
-        queryWrapper.eq("CODE_",code);
+        queryWrapper.eq("NAME_",name);
         queryWrapper.eq("LAYOUT_",layout);
         VideoScreen videoScreen = getBaseMapper().selectOne(queryWrapper);
         return  JsonResult.Success().setData(videoScreen);
