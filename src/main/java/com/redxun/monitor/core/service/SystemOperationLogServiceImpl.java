@@ -7,7 +7,12 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
 import com.alibaba.excel.write.metadata.WriteSheet;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import com.alibaba.nacos.api.config.annotation.NacosValue;
 import com.google.common.base.Enums;
+import com.redxun.api.feign.JpaasUserClient;
+import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.dto.SystemOperationLogSaveDto;
 import com.redxun.core.enums.LogSystemType;
 import com.redxun.core.enums.ProjectModule;
@@ -24,7 +29,6 @@ import lombok.val;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.elasticsearch.index.query.BoolQueryBuilder;
-import org.elasticsearch.index.query.MatchQueryBuilder;
 import org.elasticsearch.index.query.QueryBuilders;
 import org.elasticsearch.search.sort.SortBuilders;
 import org.elasticsearch.search.sort.SortOrder;
@@ -38,7 +42,7 @@ import org.springframework.data.elasticsearch.core.query.NativeSearchQuery;
 import org.springframework.data.elasticsearch.core.query.NativeSearchQueryBuilder;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-
+import org.springframework.util.CollectionUtils;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -62,6 +66,15 @@ public class SystemOperationLogServiceImpl {
 
     @Autowired
     UserInfoUtil userInfoUtil;
+
+    @Autowired
+    JpaasUserClient userClient;
+
+    @NacosValue(value = "${wzt.huiyun.appId}", autoRefreshed = true)
+    private String wztHuiyunAppId;
+
+    @NacosValue(value = "${wzt.tenantId}", autoRefreshed = true)
+    private String wztTenantId;
 
     /**
      * 运行日志分页查询
@@ -219,9 +232,20 @@ public class SystemOperationLogServiceImpl {
                 log.setId(UUID.fastUUID().toString(true));
                 final val userInfo = userInfoUtil.getUserInfoByUserId(logSaveDto.getUserId());
                 if (ObjectUtils.isNotEmpty(userInfo)) {
+                    JSONObject param = new JSONObject();
+                    param.put("appId", wztHuiyunAppId);
+                    param.put("userNo", logSaveDto.getUserId());
+                    param.put("tenantId", wztTenantId);
+                    JsonResult roleByAppIdAndUserNo = userClient.getRoleByAppIdAndUserNo(param);
+                    if (ObjectUtils.isNotEmpty(roleByAppIdAndUserNo)){
+                        List<Object> result = (List)roleByAppIdAndUserNo.getData();
+                        if (!CollectionUtils.isEmpty(result)){
+                            JSONObject jsonObject = JSON.parseObject(JSON.toJSONString(result.get(0)));
+                            log.setRoleName(jsonObject.getString("name"));
+                        }
+                    }
                     log.setUserId(userInfo.getUserNo());
                     log.setUserName(userInfo.getFullName());
-                    //todo 设置rolename
                     log.setDetails(log.getDetails().replace("user", "【" + userInfo.getFullName() + "】（" + userInfo.getUserNo() + "）"));
                 }
                 final val build = new IndexQueryBuilder().withObject(log).build();
