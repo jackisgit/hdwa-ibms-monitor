@@ -8,6 +8,7 @@ import cn.hutool.poi.excel.ExcelWriter;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.alibaba.nacos.api.config.annotation.NacosValue;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -53,6 +54,9 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
 
     @Autowired
     private OrgPosClient orgPosClient;
+
+    @NacosValue(value = "${wzt.tenantId}", autoRefreshed = true)
+    private String wztTenantId;
 
     @Override
     public BaseDao<HandoverRecord> getRepository() {
@@ -144,7 +148,7 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
 
 
     private String getUserName(String userId){
-        JsonResult userInfo = orgPosClient.getUserInfo("", userId, "1580760662337761282", "");
+        JsonResult userInfo = orgPosClient.getUserInfo("", userId, wztTenantId, "");
         if (userInfo !=null && userInfo.getData() != null){
             // 将 JSON 字符串转换为 List<User> 对象
             List<UserDTO> userList = JSON.parseArray(JSON.toJSONString(userInfo.getData()), UserDTO.class);
