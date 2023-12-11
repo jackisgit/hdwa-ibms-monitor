@@ -17,6 +17,7 @@ import com.redxun.monitor.core.mapper.ShiftTypeConfigMapper;
 import com.redxun.monitor.job.PushXinkeUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -34,7 +35,7 @@ import javax.annotation.Resource;
 public class ShiftTypeConfigServiceImpl extends SuperServiceImpl<ShiftTypeConfigMapper, ShiftTypeConfig> implements BaseService<ShiftTypeConfig> {
 
     @Autowired
-    private RedisTemplate<String, String> redisTemplate;
+    private StringRedisTemplate stringRedisTemplate;
 
     @Autowired
     private PushXinkeUtils pushXinkeUtils;
@@ -119,7 +120,7 @@ public class ShiftTypeConfigServiceImpl extends SuperServiceImpl<ShiftTypeConfig
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
 
         // 最后一次推送时间
-        String lastPushTime = (String) redisTemplate.opsForValue().get("DUTYREC_uniqueNo_lastPushTime");
+        String lastPushTime = stringRedisTemplate.opsForValue().get("DUTYREC_uniqueNo_lastPushTime");
         List<DutyRecordSendMessage> dutyRecordList = getBaseMapper().queryDutyRecordList(lastPushTime);
         dutyRecordList.removeIf(dto -> !projectMap.keySet().contains(dto.getProjectId()));
 
@@ -140,7 +141,7 @@ public class ShiftTypeConfigServiceImpl extends SuperServiceImpl<ShiftTypeConfig
             jsonObject.put("class", jsonObject.remove("shiftName"));
             result.add(jsonObject);
         });
-        redisTemplate.opsForValue().set("DUTYREC_uniqueNo_lastPushTime", sendTime);
+        stringRedisTemplate.opsForValue().set("DUTYREC_uniqueNo_lastPushTime", sendTime);
         return result;
     }
 }
