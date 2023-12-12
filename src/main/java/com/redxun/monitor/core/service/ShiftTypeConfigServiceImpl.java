@@ -120,14 +120,14 @@ public class ShiftTypeConfigServiceImpl extends SuperServiceImpl<ShiftTypeConfig
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
 
         // 最后一次推送时间
-        String lastPushTime = stringRedisTemplate.opsForValue().get("DUTYREC_uniqueNo_lastPushTime");
+        String lastPushTime = stringRedisTemplate.opsForValue().get(PushXinkeUtils.DUTY_RECORD_LASTPUSHTIME);
         List<DutyRecordSendMessage> dutyRecordList = getBaseMapper().queryDutyRecordList(lastPushTime);
         dutyRecordList.removeIf(dto -> !projectMap.keySet().contains(dto.getProjectId()));
 
         // 操作批次号
         Map<String, Integer> batchNoMap = new HashMap<>();
         dutyRecordList.stream().map(DutyRecordSendMessage::getProjectId).distinct().forEach(projectId -> {
-            batchNoMap.put(projectId, pushXinkeUtils.getBatchNo("DUTYREC_uniqueNo_", projectId));
+            batchNoMap.put(projectId, pushXinkeUtils.getBatchNo(PushXinkeUtils.DUTY_RECORD_KEY, projectId));
         });
 
         // 遍历组装数据
@@ -141,7 +141,7 @@ public class ShiftTypeConfigServiceImpl extends SuperServiceImpl<ShiftTypeConfig
             jsonObject.put("class", jsonObject.remove("shiftName"));
             result.add(jsonObject);
         });
-        stringRedisTemplate.opsForValue().set("DUTYREC_uniqueNo_lastPushTime", sendTime);
+        stringRedisTemplate.opsForValue().set(PushXinkeUtils.DUTY_RECORD_LASTPUSHTIME, sendTime);
         return result;
     }
 }
