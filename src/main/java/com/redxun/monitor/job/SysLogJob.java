@@ -33,17 +33,17 @@ public class SysLogJob extends IJobHandler {
     @XxlJob("sysLogJob")
     public void execute() {
         try {
-            log.info("-------------------开始发送信科系统运行日志数据-----------------");
+            log.info("-------------------开始发送DMP系统运行日志数据-----------------");
             List<SysLogSendMessage> systemLogList = systemOperationLogService.querySystemLogList();
-            log.info("查询出的信科系统运行日志条数为【{}】", systemLogList.size());
+            log.info("查询出的DMP系统运行日志条数为【{}】", systemLogList.size());
             if (CollectionUtil.isNotEmpty(systemLogList)) {
                 systemLogList.forEach(systemLogSendMessage -> {
-                    log.info("信科系统运行日志数据体：{}", JSONObject.toJSONString(systemLogSendMessage));
+                    log.info("推送DMP系统运行日志数据体：{}", JSONObject.toJSONString(systemLogSendMessage));
 //                    kafkaXinkeProducer.send("huiyun3_anjian_RandCdata", systemLogSendMessage);
                 });
             }
         } catch (Exception e) {
-            log.error("发送信科系统运行日志数据异常：", e);
+            log.error("发送DMP系统运行日志数据异常：", e);
         }
     }
 }
