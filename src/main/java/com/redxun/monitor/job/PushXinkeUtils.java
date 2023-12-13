@@ -30,8 +30,9 @@ public class PushXinkeUtils {
     @Autowired
     private StringRedisTemplate stringRedisTemplate;
 
-    @Autowired
-    private RedisTemplate redisTemplate;
+    public static final String DUTY_RECORD_KEY  = "DUTY_RECORD_KEY:DUTYREC_uniqueNo_";
+
+    public static final String DUTY_RECORD_LASTPUSHTIME  = "DUTY_RECORD_LASTPUSHTIME:DUTYREC_uniqueNo_lastPushTime";
 
     /**
      * @description 操作批次号
@@ -49,13 +50,12 @@ public class PushXinkeUtils {
             stringRedisTemplate.opsForValue().set(batchNoKey, "1", 24, TimeUnit.HOURS);
         } else {
             Long increment = stringRedisTemplate.opsForValue().increment(batchNoKey, 1);
-//            count = Integer.valueOf(String.valueOf(increment));
             stringRedisTemplate.opsForValue().set(batchNoKey, String.valueOf(increment));
         }
         Date nowTime = new Date();
         Integer day = 1;
         String day1Key = batchNoKey.concat("_day1");
-        String result = (String) stringRedisTemplate.opsForValue().get(day1Key);
+        String result = stringRedisTemplate.opsForValue().get(day1Key);
         if (StringUtils.isEmpty(result)) {
             stringRedisTemplate.opsForValue().set(day1Key, DateUtil.format(nowTime, "yyyy-MM-dd"));
         } else {
