@@ -3,10 +3,12 @@ package com.redxun.monitor.job;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.date.DateUtil;
+import com.redxun.monitor.constants.DeviceConstant;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
+
 import java.util.Date;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
@@ -69,5 +71,22 @@ public class PushXinkeUtils {
         return batchNo;
     }
 
+    /**
+     * 根据设备类型编码获取对应子系统编码
+     *
+     * @param deviceCode
+     * @return
+     */
+    public String getSystemCode(String deviceCode) {
+        if (StringUtils.isNotBlank(deviceCode)) {
+            // F16-AHU-1, 信科数据字典中编码只有中间部分, 如AHU
+            if (deviceCode.indexOf("-") == -1) {
+                return deviceCode;
+            }
+            deviceCode = deviceCode.substring(deviceCode.indexOf("-") + 1, deviceCode.lastIndexOf("-"));
+            return DeviceConstant.deviceSystemMap.get(deviceCode);
+        }
+        return null;
+    }
 
 }
