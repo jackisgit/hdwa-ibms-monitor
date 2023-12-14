@@ -36,8 +36,8 @@ public class UserInfoUtil {
         if (StrUtil.isBlank(userId)) {
             return null;
         }
-//        final val userInfo = userClient.getUserByUserNo(Arrays.asList(userId));
-        final val userInfo = userClient.getUserByIdList(Arrays.asList(userId));
+        final val userInfo = userClient.getUserByUserNo(Arrays.asList(userId));
+//        final val userInfo = userClient.getUserByIdList(Arrays.asList(userId));
         log.info("查询的人员信息为{}", userInfo.toString());
         if (!userInfo.getSuccess()) {
             log.info("查询人员信息异常【{}】", userInfo.getMessage());

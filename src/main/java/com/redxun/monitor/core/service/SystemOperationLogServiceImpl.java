@@ -257,7 +257,7 @@ public class SystemOperationLogServiceImpl {
                 if (ObjectUtils.isNotEmpty(userInfo)) {
                     JSONObject param = new JSONObject();
                     param.put("appId", wztHuiyunAppId);
-                    param.put("userNo", userInfo.getUserNo());
+                    param.put("userNo", userInfo.getUserId());
                     param.put("tenantId", wztTenantId);
                     JsonResult roleByAppIdAndUserNo = userClient.getRoleByAppIdAndUserNo(param);
                     if (ObjectUtils.isNotEmpty(roleByAppIdAndUserNo)){
