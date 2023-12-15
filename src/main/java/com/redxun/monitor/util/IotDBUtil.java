@@ -402,6 +402,7 @@ public class IotDBUtil {
         String endTime = equipListRequestDto.getEndTime();
         String projectId = equipListRequestDto.getProjectId();
         String deviceId = equipListRequestDto.getObjectId();
+        String sort = equipListRequestDto.getSort();
         Map<String, String> property2Meter = equipListRequestDto.getProperty2Meter();
         String column = ConvertUtil.mapConvertString(property2Meter);
         startTime = String.valueOf(ConvertUtil.StrFormat2Millis(startTime, "yyyyMMddHHmmss"));
@@ -419,7 +420,10 @@ public class IotDBUtil {
             sql.append(" and time<=");
             sql.append(endTime);
         }
-        sql.append(" order by time desc");
+        if (StringUtils.isNotEmpty(sort)){
+            sql.append(" order by time ");
+            sql.append(sort);
+        }
         return sql.toString();
     }
 
@@ -430,6 +434,7 @@ public class IotDBUtil {
         String projectId = equipListRequestDto.getProjectId();
         String deviceId = equipListRequestDto.getObjectId();
         String period = equipListRequestDto.getPeriod();
+        String sort = equipListRequestDto.getSort();
         Map<String, String> property2Meter = equipListRequestDto.getProperty2Meter();
         String column = ConvertUtil.mapConvertGroupByString(property2Meter);
         startTime = String.valueOf(ConvertUtil.StrFormat2Millis(startTime, "yyyyMMddHHmmss"));
@@ -440,7 +445,6 @@ public class IotDBUtil {
         sql.append(projectId);
         sql.append(".");
         sql.append(deviceId);
-        //group by([1674576000000 ,1674748740000 ),1h) without null any
         if (StringUtils.isNotBlank(startTime) && StringUtils.isNotBlank(endTime)) {
             sql.append(" group by([ ");
             sql.append(startTime);
@@ -453,6 +457,10 @@ public class IotDBUtil {
             sql.append("),");
             sql.append(period);
             sql.append(") ");
+        }
+        if (StringUtils.isNotEmpty(sort)){
+            sql.append(" order by time ");
+            sql.append(sort);
         }
         return sql.toString();
     }

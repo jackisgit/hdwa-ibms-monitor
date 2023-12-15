@@ -46,15 +46,27 @@ public class ReportFormController {
     }
 
     /**
-     * 查询设备类型下-设备列表信息
+     * 查询设备类型下-设备列表信息(常用报表)
      *
      * @param equipListRequestDto
      * @return
      */
-    @ApiOperation(value = "查询设备类型下-设备列表信息", notes = "查询设备类型下-设备列表信息")
+    @ApiOperation(value = "查询设备类型下-设备列表信息", notes = "查询设备类型下-设备列表信息(常用报表)")
     @PostMapping("/queryEquipListByClassCode")
     public JsonResult<EquipListModel> queryEquipListByClassCode(@RequestBody EquipListRequestDTO equipListRequestDto) {
         return reportFormCommonService.queryEquipListByClassCode(equipListRequestDto);
+    }
+
+    /**
+     * 查询设备类型下-设备列表信息
+     * 传ibmsClassCode和ibmsSceneCode
+     * @param equipListRequestDto
+     * @return
+     */
+    @ApiOperation(value = "查询设备类型下-设备列表信息", notes = "查询设备类型下-设备列表信息")
+    @PostMapping("/queryEquipList")
+    public JsonResult<EquipListModel> queryEquipList(@RequestBody EquipListRequestDTO equipListRequestDto) {
+        return reportFormCommonService.queryEquipList(equipListRequestDto);
     }
 
     /**

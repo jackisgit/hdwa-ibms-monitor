@@ -122,6 +122,38 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
     }
 
 
+    public JsonResult<EquipListModel> queryEquipList(EquipListRequestDTO requestDto) {
+        String ibmsClassCode = requestDto.getIbmsClassCode();
+        String ibmsSceneCode = requestDto.getIbmsSceneCode();
+        String projectId = requestDto.getProjectId();
+        DmpInParam param = new DmpInParam();
+        JSONObject criteria = new JSONObject();
+        JSONObject jsonObject = new JSONObject();
+        param.setProjectId(projectId);
+        param.setCondition(criteria);
+        JSONArray allDataResult = new JSONArray();
+        jsonObject.put("ibmsSceneCode", ibmsSceneCode);
+        jsonObject.put("ibmsClassCode", ibmsClassCode);
+        criteria.put("criteria",jsonObject);
+        JSONArray DataResult = dmpFeignClient.listObjectDataFeign(param).getData();
+        List<EquipListModel> result = new ArrayList<>();
+        if (!CollectionUtils.isEmpty(DataResult)){
+            allDataResult.addAll(DataResult);
+            for (Object equipInfo : allDataResult){
+                JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipInfo));
+                EquipListModel model = new EquipListModel();
+                model.setClassCode(equipJsonObject.getString("classCode"));
+                model.setWdCode(equipJsonObject.getString("wdCode"));
+                model.setName(equipJsonObject.getString("localName"));
+                model.setObjectId(equipJsonObject.getString("id"));
+                model.setProjectId(projectId);
+                result.add(model);
+            }
+        }
+        return JsonResult.Success().setData(result);
+    }
+
+
     /**
      * @description: 获取设备报表数据
      * @param: equipListRequestDto
@@ -548,4 +580,5 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         }
         return JsonResult.Success().setData(map);
     }
+
 }
