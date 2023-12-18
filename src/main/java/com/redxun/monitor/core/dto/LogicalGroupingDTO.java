@@ -116,6 +116,11 @@ public class LogicalGroupingDTO implements Serializable {
     private String floorName;
 
     /**
+     * 电井id
+     */
+    private String electricWellId;
+
+    /**
      * 楼层序列号
      */
     private Integer floorSequenceId;

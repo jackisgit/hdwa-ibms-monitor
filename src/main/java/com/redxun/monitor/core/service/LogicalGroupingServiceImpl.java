@@ -122,6 +122,7 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
             groupExtra.put("floorId", queryData.getFloorId());
             groupExtra.put("floorName", queryData.getFloorName());
             groupExtra.put("floorSequenceId", queryData.getFloorSequenceId());
+            groupExtra.put("electricWellId", queryData.getElectricWellId());
             logicalGrouping.setGroupExtra(groupExtra);
         }
         boolean result = save(logicalGrouping);
@@ -370,6 +371,19 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         return JsonResult.Success().setData(jsonArrayDmpResult.getData());
     }
 
+    public JsonResult queryElectricWell(String projectId, String floorId) {
+        DmpInParam param = new DmpInParam();
+        JSONObject criteria = new JSONObject();
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("classCode", "GeneralZone");
+        jsonObject.put("floorId", floorId);
+        criteria.put("criteria",jsonObject);
+        param.setProjectId(projectId);
+        param.setCondition(criteria);
+        DmpResult<JSONArray> jsonArrayDmpResult = dmpFeignClient.listObjectDataFeign(param);
+        return JsonResult.Success().setData(jsonArrayDmpResult.getData());
+    }
+
     public JsonResult queryBuilding(String projectId) {
         DmpInParam param = new DmpInParam();
         JSONObject criteria = new JSONObject();
@@ -395,12 +409,14 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
      */
     public JsonPageResult querySecondLogicalGrouping(LogicalGroupingDTO queryData) {
         QueryWrapper<LogicalGrouping> queryWrapper = new QueryWrapper<>();
+
         queryWrapper.eq(ObjectUtil.isNotEmpty(queryData.getProjectId()), "PROJECT_ID_", queryData.getProjectId())
                 .eq(ObjectUtil.isNotEmpty(queryData.getIbmsSceneCode()), "IBMS_SCENE_CODE_", queryData.getIbmsSceneCode())
                 .eq(ObjectUtil.isNotEmpty(queryData.getIbmsClassCode()), "IBMS_CLASS_CODE_", queryData.getIbmsClassCode())
                 .eq(ObjectUtil.isNotEmpty(queryData.getFirstCode()), "FIRST_CODE_", queryData.getFirstCode())
                 .eq(ObjectUtil.isNotEmpty(queryData.getSecondCode()), "SECOND_CODE_", queryData.getSecondCode())
-                .eq( "PARENT_ID_", queryData.getParentId())
+                .like(ObjectUtil.isNotEmpty(queryData.getParentId()),"PARENT_ID_", queryData.getParentId())
+                .ne(ObjectUtil.isEmpty(queryData.getParentId()),"PARENT_ID_", "0")
                 .in(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingIds()), "LOGICAL_GROUPING_ID_", queryData.getLogicalGroupingIds())
                 .eq(ObjectUtil.isNotEmpty(queryData.getFloorId()), "FLOOR_ID_", queryData.getFloorId())
                 .like(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingName()), "LOGICAL_GROUPING_NAME_", queryData.getLogicalGroupingName())
@@ -454,4 +470,6 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         }
         return JsonResult.Success().setData("修改成功");
     }
+
+
 }

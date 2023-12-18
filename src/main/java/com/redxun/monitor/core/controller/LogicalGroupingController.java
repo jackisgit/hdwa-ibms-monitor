@@ -99,6 +99,13 @@ public class LogicalGroupingController extends BaseController<LogicalGrouping> {
         return logicalGroupingService.queryFloor(projectId, buildingId);
     }
 
+    @ApiOperation(value = "查询楼层电井接口", notes = "照明编组楼层接口")
+    @PostMapping("/queryElectricWell")
+    public JsonResult queryElectricWell(@RequestParam String projectId,
+                                             @RequestParam String floorId) {
+        return logicalGroupingService.queryElectricWell(projectId, floorId);
+    }
+
     /**
      * 查询照明二级逻辑编组
      *

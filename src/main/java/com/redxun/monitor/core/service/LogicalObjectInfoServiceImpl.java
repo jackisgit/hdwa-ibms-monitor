@@ -137,6 +137,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                     groupExtraJson.put("floorName", info.getString("floorName"));
                     groupExtraJson.put("spaceId", info.getString("spaceId"));
                     groupExtraJson.put("spaceName", info.getString("spaceName"));
+                    groupExtraJson.put("electricWellId", info.getString(""));
                     logicalObject.setGroupExtra(groupExtraJson);
                     LogicalObjects.add(logicalObject);
                 }
