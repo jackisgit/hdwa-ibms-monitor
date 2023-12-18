@@ -13,6 +13,10 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.cloud.openfeign.EnableFeignClients;
 import org.springframework.cloud.stream.annotation.EnableBinding;
 import org.springframework.context.annotation.Bean;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.serializer.GenericToStringSerializer;
+import org.springframework.data.redis.serializer.StringRedisSerializer;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
@@ -56,5 +60,21 @@ public class MonitorApplication {
         executor.setWaitForTasksToCompleteOnShutdown(false); // 是否在任务执行完后关闭线程池
         executor.initialize();
         return executor;
+    }
+
+    @Bean
+    public RedisTemplate<String, Object> BatchNoRedisTemplate(RedisConnectionFactory factory) {
+        // 1.创建 redisTemplate 模版
+        RedisTemplate<String, Object> template = new RedisTemplate<>();
+        // 2.关联 redisConnectionFactory
+        template.setConnectionFactory(factory);
+        // 3.创建 序列化类
+        GenericToStringSerializer genericToStringSerializer = new GenericToStringSerializer(Object.class);
+        // 6.序列化类，对象映射设置
+        // 7.设置 value 的转化格式和 key 的转化格式
+        template.setValueSerializer(genericToStringSerializer);
+        template.setKeySerializer(new StringRedisSerializer());
+        template.afterPropertiesSet();
+        return template;
     }
 }

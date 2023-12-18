@@ -17,6 +17,7 @@ import com.redxun.monitor.core.mapper.UserRoleMapper;
 import com.redxun.monitor.core.vo.ProjectInfoVO;
 import com.redxun.monitor.core.vo.UserInfoVO;
 import com.redxun.monitor.feign.SystemDiagramClient;
+import lombok.extern.slf4j.Slf4j;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -33,6 +34,7 @@ import java.util.stream.Collectors;
  * [w_user_role]业务服务类
  */
 @Service
+@Slf4j
 public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRole> implements BaseService<UserRole> {
     @Autowired
     private SystemDiagramClient systemDiagramClient;
@@ -93,6 +95,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
 
             List<SysMenuDto> menuDtoList = userClient.getMenusByAppId(wztHuiyunAppId);
             if (menuDtoList.size() > 0) {
+                log.info("获取中台菜单列表 getMenusByAppId，用户id:{},用户token：{},菜单列表：{}", userInfoVo.getAccount(), authorization, menuDtoList.size());
                 //配置过滤菜单，如果广场没有某个子系统，可以在redis配置过滤
                 String menuKeys = redisTemplate.opsForValue().get("MENU_KEYS");
                 List<SysMenuDto> sysMenuList = buildTreeUseStream(menuDtoList, "0").get(0).getChildren();

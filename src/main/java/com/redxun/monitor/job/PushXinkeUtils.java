@@ -1,21 +1,20 @@
 package com.redxun.monitor.job;
 
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.date.DateUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSONArray;
-import com.alibaba.fastjson.JSONObject;
+import lombok.val;
 import org.apache.commons.lang.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
-import javax.annotation.Resource;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Function;
 
 /**
  * <p>
@@ -28,10 +27,12 @@ import java.util.function.Function;
 @Component
 public class PushXinkeUtils {
 
-    @Resource
-    private RedisTemplate<String, Object> redisTemplate;
+    @Autowired
+    private StringRedisTemplate stringRedisTemplate;
 
-    private Map<String, Function<String, String>> functionPointCodeMap = new HashMap<>();
+    public static final String DUTY_RECORD_KEY  = "DUTY_RECORD_KEY:DUTYREC_uniqueNo_";
+
+    public static final String DUTY_RECORD_LASTPUSHTIME  = "DUTY_RECORD_LASTPUSHTIME:DUTYREC_uniqueNo_lastPushTime";
 
     /**
      * @description 操作批次号
@@ -39,73 +40,55 @@ public class PushXinkeUtils {
      * @date 2023/2/9
      */
     public Integer getBatchNo(String prefix, String projectId) {
+        if (StrUtil.isBlank(projectId)) {
+            return null;
+        }
         String batchNoKey = prefix.concat(projectId);
-        Integer count = (Integer) redisTemplate.opsForValue().get(batchNoKey);
+        String count = stringRedisTemplate.opsForValue().get(batchNoKey);
         if (Objects.isNull(count)) {
-            count = 1;
-            redisTemplate.opsForValue().set(batchNoKey, 1, 24, TimeUnit.HOURS);
+            count = "1";
+            stringRedisTemplate.opsForValue().set(batchNoKey, "1", 24, TimeUnit.HOURS);
         } else {
-            Long increment = redisTemplate.opsForValue().increment(batchNoKey, 1);
-            count = Integer.valueOf(String.valueOf(increment));
-            redisTemplate.opsForValue().set(batchNoKey, increment);
+            Long increment = stringRedisTemplate.opsForValue().increment(batchNoKey, 1);
+            stringRedisTemplate.opsForValue().set(batchNoKey, String.valueOf(increment));
         }
         Date nowTime = new Date();
         Integer day = 1;
         String day1Key = batchNoKey.concat("_day1");
-        String result = (String) redisTemplate.opsForValue().get(day1Key);
+        String result = stringRedisTemplate.opsForValue().get(day1Key);
         if (StringUtils.isEmpty(result)) {
-            redisTemplate.opsForValue().set(day1Key, DateUtil.format(nowTime, "yyyy-MM-dd"));
+            stringRedisTemplate.opsForValue().set(day1Key, DateUtil.format(nowTime, "yyyy-MM-dd"));
         } else {
             DateTime dateTime = DateUtil.parse(DateUtil.format(nowTime, "yyyy-MM-dd"), "yyyy-MM-dd");
             long between = DateUtil.between(DateUtil.parse(result, "yyyy-MM-dd"), dateTime, DateUnit.DAY);
             day = Integer.valueOf(String.valueOf(between)) + 1;
         }
         Integer batchNo = 0;
+        Integer integer = Integer.valueOf(count);
         switch (count) {
-            case 1:
+            case "1":
                 batchNo = (day - 1) * 4;
                 break;
             default:
-                batchNo = (day - 1) * 4 + count - 1;
+                batchNo = (day - 1) * 4 + integer - 1;
                 break;
         }
         return batchNo;
     }
 
-    /**
-     * 获取设定点位
-     *
-     * @param pointActionArray
-     * @return
-     */
-    public JSONObject getPoint(String equipCode, JSONArray pointActionArray) {
-        JSONObject result = new JSONObject();
-        pointActionArray.forEach(pointAction -> {
-            JSONObject jsonObject = JSONObject.parseObject(pointAction.toString());
-            Object value = jsonObject.get("value");
-            if (value != null) {
-                Function<String, String> function = functionPointCodeMap.get(equipCode);
-                if (function != null) {
-                    String dbCode = jsonObject.getString("code");
-                    String dictCode = function.apply(dbCode);
-                    if (StringUtils.isNotBlank(dictCode)) {
-                        switch (dbCode) {
-                            // seasonChangeSet: 0.冬季 1.夏季,  AHU_SeasonChangeSet: 1.夏季 2.换热季 3.冬季
-                            case "seasonChangeSet":
-                                result.put(dictCode, Objects.equals(value, "0") ? "3.冬季" : (Objects.equals(value, "1") ? "1.夏季" : "2.换热季"));
-                                break;
-                            case "equipSwitchSet":
-                                result.put(dictCode, value + "." + (Objects.equals(value, "1") ? "启动" : "停止"));
-                                break;
-                            default:
-                                result.put(dictCode, value);
-                                break;
-                        }
-                    }
-                }
-            }
-        });
-        return result;
+    public Map<String, String> getSystemCodeMap() {
+        Map<String, String> map = new HashMap<>();
+        String jsonArrayStr = stringRedisTemplate.opsForValue().get("DEVICE_POINT_RELATION");
+        final val jsonArray = JSONArray.parseArray(jsonArrayStr);
+        if (CollectionUtil.isNotEmpty(jsonArray)) {
+           for (int i = 0; i < jsonArray.size(); i++) {
+               final val o = (Map<String, Object>)jsonArray.get(i);
+                String key = StrUtil.toString(o.get("deviceTypeCode"));
+                String val = StrUtil.toString(o.get("subsystemCode"));
+                map.put(key, val);
+           }
+        }
+        return map;
     }
 
 }

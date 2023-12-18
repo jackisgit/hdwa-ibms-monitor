@@ -13,6 +13,7 @@ public class UserInfoVO {
     private String userId;
     private String account;
     private String companyId;
+    private String tenantId;
     private List<String> roles;
 
 }
