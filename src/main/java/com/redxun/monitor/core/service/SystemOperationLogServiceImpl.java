@@ -257,7 +257,7 @@ public class SystemOperationLogServiceImpl {
                 if (ObjectUtils.isNotEmpty(userInfo)) {
                     JSONObject param = new JSONObject();
                     param.put("appId", wztHuiyunAppId);
-                    param.put("userNo", logSaveDto.getUserId());
+                    param.put("userNo", userInfo.getUserId());
                     param.put("tenantId", wztTenantId);
                     JsonResult roleByAppIdAndUserNo = userClient.getRoleByAppIdAndUserNo(param);
                     if (ObjectUtils.isNotEmpty(roleByAppIdAndUserNo)){
@@ -302,7 +302,7 @@ public class SystemOperationLogServiceImpl {
         // 获取项目id
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
 
-        String lastPushTime = (String) redisTemplate.opsForValue().get("USERLOG_uniqueNo_lastPushTime");
+        String lastPushTime = (String) redisTemplate.opsForValue().get("DMP:USER_LOG:USERLOG_uniqueNo_lastPushTime");
         SystemOperationLogRequestDTO requestDto = new SystemOperationLogRequestDTO();
         if (StrUtil.isBlank(lastPushTime)) {
             requestDto.setBeginTime(df.format(LocalDateTime.of(LocalDate.now(), LocalTime.of(0, 0))));
@@ -324,7 +324,7 @@ public class SystemOperationLogServiceImpl {
             // 操作批次号
             Map<String, Integer> batchNoMap = new HashMap<>();
             collect.stream().map(SystemOperationLog::getProjectId).distinct().forEach(projectId -> {
-                batchNoMap.put(projectId, pushXinkeUtils.getBatchNo("USERLOG_uniqueNo_", projectId));
+                batchNoMap.put(projectId, pushXinkeUtils.getBatchNo("DMP:USER_LOG:USERLOG_uniqueNo_", projectId));
             });
             for (SystemOperationLog log : collect) {
                 String wdProjectId = projectMap.get(log.getProjectId());
@@ -343,7 +343,7 @@ public class SystemOperationLogServiceImpl {
                 }
             }
         }
-        redisTemplate.opsForValue().set("USERLOG_uniqueNo_lastPushTime", sendTime);
+        redisTemplate.opsForValue().set("DMP:USER_LOG:USERLOG_uniqueNo_lastPushTime", sendTime);
         return res;
     }
 
@@ -359,7 +359,7 @@ public class SystemOperationLogServiceImpl {
         // 获取项目id
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
 
-        String lastPushTime = (String) redisTemplate.opsForValue().get("SYSLOG_uniqueNo_lastPushTime");
+        String lastPushTime = (String) redisTemplate.opsForValue().get("DMP:SYS_LOG:SYSLOG_uniqueNo_lastPushTime");
         SystemOperationLogRequestDTO requestDto = new SystemOperationLogRequestDTO();
         if (StrUtil.isBlank(lastPushTime)) {
             requestDto.setBeginTime(df.format(LocalDateTime.of(LocalDate.now(), LocalTime.of(0, 0))));
@@ -380,11 +380,16 @@ public class SystemOperationLogServiceImpl {
             // 操作批次号
             Map<String, Integer> batchNoMap = new HashMap<>();
             collect.stream().map(SystemOperationLog::getProjectId).distinct().forEach(projectId -> {
-                batchNoMap.put(projectId, pushXinkeUtils.getBatchNo("SYSLOG_uniqueNo_", projectId));
+                batchNoMap.put(projectId, pushXinkeUtils.getBatchNo("DMP:SYS_LOG:SYSLOG_uniqueNo_", projectId));
             });
+            final val systemCodeMap = pushXinkeUtils.getSystemCodeMap();
             for (SystemOperationLog log : collect) {
                 String deviceCode = log.getDeviceCode();
-                String systemCode = pushXinkeUtils.getSystemCode(deviceCode);
+                String systemCode = deviceCode;
+                if (StrUtil.isNotBlank(deviceCode) && deviceCode.indexOf("-") != -1) {
+                    deviceCode = deviceCode.substring(deviceCode.indexOf("-") + 1, deviceCode.lastIndexOf("-"));
+                    systemCode = systemCodeMap.get(deviceCode);
+                }
                 if (StringUtils.isNotBlank(systemCode)) {
                     SysLogSendMessage dto = new SysLogSendMessage();
                     dto.setMsgID(UUID.randomUUID().toString().replace("-", ""));
@@ -401,7 +406,7 @@ public class SystemOperationLogServiceImpl {
                 }
             }
         }
-        redisTemplate.opsForValue().set("SYSLOG_uniqueNo_lastPushTime", sendTime);
+        redisTemplate.opsForValue().set("DMP:SYS_LOG:SYSLOG_uniqueNo_lastPushTime", sendTime);
         return res;
     }
 }

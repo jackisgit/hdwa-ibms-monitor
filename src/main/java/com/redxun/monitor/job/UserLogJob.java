@@ -33,17 +33,17 @@ public class UserLogJob extends IJobHandler {
     @XxlJob("userLogJob")
     public void execute() {
         try {
-            log.info("-------------------开始发送信科用户日志数据-----------------");
+            log.info("-------------------开始发送DMP用户日志数据-----------------");
             List<UserLogSendMessage> userLogList = systemOperationLogService.queryUserLogList();
-            log.info("查询出的信科用户日志条数为【{}】", userLogList.size());
+            log.info("查询出的DMP用户日志条数为【{}】", userLogList.size());
             if (CollectionUtil.isNotEmpty(userLogList)) {
                 userLogList.forEach(userLogSendMessage -> {
-                    log.info("信科用户日志数据体：{}", JSONObject.toJSONString(userLogSendMessage));
+                    log.info("推送DMP用户日志数据体：{}", JSONObject.toJSONString(userLogSendMessage));
 //                    kafkaXinkeProducer.send("huiyun3_anjian_RandCdata", userLogSendMessage);
                 });
             }
         } catch (Exception e) {
-            log.error("发送信科用户日志数据异常：", e);
+            log.error("发送DMP用户日志数据异常：", e);
         }
     }
 }

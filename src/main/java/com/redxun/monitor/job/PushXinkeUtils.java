@@ -1,16 +1,19 @@
 package com.redxun.monitor.job;
 
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DateTime;
 import cn.hutool.core.date.DateUnit;
 import cn.hutool.core.date.DateUtil;
-import com.redxun.monitor.constants.DeviceConstant;
+import cn.hutool.core.util.StrUtil;
+import com.alibaba.fastjson.JSONArray;
+import lombok.val;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Component;
 
-import java.util.Date;
-import java.util.Objects;
+import java.util.*;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -31,13 +34,15 @@ public class PushXinkeUtils {
 
     public static final String DUTY_RECORD_LASTPUSHTIME  = "DUTY_RECORD_LASTPUSHTIME:DUTYREC_uniqueNo_lastPushTime";
 
-
     /**
      * @description 操作批次号
      * @author LianYanFei
      * @date 2023/2/9
      */
     public Integer getBatchNo(String prefix, String projectId) {
+        if (StrUtil.isBlank(projectId)) {
+            return null;
+        }
         String batchNoKey = prefix.concat(projectId);
         String count = stringRedisTemplate.opsForValue().get(batchNoKey);
         if (Objects.isNull(count)) {
@@ -71,22 +76,19 @@ public class PushXinkeUtils {
         return batchNo;
     }
 
-    /**
-     * 根据设备类型编码获取对应子系统编码
-     *
-     * @param deviceCode
-     * @return
-     */
-    public String getSystemCode(String deviceCode) {
-        if (StringUtils.isNotBlank(deviceCode)) {
-            // F16-AHU-1, 信科数据字典中编码只有中间部分, 如AHU
-            if (deviceCode.indexOf("-") == -1) {
-                return deviceCode;
-            }
-            deviceCode = deviceCode.substring(deviceCode.indexOf("-") + 1, deviceCode.lastIndexOf("-"));
-            return DeviceConstant.deviceSystemMap.get(deviceCode);
+    public Map<String, String> getSystemCodeMap() {
+        Map<String, String> map = new HashMap<>();
+        String jsonArrayStr = stringRedisTemplate.opsForValue().get("DEVICE_POINT_RELATION");
+        final val jsonArray = JSONArray.parseArray(jsonArrayStr);
+        if (CollectionUtil.isNotEmpty(jsonArray)) {
+           for (int i = 0; i < jsonArray.size(); i++) {
+               final val o = (Map<String, Object>)jsonArray.get(i);
+                String key = StrUtil.toString(o.get("deviceTypeCode"));
+                String val = StrUtil.toString(o.get("subsystemCode"));
+                map.put(key, val);
+           }
         }
-        return null;
+        return map;
     }
 
 }
