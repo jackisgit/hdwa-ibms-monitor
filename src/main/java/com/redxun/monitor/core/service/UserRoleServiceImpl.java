@@ -103,6 +103,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
             }
             //根据用户id查询对应的广场
             List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId());
+            log.info("获取项目列表 ，用户id:{},projectList：{}", userInfoVo.getUserId(), JSONObject.toJSONString(projectList));
             result.put("projectList", projectList);
             jsonResult.setData(result);
         }
