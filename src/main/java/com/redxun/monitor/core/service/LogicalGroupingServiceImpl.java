@@ -112,7 +112,9 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
 
 
     /**
-     *
+     *新加一级编组的时候 加一个parentId是0的参数。
+     * 如果在指定一级编组下新加二级编组的时候，parentId就传一级编组ID
+     * 如果在所有设备下新加二级编组的时候，parentId就不传
      */
     public JsonResult saveLogicalGrouping(LogicalGroupingDTO queryData) throws Exception {
         LogicalGrouping logicalGrouping=new LogicalGrouping();
