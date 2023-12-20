@@ -90,5 +90,17 @@ public class HomePageController extends BaseController<StaticFiles> {
     public JsonResult queryWeather(@RequestBody WeatherInterfaceDTO param) {
         return staticFilesService.queryWeather(param);
     }
+
+    /**
+     * @description: 用于边端sdk验证权限
+     * @return: String
+     * @author Liurs
+     * @date: 2023/11/29 8:52
+     */
+    @ApiOperation(value = "边端验证权限", tags = {"边端验证权限"}, notes = "用于边端sdk验证权限")
+    @GetMapping("/checking")
+    public String checking() {
+        return "OK";
+    }
 }
 

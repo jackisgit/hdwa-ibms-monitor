@@ -4,6 +4,7 @@ import cn.hutool.core.lang.Assert;
 import cn.hutool.core.lang.tree.Tree;
 import cn.hutool.core.lang.tree.TreeUtil;
 import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
@@ -14,17 +15,17 @@ import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
+import com.redxun.core.dto.SystemOperationLogSaveDto;
 import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.entity.DmpResult;
-import com.redxun.core.entity.control.entity.dto.LogicalObjectDTO;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.core.util.common.ItvJsonUtil;
 import com.redxun.monitor.core.dto.LogicalGroupingDTO;
 import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
 import com.redxun.monitor.core.entity.LogicalGrouping;
-import com.redxun.monitor.core.entity.LogicalObjectInfo;
 import com.redxun.monitor.core.mapper.LogicalGroupingMapper;
 import com.redxun.monitor.util.ConvertLogicalGrouping;
+import lombok.val;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,11 +51,14 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
 
     @Autowired
     private LogicalObjectInfoServiceImpl logicalObjectService;
+
     @Override
     public BaseDao<LogicalGrouping> getRepository() {
         return logicalGroupingMapper;
     }
 
+    @Autowired
+    SystemOperationLogServiceImpl operationLogService;
 
     /***
      *
@@ -131,6 +135,21 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
             logicalObjectService.updateLogicalObject(logicalObjectDTO);
         }
         sendSdkPullDataMgsFeign(queryData.getProjectId());
+        try {
+            //添加用户操作日志
+            String logDetail = StrUtil.format("user新增【{}】【{}】的逻辑分组：【{}】",queryData.getIbmsSceneName(), queryData.getIbmsClassName(), queryData.getLogicalGroupingName());
+            SystemOperationLogSaveDto logSaveDto = new SystemOperationLogSaveDto();
+            logSaveDto.setDetails(logDetail);
+            logSaveDto.setUserId(queryData.getUserId());
+            logSaveDto.setLogSource("user");
+            logSaveDto.setGroupCode(queryData.getGroupCode());
+            logSaveDto.setProjectId(queryData.getProjectId());
+            logSaveDto.setModule("逻辑编组");
+            logSaveDto.setSystemType("SZLJBZ");
+            operationLogService.insertBatch(Arrays.asList(logSaveDto));
+        } catch (Exception e) {
+            log.error("添加操作日志异常：", e);
+        }
         return JsonResult.Success().setData("编组保存成功");
 
     }
@@ -142,6 +161,21 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
             return JsonResult.Fail("删除编组数据失败");
         }
         sendSdkPullDataMgsFeign(queryData.getProjectId());
+        try {
+            //添加用户操作日志
+            String logDetail = StrUtil.format("user删除了【{}】【{}】的逻辑分组：【{}】",queryData.getIbmsSceneName(), queryData.getIbmsClassName(), queryData.getLogicalGroupingName());
+            SystemOperationLogSaveDto logSaveDto = new SystemOperationLogSaveDto();
+            logSaveDto.setDetails(logDetail);
+            logSaveDto.setUserId(queryData.getUserId());
+            logSaveDto.setLogSource("user");
+            logSaveDto.setGroupCode(queryData.getGroupCode());
+            logSaveDto.setProjectId(queryData.getProjectId());
+            logSaveDto.setModule("逻辑编组");
+            logSaveDto.setSystemType("SCLJBZ");
+            operationLogService.insertBatch(Arrays.asList(logSaveDto));
+        } catch (Exception e) {
+            log.error("添加操作日志异常：", e);
+        }
         return JsonResult.Success("删除编组数据成功");
 
 }
@@ -202,6 +236,22 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
             return JsonResult.getFailResult("修改逻辑编组失败"+e.getMessage());
         }
         sendSdkPullDataMgsFeign(logicalGroupingDTOList.get(0).getProjectId());
+        try {
+            //添加日志
+            String logDetail = StrUtil.format("user修改了【{}】【{}】的逻辑分组：【{}】",logicalGroupingDTOList.get(0).getIbmsSceneName(),logicalGroupingDTOList.get(0).getIbmsClassName(),logicalGroupingDTOList.get(0).getLogicalGroupingName());
+            SystemOperationLogSaveDto logSaveDto = new SystemOperationLogSaveDto();
+            final val queryData = logicalGroupingDTOList.get(0);
+            logSaveDto.setDetails(logDetail);
+            logSaveDto.setUserId(queryData.getUserId());
+            logSaveDto.setLogSource("user");
+            logSaveDto.setGroupCode(queryData.getGroupCode());
+            logSaveDto.setProjectId(queryData.getProjectId());
+            logSaveDto.setSystemType("XGLJBZ");
+            logSaveDto.setModule("逻辑编组");
+            operationLogService.insertBatch(Arrays.asList(logSaveDto));
+        } catch (Exception e) {
+            log.error("添加日志异常：", e);
+        }
         return JsonResult.Success().setData("修改逻辑编组成功");
     }
 

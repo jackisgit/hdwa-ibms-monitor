@@ -45,7 +45,7 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
     /**
      * 视频墙发送topic
      */
-    @Value("${spring.kafka.xinke.producer.topics}")
+    @Value("${spring.kafka.huida.producer.topics}")
     private String topicCloudMonitor;
 
     @Override
@@ -158,7 +158,8 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
                 jobDataMap.put("monitor", monitor);
                 jobDataMap.put("model", model);
                 jobDataMap.put("size", monitor.getJSONArray("patrols").size());
-                jobDataMap.put("period", monitor.getInteger("period"));
+                JSONObject jsonObject = (JSONObject) JSON.toJSON(monitor.getJSONArray("patrols").get(0));
+                jobDataMap.put("period", jsonObject.getInteger("period"));
                 logger.info("定时任务参数：{}", JSONObject.toJSONString(jobDataMap));
                 String jobName = videoScreen.getId() + "_" + monitor.getString("windowNum");
                 //添加定时任务
@@ -172,7 +173,8 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         //切换预案
         VideoScreenDTO videoScreenDTO = new VideoScreenDTO();
         videoScreenDTO.setCode(1);
-        videoScreenDTO.setReservePlanId(requestParam.getLayout());
+        videoScreenDTO.setReservePlanId(videoScreen.getLayout());
+        videoScreenDTO.setProjectId(videoScreen.getProjectId());
         JSONObject jsonObject = (JSONObject) JSONObject.toJSON(videoScreenDTO);
         kafkaProducer.send(topicCloudMonitor, jsonObject);
         return JsonResult.Success("开始轮询");

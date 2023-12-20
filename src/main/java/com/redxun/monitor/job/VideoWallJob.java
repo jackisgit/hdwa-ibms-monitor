@@ -32,7 +32,7 @@ public class VideoWallJob extends QuartzJobBean {
     /**
      * 视频墙发送topic
      */
-    @Value("${spring.kafka.xinke.producer.topics}")
+    @Value("${spring.kafka.huida.producer.topics}")
     private String topicCloudMonitor;
 
     private static Map<String,Integer> indexMap = new HashMap<>();
@@ -55,6 +55,7 @@ public class VideoWallJob extends QuartzJobBean {
             log.info("执行轮询计划获取项目ID：{}",mergedJobDataMap.getString("projectId"));
             videoScreen.setProjectId(mergedJobDataMap.getString("projectId"));
             JSONObject jsonObject = (JSONObject) JSONObject.toJSON(videoScreen);
+            log.info("推送DMP巡视计划数据体：{}", JSONObject.toJSONString(jsonObject));
             kafkaProducer.send(topicCloudMonitor, jsonObject);
         } catch (Exception e) {
             log.error("job hander error", e);

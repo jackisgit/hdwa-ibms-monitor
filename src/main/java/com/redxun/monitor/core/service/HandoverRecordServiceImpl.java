@@ -8,6 +8,7 @@ import cn.hutool.poi.excel.ExcelWriter;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.alibaba.nacos.api.config.annotation.NacosValue;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -18,6 +19,8 @@ import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
+import com.redxun.core.dto.SystemOperationLogSaveDto;
+import com.redxun.core.util.date.DateUtils;
 import com.redxun.monitor.core.dto.HandoverRecordDTO;
 import com.redxun.monitor.core.dto.UserDTO;
 import com.redxun.monitor.core.entity.HandoverRecord;
@@ -31,6 +34,7 @@ import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 import javax.annotation.Resource;
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
@@ -53,6 +57,12 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
 
     @Autowired
     private OrgPosClient orgPosClient;
+
+    @NacosValue(value = "${wzt.tenantId}", autoRefreshed = true)
+    private String wztTenantId;
+
+    @Autowired
+    SystemOperationLogServiceImpl operationLogService;
 
     @Override
     public BaseDao<HandoverRecord> getRepository() {
@@ -103,6 +113,23 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
         handoverRecord.setHandoverTime(new Date());
         try {
             handoverRecordMapper.insert(handoverRecord);
+            //添加交班日志
+            ShiftTypeConfig shiftType = new ShiftTypeConfig();
+            shiftType.setProjectId(handoverRecordDto.getProjectId());
+            Map<String, String> data = shiftTypeConfigService.queryShiftTypeConfigMap(shiftType);
+            String nowDate = DateUtils.formatNow("yyyy-MM-dd");
+            SystemOperationLogSaveDto logSaveDto = new SystemOperationLogSaveDto();
+            logSaveDto.setLogSource("user");
+            logSaveDto.setGroupCode("WD");
+            logSaveDto.setUserId(handoverRecordDto.getPersonId());
+            logSaveDto.setProjectId(handoverRecordDto.getProjectId());
+            logSaveDto.setModule("交接班");
+            logSaveDto.setSystemType("JIAOBAN");
+            StringBuffer details = new StringBuffer();
+            details.append("user").append("增加了【").append(nowDate).append("】【").append(data.get(handoverRecordDto.getShiftType()))
+                            .append("】交接记录");
+            logSaveDto.setDetails(details.toString());
+            operationLogService.insertBatch(Arrays.asList(logSaveDto));
         }catch (Exception e){
             return JsonResult.Fail("交班失败");
         }
@@ -144,7 +171,7 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
 
 
     private String getUserName(String userId){
-        JsonResult userInfo = orgPosClient.getUserInfo("", userId, "1580760662337761282", "");
+        JsonResult userInfo = orgPosClient.getUserInfo("", userId, wztTenantId, "");
         if (userInfo !=null && userInfo.getData() != null){
             // 将 JSON 字符串转换为 List<User> 对象
             List<UserDTO> userList = JSON.parseArray(JSON.toJSONString(userInfo.getData()), UserDTO.class);
@@ -177,6 +204,23 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
         record.setHandoverState("1");
         try{
             handoverRecordMapper.updateById(record);
+            //添加操作日志
+            ShiftTypeConfig shiftType = new ShiftTypeConfig();
+            shiftType.setProjectId(handoverRecord.getProjectId());
+            Map<String, String> data = shiftTypeConfigService.queryShiftTypeConfigMap(shiftType);
+            String recipientTime = DateUtils.formatStr("yyyy-MM-dd", handoverRecord.getRecipientTime());
+            SystemOperationLogSaveDto logSaveDto = new SystemOperationLogSaveDto();
+            logSaveDto.setLogSource("user");
+            logSaveDto.setGroupCode("WD");
+            logSaveDto.setUserId(handoverRecord.getPersonId());
+            logSaveDto.setProjectId(handoverRecord.getProjectId());
+            logSaveDto.setModule("交接班");
+            logSaveDto.setSystemType("JIEBAN");
+            StringBuffer details = new StringBuffer();
+            details.append("user").append("接班【").append(recipientTime).append("】【").append(data.get(handoverRecord.getHandoverShiftId()))
+                    .append("】");
+            logSaveDto.setDetails(details.toString());
+            operationLogService.insertBatch(Arrays.asList(logSaveDto));
         }catch (Exception e){
             return JsonResult.Fail("接班失败");
         }

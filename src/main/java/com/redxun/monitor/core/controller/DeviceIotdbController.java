@@ -57,7 +57,8 @@ public class DeviceIotdbController {
         if (projectDeviceDto.getData() != null && projectDeviceDto.getData().size() < 1) {
             return null;
         }
-        return iotDBUtil.findDevicePointList(projectDeviceDto);
+        List<ProjectPointDto> devicePointList = iotDBUtil.findDevicePointList(projectDeviceDto);
+        return devicePointList;
     }
 
 }

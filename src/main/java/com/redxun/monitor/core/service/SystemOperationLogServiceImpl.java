@@ -3,21 +3,31 @@ package com.redxun.monitor.core.service;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.date.DatePattern;
 import cn.hutool.core.lang.UUID;
+import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.alibaba.excel.EasyExcel;
 import com.alibaba.excel.ExcelWriter;
 import com.alibaba.excel.write.metadata.WriteSheet;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
+import com.alibaba.nacos.api.config.annotation.NacosValue;
 import com.google.common.base.Enums;
+import com.redxun.api.feign.JpaasUserClient;
+import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.dto.SystemOperationLogSaveDto;
 import com.redxun.core.enums.LogSystemType;
 import com.redxun.core.enums.ProjectModule;
+import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.core.util.date.DateUtils;
 import com.redxun.monitor.constants.SystemOperationLogConstant;
 import com.redxun.monitor.core.dto.SystemOperationLogRequestDTO;
+import com.redxun.monitor.core.dto.xinke.SysLogSendMessage;
+import com.redxun.monitor.core.dto.xinke.UserLogSendMessage;
 import com.redxun.monitor.core.entity.SystemOperationLog;
 import com.redxun.monitor.core.vo.SysLogExportVO;
 import com.redxun.monitor.core.vo.SystemOperationLogVO;
 import com.redxun.monitor.core.vo.UserLogExportVO;
+import com.redxun.monitor.job.PushXinkeUtils;
 import com.redxun.monitor.util.UserInfoUtil;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
@@ -35,13 +45,18 @@ import org.springframework.data.elasticsearch.core.query.IndexQuery;
 import org.springframework.data.elasticsearch.core.query.IndexQueryBuilder;
 import org.springframework.data.elasticsearch.core.query.NativeSearchQuery;
 import org.springframework.data.elasticsearch.core.query.NativeSearchQueryBuilder;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 
+import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -61,6 +76,24 @@ public class SystemOperationLogServiceImpl {
 
     @Autowired
     UserInfoUtil userInfoUtil;
+
+    @Autowired
+    JpaasUserClient userClient;
+
+    @NacosValue(value = "${wzt.huiyun.appId}", autoRefreshed = true)
+    private String wztHuiyunAppId;
+
+    @NacosValue(value = "${wzt.tenantId}", autoRefreshed = true)
+    private String wztTenantId;
+
+    @Autowired
+    private ConfigFeignClient configFeignClient;
+
+    @Resource
+    private RedisTemplate<String, Object> redisTemplate;
+
+    @Autowired
+    private PushXinkeUtils pushXinkeUtils;
 
     /**
      * 运行日志分页查询
@@ -113,16 +146,25 @@ public class SystemOperationLogServiceImpl {
         BoolQueryBuilder boolQueryBuilder = QueryBuilders.boolQuery();
 
         boolQueryBuilder.must(QueryBuilders.termQuery("logSource", operationLogRequestDto.getSource()));
-        boolQueryBuilder.must(QueryBuilders.termQuery("groupCode", operationLogRequestDto.getProjectGroup()));
+        if (StrUtil.isNotBlank(operationLogRequestDto.getProjectGroup())) {
+            boolQueryBuilder.must(QueryBuilders.termQuery("groupCode", operationLogRequestDto.getProjectGroup()));
+        }
         //projectId：登录时传的值为0
-        boolQueryBuilder.must(QueryBuilders.termQuery("projectId", operationLogRequestDto.getProjectId()));
+        if (StrUtil.isNotBlank(operationLogRequestDto.getProjectId())) {
+            boolQueryBuilder.must(QueryBuilders.termQuery("projectId", operationLogRequestDto.getProjectId()));
+        }
         boolQueryBuilder.must(QueryBuilders.rangeQuery("createTime").gte(operationLogRequestDto.getBeginTime()).lte(operationLogRequestDto.getEndTime()));
 
         if (StrUtil.isNotBlank(operationLogRequestDto.getDetails())) {
+            BoolQueryBuilder typeQueryBuilder = new BoolQueryBuilder();
             if (SystemOperationLogConstant.LOG_SOURCE_USER.equals(operationLogRequestDto.getSource())) {
-                boolQueryBuilder.must(QueryBuilders.queryStringQuery(operationLogRequestDto.getDetails()).field("details").field("userName"));
+                boolQueryBuilder.must(typeQueryBuilder
+                        .should(QueryBuilders.matchPhraseQuery("details", operationLogRequestDto.getDetails()))
+                        .should(QueryBuilders.matchPhraseQuery("userName",operationLogRequestDto.getDetails())));
             } else {
-                boolQueryBuilder.must(QueryBuilders.queryStringQuery(operationLogRequestDto.getDetails()).field("details").field("deviceName"));
+                boolQueryBuilder.must(typeQueryBuilder
+                        .should(QueryBuilders.matchPhraseQuery("details", operationLogRequestDto.getDetails()))
+                        .should(QueryBuilders.matchPhraseQuery("deviceName",operationLogRequestDto.getDetails())));
             }
         }
 
@@ -213,9 +255,20 @@ public class SystemOperationLogServiceImpl {
                 log.setId(UUID.fastUUID().toString(true));
                 final val userInfo = userInfoUtil.getUserInfoByUserId(logSaveDto.getUserId());
                 if (ObjectUtils.isNotEmpty(userInfo)) {
+                    JSONObject param = new JSONObject();
+                    param.put("appId", wztHuiyunAppId);
+                    param.put("userNo", userInfo.getUserId());
+                    param.put("tenantId", wztTenantId);
+                    JsonResult roleByAppIdAndUserNo = userClient.getRoleByAppIdAndUserNo(param);
+                    if (ObjectUtils.isNotEmpty(roleByAppIdAndUserNo)){
+                        List<Object> result = (List)roleByAppIdAndUserNo.getData();
+                        if (!CollectionUtils.isEmpty(result)){
+                            JSONObject jsonObject = JSON.parseObject(JSON.toJSONString(result.get(0)));
+                            log.setRoleName(jsonObject.getString("name"));
+                        }
+                    }
                     log.setUserId(userInfo.getUserNo());
                     log.setUserName(userInfo.getFullName());
-                    //todo 设置rolename
                     log.setDetails(log.getDetails().replace("user", "【" + userInfo.getFullName() + "】（" + userInfo.getUserNo() + "）"));
                 }
                 final val build = new IndexQueryBuilder().withObject(log).build();
@@ -235,5 +288,125 @@ public class SystemOperationLogServiceImpl {
         SystemOperationLogSaveDto log = new SystemOperationLogSaveDto(request, operationLogRequestDto.getProjectGroup(),
                 operationLogRequestDto.getProjectId(), operationLogRequestDto.getLoginUserId(), SystemOperationLogConstant.LOG_SOURCE_USER, LogSystemType.exportFile.name(), ProjectModule.reportforms.name(), operationLogRequestDto.getDetails());
         insertBatch(Arrays.asList(log));
+    }
+
+    /**
+     * 查询用户操作日志
+     * @return
+     */
+    public List<UserLogSendMessage> queryUserLogList() {
+        // 发送时间
+        DateTimeFormatter df = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        String sendTime = df.format(LocalDateTime.now());
+
+        // 获取项目id
+        Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
+
+        String lastPushTime = (String) redisTemplate.opsForValue().get("DMP:USER_LOG:USERLOG_uniqueNo_lastPushTime");
+        SystemOperationLogRequestDTO requestDto = new SystemOperationLogRequestDTO();
+        if (StrUtil.isBlank(lastPushTime)) {
+            requestDto.setBeginTime(df.format(LocalDateTime.of(LocalDate.now(), LocalTime.of(0, 0))));
+            requestDto.setEndTime(sendTime);
+        } else {
+            requestDto.setBeginTime(ObjectUtil.defaultIfBlank(lastPushTime, df.format(LocalDateTime.of(LocalDate.now(), LocalTime.of(0, 0)))));
+            requestDto.setEndTime(sendTime);
+        }
+        requestDto.setSource(SystemOperationLogConstant.LOG_SOURCE_USER);
+        requestDto.setProjectGroup("WD");
+        requestDto.setPageIndex(1);
+        requestDto.setPageSize(10000);
+        NativeSearchQuery searchQueryBuilder = buildMySearchQuery(requestDto, true);
+        final val search = elasticsearchRestTemplate.search(searchQueryBuilder, SystemOperationLog.class);
+        final val collect = search.get().map(item -> item.getContent()).collect(Collectors.toList());
+        // 遍历组装数据
+        List<UserLogSendMessage> res = new ArrayList<>();
+        if (CollectionUtil.isNotEmpty(collect)) {
+            // 操作批次号
+            Map<String, Integer> batchNoMap = new HashMap<>();
+            collect.stream().map(SystemOperationLog::getProjectId).distinct().forEach(projectId -> {
+                batchNoMap.put(projectId, pushXinkeUtils.getBatchNo("DMP:USER_LOG:USERLOG_uniqueNo_", projectId));
+            });
+            for (SystemOperationLog log : collect) {
+                String wdProjectId = projectMap.get(log.getProjectId());
+                if (StringUtils.isNotBlank(wdProjectId)) {
+                    UserLogSendMessage dto = new UserLogSendMessage();
+                    dto.setMsgID(UUID.randomUUID().toString().replace("-", ""));
+                    dto.setSendTime(sendTime);
+                    dto.setBuildingCode(wdProjectId);
+                    dto.setBatchNo(batchNoMap.get(log.getProjectId()));
+                    dto.setOperationTime(log.getCreateTime());
+                    dto.setCTX(log.getUserId());
+                    dto.setIpAddress(ObjectUtils.defaultIfNull(log.getIpAddress(), "-"));
+                    dto.setOperationDesc(log.getDetails());
+                    dto.setOperationClass("用户操作日志");
+                    res.add(dto);
+                }
+            }
+        }
+        redisTemplate.opsForValue().set("DMP:USER_LOG:USERLOG_uniqueNo_lastPushTime", sendTime);
+        return res;
+    }
+
+    /**
+     * 查询系统运行日志
+     * @return
+     */
+    public List<SysLogSendMessage> querySystemLogList() {
+        // 发送时间
+        DateTimeFormatter df = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        String sendTime = df.format(LocalDateTime.now());
+
+        // 获取项目id
+        Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
+
+        String lastPushTime = (String) redisTemplate.opsForValue().get("DMP:SYS_LOG:SYSLOG_uniqueNo_lastPushTime");
+        SystemOperationLogRequestDTO requestDto = new SystemOperationLogRequestDTO();
+        if (StrUtil.isBlank(lastPushTime)) {
+            requestDto.setBeginTime(df.format(LocalDateTime.of(LocalDate.now(), LocalTime.of(0, 0))));
+            requestDto.setEndTime(sendTime);
+        } else {
+            requestDto.setBeginTime(ObjectUtil.defaultIfBlank(lastPushTime, df.format(LocalDateTime.of(LocalDate.now(), LocalTime.of(0, 0)))));
+            requestDto.setEndTime(sendTime);
+        }
+        requestDto.setPageIndex(1);
+        requestDto.setPageSize(10000);
+        requestDto.setSource(SystemOperationLogConstant.LOG_SOURCE_SYS);
+        NativeSearchQuery searchQueryBuilder = buildMySearchQuery(requestDto, false);
+        final val search = elasticsearchRestTemplate.search(searchQueryBuilder, SystemOperationLog.class);
+        final val collect = search.get().map(item -> item.getContent()).collect(Collectors.toList());
+        // 遍历组装数据
+        List<SysLogSendMessage> res = new ArrayList<>();
+        if (CollectionUtil.isNotEmpty(collect)) {
+            // 操作批次号
+            Map<String, Integer> batchNoMap = new HashMap<>();
+            collect.stream().map(SystemOperationLog::getProjectId).distinct().forEach(projectId -> {
+                batchNoMap.put(projectId, pushXinkeUtils.getBatchNo("DMP:SYS_LOG:SYSLOG_uniqueNo_", projectId));
+            });
+            final val systemCodeMap = pushXinkeUtils.getSystemCodeMap();
+            for (SystemOperationLog log : collect) {
+                String deviceCode = log.getDeviceCode();
+                String systemCode = deviceCode;
+                if (StrUtil.isNotBlank(deviceCode) && deviceCode.indexOf("-") != -1) {
+                    deviceCode = deviceCode.substring(deviceCode.indexOf("-") + 1, deviceCode.lastIndexOf("-"));
+                    systemCode = systemCodeMap.get(deviceCode);
+                }
+                if (StringUtils.isNotBlank(systemCode)) {
+                    SysLogSendMessage dto = new SysLogSendMessage();
+                    dto.setMsgID(UUID.randomUUID().toString().replace("-", ""));
+                    dto.setSendTime(sendTime);
+                    dto.setBuildingCode(projectMap.get(log.getProjectId()));
+                    dto.setBatchNo(batchNoMap.get(log.getProjectId()));
+                    dto.setRecordTime(log.getCreateTime());
+                    dto.setSystemCode(systemCode);
+                    dto.setDeviceCnName(log.getDeviceName());
+                    dto.setDeviceUID("");
+                    dto.setDescription(log.getDetails());
+                    dto.setOperationTime(log.getCreateTime());
+                    res.add(dto);
+                }
+            }
+        }
+        redisTemplate.opsForValue().set("DMP:SYS_LOG:SYSLOG_uniqueNo_lastPushTime", sendTime);
+        return res;
     }
 }
