@@ -31,7 +31,7 @@ public class SysLogSendMessage {
     private String msgType = "SYSLOG";
 
     @ApiModelProperty(value = "文档版本")
-    private String version = "v1.0";
+    private String version = "v2.0";
 
     @ApiModelProperty(value = "数据批次号")
     private Integer batchNo;
