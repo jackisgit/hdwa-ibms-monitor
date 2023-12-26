@@ -137,7 +137,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                     groupExtraJson.put("floorName", info.getString("floorName"));
                     groupExtraJson.put("spaceId", info.getString("spaceId"));
                     groupExtraJson.put("spaceName", info.getString("spaceName"));
-                    groupExtraJson.put("electricWellId", info.getString(""));
+                    groupExtraJson.put("electricWellId", info.getString("所在空间-id"));
                     logicalObject.setGroupExtra(groupExtraJson);
                     LogicalObjects.add(logicalObject);
                 }
@@ -236,6 +236,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         String ibmsSceneCode = logicalObjectDTO.getIbmsSceneCode();
         String floorId = logicalObjectDTO.getFloorId();
         String keyWord = logicalObjectDTO.getKeyWord();
+        String electricWellId = logicalObjectDTO.getElectricWellId();
         DmpInParam param = new DmpInParam();
         JSONObject criteria = new JSONObject();
         JSONObject jsonObject = new JSONObject();
@@ -249,11 +250,13 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         List<String> allIds = allDataResult.stream()
                 .filter(object-> StringUtils.isEmpty(floorId) ? true:(JSON.parseObject(JSON.toJSONString(object))).getString("floorId").equals(floorId))
                 .filter(object-> StringUtils.isEmpty(keyWord) ? true:(JSON.parseObject(JSON.toJSONString(object))).getString("localName").contains(keyWord))
+                .filter(object-> StringUtils.isEmpty(electricWellId) ? true:(JSON.parseObject(JSON.toJSONString(object))).getString("所在空间-id").contains(electricWellId))
                 .map(object -> (JSON.parseObject(JSON.toJSONString(object))).getString("id"))
                 .collect(Collectors.toList());
         QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
         queryWrapper.eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getProjectId()), "PROJECT_ID_", logicalObjectDTO.getProjectId())
                 .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getFloorId()), "FLOOR_ID_", logicalObjectDTO.getFloorId())
+                .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getElectricWellId()), "ELECTRIC_WELL_ID_", logicalObjectDTO.getElectricWellId())
                 .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()),q -> q.like("OBJ_NAME_", keyWord));
         List<String> existIds = logicalObjectInfoMapper.selectList(queryWrapper).stream().map(result -> result.getObjId()).collect(Collectors.toList());
         String [] notExistIds = allIds.stream()
@@ -274,6 +277,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                 equip.put("floorId", info.getString("floorId"));
                 equip.put("floorName", info.getString("floorName"));
                 equip.put("classCode", info.getString("classCode"));
+                equip.put("electricWellId", info.getString("所在空间-id"));
                 equipList.add(equip);
             }
         }
@@ -323,6 +327,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                         object.put("classCode",item.getString("classCode"));
                         object.put("localName",item.getString("localName"));
                         object.put("objName",lObject.getObjName());
+                        object.put("electricWellId",lObject.getElectricWellId());
                     }
                     object.put("logicalGroupingId", logicalGroupingId);
                     object.put("checked", "checked");
@@ -334,6 +339,10 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         if(org.apache.commons.lang.StringUtils.isNotBlank(logicalObjectDTO.getFloorId())){
             //按照楼层筛选回路
             notGroupIngobjectList =  notGroupIngobjectList.stream().filter(item -> logicalObjectDTO.getFloorId().equals(((JSONObject)item).getString("floorId"))).collect(Collectors.toList());
+        }
+        if(org.apache.commons.lang.StringUtils.isNotBlank(logicalObjectDTO.getElectricWellId())){
+            //按照电井筛选回路
+            notGroupIngobjectList =  notGroupIngobjectList.stream().filter(item -> logicalObjectDTO.getElectricWellId().equals(((JSONObject)item).getString("electricWellId"))).collect(Collectors.toList());
         }
         Map<String, List<JSONObject>> lightLocate = notGroupIngobjectList.stream().collect(Collectors.groupingBy(item -> item.getString("classCode")));
         DmpInParam dmp = new DmpInParam();

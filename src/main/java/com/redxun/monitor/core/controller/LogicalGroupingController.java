@@ -106,6 +106,12 @@ public class LogicalGroupingController extends BaseController<LogicalGrouping> {
         return logicalGroupingService.queryElectricWell(projectId, floorId);
     }
 
+    @ApiOperation(value = "验证唯一", notes = "验证同一电井下的分类代码分类编号唯一")
+    @PostMapping("/checkClassNumber")
+    public JsonResult checkClassNumber(@RequestBody LogicalGrouping queryData) {
+        return logicalGroupingService.checkClassNumber(queryData);
+    }
+
     /**
      * 查询照明二级逻辑编组
      *

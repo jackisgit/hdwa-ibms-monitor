@@ -474,4 +474,19 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
     }
 
 
+    public JsonResult checkClassNumber(LogicalGrouping queryData) {
+        QueryWrapper<LogicalGrouping> queryWrapper = new QueryWrapper<>();
+        String firstCode = queryData.getFirstCode();
+        String secondCode = (queryData.getSecondCode() == null) ? "" : queryData.getSecondCode();
+        queryWrapper.lambda().eq(StringUtils.isNotEmpty(firstCode) ,LogicalGrouping::getFirstCode, firstCode)
+                .eq(StringUtils.isNotEmpty(secondCode) ,LogicalGrouping::getSecondCode, secondCode)
+                .eq(StringUtils.isEmpty(secondCode) ,LogicalGrouping::getSecondCode, "")
+                .eq(StringUtils.isNotEmpty(queryData.getElectricWellId()) ,LogicalGrouping::getElectricWellId, queryData.getElectricWellId())
+                .eq(StringUtils.isNotEmpty(queryData.getProjectId()) ,LogicalGrouping::getProjectId, queryData.getProjectId());
+        Integer count = logicalGroupingMapper.selectCount(queryWrapper);
+        if (count == 0){
+            return JsonResult.Success().setData("验证通过");
+        }
+        return JsonResult.Success().setData(StrUtil.format(  "编码{}已存在", firstCode+secondCode));
+    }
 }
