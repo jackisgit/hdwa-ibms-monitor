@@ -230,6 +230,14 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         return result;
     }
 
+    public static void main(String[] args) {
+        Object object = new Object();
+        String s = JSON.toJSONString(object);
+        JSONObject jsonObject = JSON.parseObject(s);
+        String localName = jsonObject.getString("localName");
+        boolean keyWord = localName.contains("keyWord");
+        boolean contains = JSON.parseObject(JSON.toJSONString(object)).getString("localName").contains("keyWord");
+    }
     public JsonPageResult queryLogicalObjectNotGrouping(LogicalObjectInfoDTO logicalObjectDTO) {
         String projectId = logicalObjectDTO.getProjectId();
         String ibmsClassCode = logicalObjectDTO.getIbmsClassCode();
@@ -250,7 +258,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         List<String> allIds = allDataResult.stream()
                 .filter(object-> StringUtils.isEmpty(floorId) ? true:(JSON.parseObject(JSON.toJSONString(object))).getString("floorId").equals(floorId))
                 .filter(object-> StringUtils.isEmpty(keyWord) ? true:(JSON.parseObject(JSON.toJSONString(object))).getString("localName").contains(keyWord))
-                .filter(object-> StringUtils.isEmpty(electricWellId) ? true:(JSON.parseObject(JSON.toJSONString(object))).getString("所在空间-id").contains(electricWellId))
+                .filter(object-> StringUtils.isEmpty(electricWellId) ? true: StringUtils.isEmpty((JSON.parseObject(JSON.toJSONString(object))).getString("所在空间-id")) ? false :(JSON.parseObject(JSON.toJSONString(object))).getString("所在空间-id").contains(electricWellId))
                 .map(object -> (JSON.parseObject(JSON.toJSONString(object))).getString("id"))
                 .collect(Collectors.toList());
         QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();

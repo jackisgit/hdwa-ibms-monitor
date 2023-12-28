@@ -90,7 +90,7 @@ public class LogicalGrouping  extends BaseExtEntity<java.lang.String> {
     /**
      * 电井id
      */
-    @TableField(value = "ELECTRIC_WELL_ID_")
+    @TableField(value = "ELECTRIC_WELL_ID_", updateStrategy = NEVER, insertStrategy =NEVER)
     private String electricWellId;
 
 

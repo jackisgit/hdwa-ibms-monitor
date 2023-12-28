@@ -87,12 +87,6 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
             BeanUtils.copyProperties(sourceObject, targetObject);
             logicalGroupingDTOS.add(targetObject);
         }
-//        for (LogicalGroupingDTO logicalGroupingDTO : logicalGroupingDTOS) {
-//            QueryWrapper<LogicalGrouping> querSecondLogicCount = new QueryWrapper<LogicalGrouping>();
-//            querSecondLogicCount.eq("PARENT_ID_",logicalGroupingDTO.getLogicalGroupingId());
-//            Integer count = getBaseMapper().selectCount(querSecondLogicCount);
-//            logicalGroupingDTO.setSecondLogicNum(count);
-//        }
         return  JsonResult.Success().setData(logicalGroupingDTOS);
     }
 
