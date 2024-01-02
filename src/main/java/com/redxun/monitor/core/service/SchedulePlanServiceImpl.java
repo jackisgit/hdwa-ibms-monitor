@@ -27,9 +27,11 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
 import java.lang.reflect.Field;
+import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -237,7 +239,7 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
                 }
                 Calendar calendar = Calendar.getInstance();
                 // 月份需要减1，因为Calendar中月份从0开始计数
-                calendar.set(scheduleMonth.getYear(), scheduleMonth.getMonth().minus(1).getValue(), dateNo);
+                calendar.set(scheduleMonth.getYear(), scheduleMonth.getMonth().minus(1).getValue()%12, dateNo);
                 SchedulePlan plan = new SchedulePlan();
                 plan.setProjectId(projectId);
                 plan.setShiftType(shiftTypeDTO.getShiftType());
@@ -261,7 +263,6 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
         saveBatch(insertList);
         return JsonResult.Success().setData("导入成功");
     }
-
 
     public JsonResult queryOnDutyPersonnel(String projectId, LocalDate scheduleMonth) {
         List<DutyPersonnelDTO> result = schedulePlanMapper.queryOnDutyPersonnel(projectId, scheduleMonth.minusDays(1), scheduleMonth);
