@@ -39,7 +39,7 @@ public class UserLogJob extends IJobHandler {
             if (CollectionUtil.isNotEmpty(userLogList)) {
                 userLogList.forEach(userLogSendMessage -> {
                     log.info("推送DMP用户日志数据体：{}", JSONObject.toJSONString(userLogSendMessage));
-                    kafkaXinkeProducer.send("huiyun3_anjian_RandCdata", userLogSendMessage);
+//                    kafkaXinkeProducer.send("huiyun3_anjian_RandCdata", userLogSendMessage);
                 });
             }
         } catch (Exception e) {
