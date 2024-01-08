@@ -126,14 +126,26 @@ public class ReportFormController {
     }
 
     /**
-     * 列表回放
+     * 列表回放查询
      *
      * @return
      */
-    @ApiOperation(value = "列表回放", notes = "列表回放")
+    @ApiOperation(value = "列表回放查询", notes = "列表回放查询")
     @PostMapping("/queryReportListPlayback")
     public JsonResult queryReportListPlayback(@RequestBody QueryReportListPlaybackDTO reportFormDataDto)  {
         return reportFormCommonService.queryReportListPlayback(reportFormDataDto);
+    }
+
+    /**
+     * 列表回放导出
+     *
+     * @return
+     */
+    @ApiOperation(value = "列表回放导出", notes = "列表回放导出")
+    @PostMapping("/exportReportListPlayback")
+    public void exportReportListPlayback(HttpServletResponse response,
+                                               @RequestBody QueryReportListPlaybackDTO reportFormDataDto)  {
+        reportFormCommonService.exportReportListPlayback(reportFormDataDto, response);
     }
 
     /***

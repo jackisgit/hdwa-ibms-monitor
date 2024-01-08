@@ -230,14 +230,7 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         return result;
     }
 
-    public static void main(String[] args) {
-        Object object = new Object();
-        String s = JSON.toJSONString(object);
-        JSONObject jsonObject = JSON.parseObject(s);
-        String localName = jsonObject.getString("localName");
-        boolean keyWord = localName.contains("keyWord");
-        boolean contains = JSON.parseObject(JSON.toJSONString(object)).getString("localName").contains("keyWord");
-    }
+
     public JsonPageResult queryLogicalObjectNotGrouping(LogicalObjectInfoDTO logicalObjectDTO) {
         String projectId = logicalObjectDTO.getProjectId();
         String ibmsClassCode = logicalObjectDTO.getIbmsClassCode();
