@@ -87,6 +87,13 @@ public class LogicalGrouping  extends BaseExtEntity<java.lang.String> {
     @TableField(value = "IMG_PATH_")
     private String imgPath;
 
+    /**
+     * 电井id
+     */
+    @TableField(value = "ELECTRIC_WELL_ID_", updateStrategy = NEVER, insertStrategy =NEVER)
+    private String electricWellId;
+
+
     /***
      * 编组名称
      */

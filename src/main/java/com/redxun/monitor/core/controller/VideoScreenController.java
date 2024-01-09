@@ -132,6 +132,30 @@ public class VideoScreenController extends BaseController<VideoScreen> {
         return videoScreenService.endWindowByScreenWall(requestParam);
     }
 
+    /**
+     * 保存预设布局、对应窗口、摄像头信息
+     *
+     * @param requestParam
+     * @return
+     */
+    @ApiOperation(value = "新增相机预设布局", notes = "新增相机预设布局")
+    @PostMapping("/editCameraPlan")
+    public JsonResult editCameraPlan(@RequestBody VideoScreen requestParam) {
+        return videoScreenService.editCameraPlan(requestParam);
+    }
+
+    /**
+     * 查询预设布局、对应窗口、摄像头信息
+     * @param requestParam
+     * @return
+     */
+    @ApiOperation(value = "查询相机预设布局", notes = "查询相机预设布局")
+    @PostMapping("/queryCameraPlan")
+    public JsonResult<VideoScreen> queryCameraPlan(@RequestBody JSONObject requestParam) {
+        return videoScreenService.queryCameraPlan(requestParam);
+    }
+
+
 }
 
 

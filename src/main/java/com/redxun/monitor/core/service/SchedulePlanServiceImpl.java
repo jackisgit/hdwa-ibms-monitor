@@ -7,6 +7,7 @@ import cn.afterturn.easypoi.excel.entity.ImportParams;
 import cn.afterturn.easypoi.excel.entity.enmus.ExcelType;
 import cn.afterturn.easypoi.excel.entity.params.ExcelExportEntity;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.redxun.api.feign.UserClient;
 import com.redxun.common.base.db.BaseDao;
@@ -27,11 +28,14 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletResponse;
 import java.lang.reflect.Field;
+import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAdjusters;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -108,9 +112,31 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
         String title = String.format("%d年%d月", scheduleMonth.getYear(), scheduleMonth.getMonth().getValue());
         ExportParams exportParams = new ExportParams(title, "排班表");
         exportParams.setType(ExcelType.XSSF);
-        Workbook workbook = ExcelExportUtil.exportExcel(exportParams, getExcelStyle(projectId, scheduleMonth), new ArrayList<>());
+        List<SchedulePlanDTO> schedulePlanDTO = querySchedulePlanList(projectId, scheduleMonth).getData();
+        List<JSONObject> list = new ArrayList<>();
+        AtomicInteger counter = new AtomicInteger(1);
+        schedulePlanDTO.forEach(schedulePlan -> {
+            JSONObject jsonObject = new JSONObject();
+            List<Map<String, String>> calendarList = new ArrayList<>();
+            Map<String, String> calendarMap =new HashMap<>();
+            schedulePlan.getCalendarList().forEach(schedule ->{
+                LocalDate scheduleDate = schedule.getScheduleDate();
+                DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd");
+                String formattedDate = scheduleDate.format(formatter);
+                calendarMap.put(formattedDate, schedule.getShiftName());
+            });
+            calendarList.add(calendarMap);
+            jsonObject.put("number", counter.getAndIncrement());
+            jsonObject.put("username", schedulePlan.getUsername());
+            jsonObject.put("employeeName", schedulePlan.getEmployeeName());
+            jsonObject.put("jobName", schedulePlan.getJobName());
+            jsonObject.put("calenderList", calendarList);
+            list.add(jsonObject);
+        });
+        Workbook workbook = ExcelExportUtil.exportExcel(exportParams, getExcelStyle(projectId, scheduleMonth), list);
         ExcelUtil.trackToEXCEL(response, workbook, title + "排班表模板");
     }
+
 
    /**
      * 导出单元格样式
@@ -151,7 +177,7 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
             selecter[i] = shiftName + "_" + shiftName;
         }
         for (int i = 1; i <= daysOfMonth; i++) {
-            ExcelExportEntity entity = new ExcelExportEntity(String.valueOf(i) + "号", String.valueOf(i), 10);
+            ExcelExportEntity entity = new ExcelExportEntity(i + "号", i >9? String.valueOf(i) : "0" +i, 10);
             entity.setAddressList(true);
             entity.setReplace(selecter);
             dateColList.add(entity);
@@ -237,7 +263,7 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
                 }
                 Calendar calendar = Calendar.getInstance();
                 // 月份需要减1，因为Calendar中月份从0开始计数
-                calendar.set(scheduleMonth.getYear(), scheduleMonth.getMonth().minus(1).getValue(), dateNo);
+                calendar.set(scheduleMonth.getYear(), scheduleMonth.getMonth().minus(1).getValue()%12, dateNo);
                 SchedulePlan plan = new SchedulePlan();
                 plan.setProjectId(projectId);
                 plan.setShiftType(shiftTypeDTO.getShiftType());
@@ -261,7 +287,6 @@ public class SchedulePlanServiceImpl extends SuperServiceImpl<SchedulePlanMapper
         saveBatch(insertList);
         return JsonResult.Success().setData("导入成功");
     }
-
 
     public JsonResult queryOnDutyPersonnel(String projectId, LocalDate scheduleMonth) {
         List<DutyPersonnelDTO> result = schedulePlanMapper.queryOnDutyPersonnel(projectId, scheduleMonth.minusDays(1), scheduleMonth);
