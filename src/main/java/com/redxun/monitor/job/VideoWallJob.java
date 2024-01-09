@@ -55,7 +55,7 @@ public class VideoWallJob extends QuartzJobBean {
             log.info("执行轮询计划获取项目ID：{}",mergedJobDataMap.getString("projectId"));
             videoScreen.setProjectId(mergedJobDataMap.getString("projectId"));
             JSONObject jsonObject = (JSONObject) JSONObject.toJSON(videoScreen);
-            log.info("推送DMP巡视计划数据体：{}", JSONObject.toJSONString(jsonObject));
+            log.info("巡视计划数据体：{}", JSONObject.toJSONString(jsonObject));
             kafkaProducer.send(topicCloudMonitor, jsonObject);
         } catch (Exception e) {
             log.error("job hander error", e);

@@ -147,7 +147,7 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         VideoScreen videoScreen = videoScreenMapper.selectById(id);
         JSONArray monitors = videoScreen.getMonitorData();
         //开始======= 增加取值首页->视频屏->大屏控制播放模式 单次：0 循环：1
-        String model = videoScreen.getMode();
+        String model = videoScreen.getModel();
         for (Object object : monitors) {
             JSONObject monitor = (JSONObject) JSON.toJSON(object);
             //监视器有窗口才会执行
@@ -163,7 +163,7 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
                 logger.info("定时任务参数：{}", JSONObject.toJSONString(jobDataMap));
                 String jobName = videoScreen.getId() + "_" + monitor.getString("windowNum");
                 //添加定时任务
-                quartzService.addSingleJob(videoScreen.getMode(), videoScreen.getStartTime(), 0, jobName, videoScreen.getId(), jobDataMap, VideoWallJob.class);
+                quartzService.addSingleJob(videoScreen.getModel(), videoScreen.getStartTime(), 0, jobName, videoScreen.getId(), jobDataMap, VideoWallJob.class);
             }
         }
         //=====  修改轮询计划状态将状态修改为开始 0：开始 1：结束 增加轮训状态
