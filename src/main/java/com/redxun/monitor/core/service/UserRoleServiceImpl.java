@@ -148,15 +148,25 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
 
     public static List<MenuDto> changToMenuDto(List<SysMenuDto> sysMenuList, String muenKeys) {
         List<MenuDto> newMenuList = new ListConverterUtils(MenuDto.class).converterList(sysMenuList);
-
-        List<MenuDto> list = newMenuList.stream()
-                .filter(treeNode -> !treeNode.getMenuKey().contains(muenKeys))
-                .map(treeNode -> {
-                    if (treeNode.getChildren().size() > 0) {
-                        treeNode.setIsControl(1);
-                    }
-                    return treeNode;
-                }).collect(Collectors.toList());
+        List<MenuDto> list;
+        if (muenKeys != null) {
+            list = newMenuList.stream()
+                    .filter(treeNode -> !treeNode.getMenuKey().contains(muenKeys))
+                    .map(treeNode -> {
+                        if (treeNode.getChildren().size() > 0) {
+                            treeNode.setIsControl(1);
+                        }
+                        return treeNode;
+                    }).collect(Collectors.toList());
+        } else {
+            list = newMenuList.stream()
+                    .map(treeNode -> {
+                        if (treeNode.getChildren().size() > 0) {
+                            treeNode.setIsControl(1);
+                        }
+                        return treeNode;
+                    }).collect(Collectors.toList());
+        }
         return list;
     }
 
