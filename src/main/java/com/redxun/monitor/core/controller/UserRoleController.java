@@ -68,5 +68,29 @@ public class UserRoleController extends BaseController<UserRole> {
         return jsonResult;
     }
 
+
+    /**
+     * @param Authorization
+     * @return com.redxun.common.base.entity.JsonResult
+     * @Description: 获取用户信息和广场列表
+     * @author cgd
+     * @date 2023/7/22 2:58 PM
+     */
+    @MethodDefine(title = "获取用户信息和广场列表", path = "/getUserInfoByToken", method = HttpMethodConstants.POST,
+            params = {@ParamDefine(title = "用户token", varName = "token")})
+    @ApiOperation(value = "获取用户信息和广场列表", notes = "获取用户信息和广场列表")
+    @PostMapping(value = "/getMenuList")
+    public JsonResult getMenuList(@RequestHeader String Authorization,String projectId) {
+        JsonResult jsonResult = JsonResult.getSuccessResult("返回数据成功!");
+        try {
+            jsonResult = userRoleService.getMenuList(Authorization,projectId);
+        } catch (Exception ex) {
+            jsonResult.setSuccess(false);
+            logger.error(ExceptionUtil.getExceptionMessage(ex));
+            jsonResult.setMessage(ExceptionUtil.getExceptionMessage(ex));
+        }
+        return jsonResult;
+    }
+
 }
 
