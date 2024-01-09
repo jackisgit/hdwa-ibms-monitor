@@ -72,8 +72,8 @@ public class VideoScreen  extends BaseExtEntity<java.lang.String> implements Ser
     /***
      * 模式 0单次 1循环（用于大屏控制）
      */
-    @TableField(value = "MODE_")
-    private String mode;
+    @TableField(value = "MODEL_")
+    private String model;
     /***
      * 开始时间（用于大屏控制)
      */
