@@ -151,7 +151,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
         List<MenuDto> list;
         if (muenKeys != null) {
             list = newMenuList.stream()
-                    .filter(treeNode -> !treeNode.getMenuKey().contains(muenKeys))
+                    .filter(treeNode -> !muenKeys.contains(treeNode.getMenuKey()))
                     .map(treeNode -> {
                         if (treeNode.getChildren().size() > 0) {
                             treeNode.setIsControl(1);
