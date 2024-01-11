@@ -15,9 +15,11 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Slf4j
@@ -60,6 +62,26 @@ public class UserRoleController extends BaseController<UserRole> {
         JsonResult jsonResult = JsonResult.getSuccessResult("返回数据成功!");
         try {
             jsonResult = userRoleService.getUserInfoByToken(Authorization);
+        } catch (Exception ex) {
+            jsonResult.setSuccess(false);
+            logger.error(ExceptionUtil.getExceptionMessage(ex));
+            jsonResult.setMessage(ExceptionUtil.getExceptionMessage(ex));
+        }
+        return jsonResult;
+    }
+
+    /**
+     * @param Authorization
+     * @return com.redxun.common.base.entity.JsonResult
+     * @Description: 获取用户信息和广场列表
+     * @author cgd
+     * @date 2023/7/22 2:58 PM
+     */
+    @GetMapping(value = "/getMenuList")
+    public JsonResult getMenuList(@RequestHeader String Authorization, @RequestParam("projectId") String projectId) {
+        JsonResult jsonResult = JsonResult.getSuccessResult("返回数据成功!");
+        try {
+            jsonResult = userRoleService.getMenuList(Authorization, projectId);
         } catch (Exception ex) {
             jsonResult.setSuccess(false);
             logger.error(ExceptionUtil.getExceptionMessage(ex));

@@ -107,11 +107,28 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
             result.put("projectList", projectList);
             jsonResult.setData(result);
         }
-
-
         return jsonResult;
     }
 
+    /**
+     * @param authorization
+     * @param projectId
+     * @Description:按广场id返回菜单列表
+     * @author cgd
+     * @date 2024/1/9 6:43 PM
+     */
+    public JsonResult getMenuList(String authorization, String projectId) {
+        JsonResult jsonResult = new JsonResult();
+        List<SysMenuDto> menuDtoList = userClient.getMenusByAppId(wztHuiyunAppId);
+        if (menuDtoList.size() > 0) {
+            log.info("获取中台菜单列表 getMenusByAppId，用户token：{},菜单列表：{}", authorization, menuDtoList.size());
+            //配置过滤菜单，如果广场没有某个子系统，可以在redis配置过滤
+            String menuKeys = redisTemplate.opsForValue().get("MENU_KEYS:" + projectId);
+            List<SysMenuDto> sysMenuList = buildTreeUseStream(menuDtoList, "0").get(0).getChildren();
+            jsonResult.setData(changToMenuDto(sysMenuList, menuKeys));
+        }
+        return jsonResult;
+    }
 
     public static List<SysMenuDto> buildTreeUseStream(List<SysMenuDto> treeList, String id) {
         List<SysMenuDto> list = treeList.stream()
@@ -130,14 +147,25 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
     public static List<MenuDto> changToMenuDto(List<SysMenuDto> sysMenuList, String muenKeys) {
         List<MenuDto> newMenuList = new ListConverterUtils(MenuDto.class).converterList(sysMenuList);
 
-        List<MenuDto> list = newMenuList.stream()
-                .filter(treeNode -> !treeNode.getMenuKey().contains(muenKeys))
-                .map(treeNode -> {
-                    if (treeNode.getChildren().size() > 0) {
-                        treeNode.setIsControl(1);
-                    }
-                    return treeNode;
-                }).collect(Collectors.toList());
+        List<MenuDto> list;
+        if (muenKeys != null) {
+            list = newMenuList.stream()
+                    .filter(treeNode -> !treeNode.getMenuKey().contains(muenKeys))
+                    .map(treeNode -> {
+                        if (treeNode.getChildren().size() > 0) {
+                            treeNode.setIsControl(1);
+                        }
+                        return treeNode;
+                    }).collect(Collectors.toList());
+        } else {
+            list = newMenuList.stream()
+                    .map(treeNode -> {
+                        if (treeNode.getChildren().size() > 0) {
+                            treeNode.setIsControl(1);
+                        }
+                        return treeNode;
+                    }).collect(Collectors.toList());
+        }
         return list;
     }
 }
