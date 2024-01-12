@@ -110,6 +110,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
         return jsonResult;
     }
 
+
     /**
      * @param authorization
      * @param projectId
@@ -130,6 +131,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
         return jsonResult;
     }
 
+
     public static List<SysMenuDto> buildTreeUseStream(List<SysMenuDto> treeList, String id) {
         List<SysMenuDto> list = treeList.stream()
                 //过滤父节点与传递的id相同的TreeNode对象
@@ -146,11 +148,10 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
 
     public static List<MenuDto> changToMenuDto(List<SysMenuDto> sysMenuList, String muenKeys) {
         List<MenuDto> newMenuList = new ListConverterUtils(MenuDto.class).converterList(sysMenuList);
-
         List<MenuDto> list;
         if (muenKeys != null) {
             list = newMenuList.stream()
-                    .filter(treeNode -> !treeNode.getMenuKey().contains(muenKeys))
+                    .filter(treeNode -> !muenKeys.contains(treeNode.getMenuKey()))
                     .map(treeNode -> {
                         if (treeNode.getChildren().size() > 0) {
                             treeNode.setIsControl(1);
@@ -168,4 +169,6 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
         }
         return list;
     }
+
+
 }
