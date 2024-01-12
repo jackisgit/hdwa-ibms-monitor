@@ -5,6 +5,7 @@ import cn.afterturn.easypoi.excel.entity.ExportParams;
 import cn.afterturn.easypoi.excel.entity.enmus.ExcelType;
 import cn.afterturn.easypoi.excel.entity.params.ExcelExportEntity;
 import cn.hutool.core.collection.CollectionUtil;
+import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -19,6 +20,7 @@ import com.google.common.base.Joiner;
 import com.redxun.api.feign.SpaceClient;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.entity.DmpInParam;
+import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.core.util.date.DateUtils;
 import com.redxun.monitor.core.dto.*;
@@ -73,7 +75,8 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
     RedisTemplate redisTemplate;
 
     @Autowired
-    SpaceClient spaceClient;
+    private ConfigFeignClient configFeignClient;
+
 
     private static final Joiner joiner = Joiner.on(":").skipNulls();
     /**
@@ -647,12 +650,11 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      *   "HYEC":[]}
      */
     public void queryDmp() {
-        JsonResult jsonResult = spaceClient.getJdProjectList("JD");
-        JSONArray jsonArray = (JSONArray) JSON.toJSON(jsonResult.getData());
-        if (CollectionUtils.isEmpty(jsonArray)){
-            for (Object object : jsonArray){
-                JSONObject projectInfo = (JSONObject) JSON.toJSON(object);
-                Map<String, Object> dmpPointMap = systemDiagramClient.getIotParam(projectInfo.getString("jdProjectId"));
+        Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
+        if (CollectionUtil.isNotEmpty(projectMap)) {
+            for (Map.Entry<String, String> entry : projectMap.entrySet()) {
+                String projectId = entry.getKey();
+                Map<String, Object> dmpPointMap = systemDiagramClient.getIotParam(projectId);
                 if (dmpPointMap == null || !dmpPointMap.isEmpty()){
                     for (String classCode : dmpPointMap.keySet()){
                         Object pointInfo = dmpPointMap.get(classCode);
@@ -664,7 +666,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
                                 if (split.length == 4){
                                     List<String> property = (List<String>)pointMap.get(deviceId);
                                     size += iotDBUtil.queryDmpData(deviceId, property);
-                                    redisTemplate.opsForValue().set(joiner.join("DMP_POINT", "Pj2102110210", classCode), size);
+                                    redisTemplate.opsForValue().set(joiner.join("DMP_POINT", projectId, classCode), size);
                                 }
                             }
                         }

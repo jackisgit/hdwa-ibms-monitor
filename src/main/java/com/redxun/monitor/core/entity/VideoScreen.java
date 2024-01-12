@@ -32,7 +32,7 @@ public class VideoScreen  extends BaseExtEntity<java.lang.String> implements Ser
      *  主键
      */
     @TableId(value = "ID_",type = IdType.ASSIGN_ID)
-	private String id;
+    private String id;
 
     /***
      * 项目ID
@@ -86,6 +86,12 @@ public class VideoScreen  extends BaseExtEntity<java.lang.String> implements Ser
      */
     @TableField(value = "STATUS_")
     private Integer status;
+
+    /***
+     * 定时轮询0 1开始轮询1
+     */
+    @TableField(exist = false)
+    private String mode;
 
     @Override
     public String getPkId() {

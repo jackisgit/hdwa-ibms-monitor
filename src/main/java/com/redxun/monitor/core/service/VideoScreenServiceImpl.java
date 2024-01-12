@@ -178,7 +178,7 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
                 logger.info("定时任务参数：{}", JSONObject.toJSONString(jobDataMap));
                 String jobName = videoScreen.getId() + "_" + monitor.getString("windowNum");
                 //添加定时任务
-                quartzService.addSingleJob(videoScreen.getModel(), videoScreen.getStartTime(), 0, jobName, videoScreen.getId(), jobDataMap, VideoWallJob.class);
+                quartzService.addSingleJob(requestParam.getMode(), videoScreen.getStartTime(), 0, jobName, videoScreen.getId(), jobDataMap, VideoWallJob.class);
             }
         }
         //=====  修改轮询计划状态将状态修改为开始 0：开始 1：结束 增加轮训状态
