@@ -187,8 +187,8 @@ public class IotDBUtil {
         String property = queryReportHistoryCurveDto.getProperty();
         JSONObject jsonObject = new JSONObject();
         SessionPool sessionPool = iotdbConfig.getSessionPool();
-        try {
-            for (String sql : sqlList) {
+        for (String sql : sqlList) {
+            try {
                 List<Map<String, String>> list = new ArrayList<>();
                 logger.info("查询sql语句为" + sql);
                 //获取楼层ID
@@ -213,14 +213,13 @@ public class IotDBUtil {
                 }
                 jsonObject.put(floorId, list);
                 sessionDataSetWrapper.close();
+            } catch (IoTDBConnectionException e) {
+                e.printStackTrace();
+            } catch (StatementExecutionException e) {
+                e.printStackTrace();
+            } catch (Exception e) {
+                e.printStackTrace();
             }
-        } catch (IoTDBConnectionException e) {
-            e.printStackTrace();
-        } catch (StatementExecutionException e) {
-            e.printStackTrace();
-        } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
         }
         return jsonObject;
     }
