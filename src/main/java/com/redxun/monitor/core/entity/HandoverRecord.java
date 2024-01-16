@@ -8,10 +8,13 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.redxun.common.base.entity.BaseExtEntity;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+import org.springframework.format.annotation.DateTimeFormat;
+
 import java.util.Date;
 import java.util.List;
 
@@ -83,6 +86,8 @@ public class HandoverRecord  extends BaseExtEntity<java.lang.String>  {
     /***
      * 交班时间:时间格式为yyyyMMddHHmmss
      */
+    @DateTimeFormat(pattern = "yyyyMMddHHmmss")
+    @JsonFormat(timezone = "GMT+8", pattern = "yyyyMMddHHmmss")
     @TableField(value = "HANDOVER_TIME_")
     private Date handoverTime;
 
