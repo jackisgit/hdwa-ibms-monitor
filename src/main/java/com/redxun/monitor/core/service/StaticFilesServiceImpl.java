@@ -11,6 +11,7 @@ import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
+import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.monitor.core.entity.XjwbwotDat;
 import com.redxun.monitor.feign.SystemDiagramClient;
 import com.redxun.monitor.core.entity.StaticFiles;
@@ -21,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import javax.annotation.Resource;
 import java.util.List;
+import java.util.Map;
 
 /**
 * [系统图维护]业务服务类
@@ -39,6 +41,9 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
 
     @Autowired
     WeatherClient weatherClient;
+
+    @Autowired
+    private ConfigFeignClient configFeignClient;
 
     @Override
     public BaseDao<StaticFiles> getRepository() {
@@ -80,7 +85,9 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
         if (StringUtils.isEmpty(projectId)) {
             return  JsonResult.Fail("项目id不可为空!");
         }
-        List<XjwbwotDat> lists = staticFilesMapper.queryEngineInfo(projectId);
+        Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
+        String plazaid = projectMap.get(projectId);
+        List<XjwbwotDat> lists = staticFilesMapper.queryEngineInfo(plazaid);
         if (null != lists && lists.size() > 0) {
             String examAttendStr = JSONUtil.toJsonStr(lists.get(0));
             JSONObject jsonObject = JSONObject.parseObject(examAttendStr);
