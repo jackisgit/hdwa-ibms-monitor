@@ -46,37 +46,36 @@
 
     <!--查询字段列表拼装-->
     <sql id="baseColumnList">
-		    xd.xjwbwot_dataid
-			,xd.plazaid
-			,xd.plazaname
-			,xd.xj_date_ywc
-			,xd.xj_week_ywc
-			,xd.xj_month_ywc
-			,xd.xj_date_wwc
-			,xd.xj_week_wwc
-			,xd.xj_month_wwc
-			,xd.wb_date_ywc
-			,xd.wb_week_ywc
-			,xd.wb_month_ywc
-			,xd.wb_date_wwc
-			,xd.wb_week_wwc
-			,xd.wb_month_wwc
-			,xd.wo_date_ywc
-			,xd.wo_week_ywc
-			,xd.wo_month_ywc
-			,xd.wo_date_wwc
-			,xd.wo_week_wwc
-			,xd.wo_month_wwc
-			,xd.changedate
+		    xjwbwot_dataid
+			,plazaid
+			,plazaname
+			,xj_date_ywc
+			,xj_week_ywc
+			,xj_month_ywc
+			,xj_date_wwc
+			,xj_week_wwc
+			,xj_month_wwc
+			,wb_date_ywc
+			,wb_week_ywc
+			,wb_month_ywc
+			,wb_date_wwc
+			,wb_week_wwc
+			,wb_month_wwc
+			,wo_date_ywc
+			,wo_week_ywc
+			,wo_month_ywc
+			,wo_date_wwc
+			,wo_week_wwc
+			,wo_month_wwc
+			,changedate
 	</sql>
 
     <select id="queryEngineInfo"  resultMap="BaseResultMap">
         SELECT
         <include refid="baseColumnList"/>
-        FROM   xjwbwot_data xd left join w_wdproj_rel pi on xd.plazaid = pi.wd_projectid_
-        WHERE 1 = 1
-        <if test="projectId != null and projectId!=''">
-            AND pi.projectid_ = #{projectId}
+        FROM   xjwbwot_data  WHERE 1 = 1
+        <if test="plazaid != null and plazaid!=''">
+            AND plazaid = #{plazaid}
         </if>
 
     </select>
