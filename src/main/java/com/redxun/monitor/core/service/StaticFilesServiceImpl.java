@@ -112,14 +112,14 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
         param.setProjectId(null);
         param.setType("2");
         JsonResult predictionInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
-        if (predictionInfo != null){
+        if (predictionInfo != null && predictionInfo.getData()!=null){
             JSONObject prediction = JSON.parseObject(JSON.toJSONString(predictionInfo.getData()));
             tempDay = prediction.getString("tempDay");
             tempNight = prediction.getString("tempNight");
         }
         param.setType("1");
         JsonResult  actualInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
-        if (actualInfo != null) {
+        if (actualInfo != null && predictionInfo.getData()!=null) {
             JSONObject actual = JSON.parseObject(JSON.toJSONString(actualInfo.getData()));
             actual.put("tempDay", tempDay);
             actual.put("tempNight", tempNight);
