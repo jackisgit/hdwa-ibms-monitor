@@ -10,10 +10,7 @@ import com.redxun.core.entity.ProjectPointDto;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.monitor.config.IotdbConfig;
 import com.redxun.monitor.constants.DataConstant;
-import com.redxun.monitor.core.dto.QueryReportHistoryCurveAvgDTO;
-import com.redxun.monitor.core.dto.QueryReportHistoryCurveDTO;
-import com.redxun.monitor.core.dto.QueryReportListPlaybackDTO;
-import com.redxun.monitor.core.dto.ReportFormDataDTO;
+import com.redxun.monitor.core.dto.*;
 import org.apache.commons.lang.StringUtils;
 import org.apache.iotdb.isession.IDataIterator;
 import org.apache.iotdb.rpc.IoTDBConnectionException;
@@ -24,7 +21,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -224,6 +223,82 @@ public class IotDBUtil {
         return jsonObject;
     }
 
+    public List<TemperatureControlDTO>  queryAvgTempData(List<String> sqlList, Map<String, String> floorMap) {
+        SessionDataSetWrapper sessionDataSetWrapper = null;
+        SessionPool sessionPool = iotdbConfig.getSessionPool();
+        List<TemperatureControlDTO> temperatureList = new ArrayList<>();
+        for (String sql : sqlList) {
+            try {
+                logger.info("查询sql语句为" + sql);
+                //获取楼层ID
+                String floorId = getFloorId(sql);
+                sessionDataSetWrapper = sessionPool.executeQueryStatement(sql);
+                IDataIterator iterator = sessionDataSetWrapper.iterator();
+                BigDecimal sum = new BigDecimal(0);
+                BigDecimal count = new BigDecimal(0);
+                while (iterator.next()) {
+                    String value = iterator.getString("Value");
+                    BigDecimal valueBd = new BigDecimal(value);
+                    sum = sum.add(valueBd);
+                    count = count.add(BigDecimal.ONE);
+                }
+                if (count.compareTo(BigDecimal.ZERO) != 0 && sum.compareTo(BigDecimal.ZERO) != 0) {
+                    MathContext mc = new MathContext(2, RoundingMode.HALF_UP);
+                    BigDecimal result = sum.divide(count, mc);
+                    TemperatureControlDTO temperature = new TemperatureControlDTO();
+                    temperature.setColour(0);
+                    temperature.setFloorName(floorMap.get(floorId));
+                    temperature.setDataSign(result.doubleValue());
+                    temperatureList.add(temperature);
+                }
+                sessionDataSetWrapper.close();
+            } catch (IoTDBConnectionException e) {
+                e.printStackTrace();
+            } catch (StatementExecutionException e) {
+                e.printStackTrace();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+        return temperatureList;
+    }
+
+    public List<Map<String, String>> queryHourlyAvgTempData(String sql, String property) {
+        SessionDataSetWrapper sessionDataSetWrapper = null;
+        SessionPool sessionPool = iotdbConfig.getSessionPool();
+        List<Map<String, String>> list = new ArrayList<>();
+        try {
+            logger.info("查询sql语句为" + sql);
+            //获取楼层ID
+            sessionDataSetWrapper = sessionPool.executeQueryStatement(sql);
+            List<String> columnNames = sessionDataSetWrapper.getColumnNames();
+            IDataIterator iterator = sessionDataSetWrapper.iterator();
+            while (iterator.next()) {
+                Map<String, String> devicePointsMap = new HashMap<>();
+                String time = DateConvertUtil.timestampToDateString(iterator.getLong("Time"));
+                devicePointsMap.put("time", time);
+                if (columnNames.contains(property)) {
+                    String value = iterator.getString(property);
+                    if (StringUtils.isBlank(value)) {
+                        value = "0";
+                    }
+                    devicePointsMap.put("signData", value);
+                } else {
+                    devicePointsMap.put("signData", "0");
+                }
+                list.add(devicePointsMap);
+            }
+            sessionDataSetWrapper.close();
+        } catch (IoTDBConnectionException e) {
+            e.printStackTrace();
+        } catch (StatementExecutionException e) {
+            e.printStackTrace();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
     public List<Map<String, String>> queryCurveData(String sql, QueryReportHistoryCurveDTO queryReportHistoryCurveDto) {
         SessionDataSetWrapper sessionDataSetWrapper = null;
         String property = queryReportHistoryCurveDto.getProperty();
@@ -336,6 +411,46 @@ public class IotDBUtil {
             sqlList.add(sql.toString());
         }
         return sqlList;
+    }
+
+    public List<String> assemblingAvgTempSql(String projectId, String property, String classCode, Map<String, String> floorMap) throws ParseException {
+        List<String> sqlList = new ArrayList<>();
+        for (String floorId :floorMap.keySet()) {
+            StringBuffer sql = new StringBuffer("select ");
+            sql.append("last(");
+            sql.append(property);
+            sql.append(")");
+            sql.append(" from ");
+            sql.append(DataConstant.IOTDB_ROOT + ".");
+            sql.append(DataConstant.IOTDB_GROUP + ".");
+            sql.append(projectId + ".");
+            sql.append(classCode + ".");
+            sql.append(floorId + ".* ");
+            sqlList.add(sql.toString());
+        }
+        return sqlList;
+    }
+
+    public String assemblingHourlyAvgTempSql(String projectId, String property, String classCode, String floorId) throws ParseException {
+        Long sameTime = ConvertUtil.getSameDayTime();
+        Long nowTime = ConvertUtil.geNowDayTime();
+        StringBuffer sql = new StringBuffer("select ");
+        sql.append("AVG(");
+        sql.append(property);
+        sql.append(")");
+        sql.append("as " + property);
+        sql.append(" from ");
+        sql.append(DataConstant.IOTDB_ROOT + ".");
+        sql.append(DataConstant.IOTDB_GROUP + ".");
+        sql.append(projectId + ".");
+        sql.append(classCode + ".");
+        sql.append(floorId + ".* ");
+        sql.append("group by ([");
+        sql.append(sameTime);
+        sql.append(",");
+        sql.append(nowTime);
+        sql.append("),15m),level = 4");
+        return sql.toString();
     }
 
     public String assemblingCurveSql(QueryReportHistoryCurveDTO queryReportHistoryCurveDto) throws ParseException {

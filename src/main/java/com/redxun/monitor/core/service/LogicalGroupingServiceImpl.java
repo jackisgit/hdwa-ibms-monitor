@@ -358,7 +358,7 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         return logicalGroupingDTOList;
     }
 
-    public JsonResult queryFloor(String projectId, String buildingId) {
+    public JSONArray queryFloor(String projectId, String buildingId) {
         DmpInParam param = new DmpInParam();
         JSONObject criteria = new JSONObject();
         JSONObject jsonObject = new JSONObject();
@@ -368,10 +368,10 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         param.setProjectId(projectId);
         param.setCondition(criteria);
         DmpResult<JSONArray> jsonArrayDmpResult = dmpFeignClient.listObjectDataFeign(param);
-        return JsonResult.Success().setData(jsonArrayDmpResult.getData());
+        return jsonArrayDmpResult.getData();
     }
 
-    public JsonResult queryBuilding(String projectId) {
+    public JSONArray queryBuilding(String projectId) {
         DmpInParam param = new DmpInParam();
         JSONObject criteria = new JSONObject();
         JSONObject jsonObject = new JSONObject();
@@ -380,7 +380,7 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         param.setProjectId(projectId);
         param.setCondition(criteria);
         DmpResult<JSONArray> jsonArrayDmpResult = dmpFeignClient.listObjectDataFeign(param);
-        return JsonResult.Success().setData(jsonArrayDmpResult.getData());
+        return jsonArrayDmpResult.getData();
     }
 
     public void sendSdkPullDataMgsFeign(String projectId){
