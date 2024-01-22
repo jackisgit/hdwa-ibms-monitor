@@ -1,11 +1,14 @@
 package com.redxun.monitor.core.controller;
 
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.dto.SystemOperationLogSaveDto;
 import com.redxun.monitor.core.dto.LogicalGroupingDTO;
 import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
+import com.redxun.monitor.core.dto.TemperatureControlDTO;
 import com.redxun.monitor.core.mapper.EnergyQuotaDataMapper;
 import com.redxun.monitor.core.service.LogicalGroupingServiceImpl;
 import com.redxun.monitor.core.service.LogicalObjectInfoServiceImpl;
@@ -16,11 +19,11 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
-import java.util.Arrays;
-import java.util.List;
+import java.util.*;
 
 /**
  * @author Liurs
@@ -49,6 +52,7 @@ public class OpenApiController {
 
     @Autowired
     SystemOperationLogServiceImpl operationLogService;
+
 
 
     /**
@@ -116,6 +120,44 @@ public class OpenApiController {
     RatedDataVO queryYearSumRatedData(String queryTime, String projectId){
         RatedDataVO yearSumRatedDataVO = ratedDataMapper.queryYearSumRatedData(queryTime,projectId);
         return yearSumRatedDataVO;
+    }
+
+    /**
+     * 查询所有楼层平均温度 （用于无温控点位的广场）
+     * @param projectId
+     * @return
+     */
+    @ApiOperation(value = "查询所有楼层平均温度", notes = "查询所有楼层平均温度-用于无温控点位的广场")
+    @GetMapping("/queryFloorData")
+    public List<TemperatureControlDTO> queryFloorData(String projectId){
+        JSONArray buildingArray = logicalGroupingService.queryBuilding(projectId);
+        Map<String, String> floorMap = new HashMap<>();
+        if (!CollectionUtils.isEmpty(buildingArray)){
+            buildingArray.forEach(building ->{
+                JSONObject buildingObject = JSONObject.parseObject(JSONObject.toJSONString(building));
+                String buildingId = buildingObject.getString("id");
+                JSONArray jsonArray = logicalGroupingService.queryFloor(projectId, buildingId);
+                jsonArray.forEach(floor ->{
+                    JSONObject floorObject = JSONObject.parseObject(JSONObject.toJSONString(floor));
+                    String floorId = floorObject.getString("id");
+                    String floorName = floorObject.getString("localName");
+                    floorMap.put(floorId, floorName);
+                });
+            });
+        }
+        return reportFormCommonService.queryFloorData(projectId, floorMap);
+    }
+
+    /**
+     * 查询指定楼层历史温度 用于无温控点位的广场
+     * @param projectId
+     * @param floorId
+     * @return
+     */
+    @ApiOperation(value = "查询指定楼层历史温度", notes = "查询指定楼层历史温度 用于无温控点位的广场")
+    @GetMapping("/getHourlyTemperature")
+    public List<Map<String, String>> getHourlyTemperature(String projectId, String floorId){
+        return reportFormCommonService.getHourlyTemperature(projectId, floorId);
     }
 
     /**

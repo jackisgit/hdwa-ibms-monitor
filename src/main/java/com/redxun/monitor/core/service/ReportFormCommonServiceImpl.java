@@ -40,6 +40,7 @@ import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URLEncoder;
+import java.text.ParseException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -362,6 +363,45 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
 
         return JsonResult.Success().setData(jsonObject);
     }
+
+    /**
+     * @description: 查询楼层温度 用于无温控点位的广场
+     * @param: queryReportHistoryCurveDto
+     * @return: JsonResult
+     */
+    public List<TemperatureControlDTO>  queryFloorData(String projectId, Map<String, String> floorMap) {
+        List<TemperatureControlDTO>  temperatureList = null;
+        try {
+            String property = "temp";
+            String classCode = "TPS";
+            //获取多个楼层sql
+            List<String> querySql = iotDBUtil.assemblingAvgTempSql(projectId, property, classCode, floorMap);
+            temperatureList  = iotDBUtil.queryAvgTempData(querySql, floorMap);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return temperatureList;
+    }
+
+    /**
+     * @description: 查询指定楼层历史温度 用于无温控点位的广场
+     * @param: projectId
+     * @return: JsonResult
+     */
+    public List<Map<String, String>> getHourlyTemperature(String projectId, String floorId) {
+        String property = "temp";
+        String classCode = "TPS";
+        List<Map<String, String>> list = null;
+        try {
+            String querySql = iotDBUtil.assemblingHourlyAvgTempSql(projectId, property, classCode, floorId);
+            list = iotDBUtil.queryHourlyAvgTempData(querySql, property);
+        } catch (ParseException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
 
     /**
      * @description: 查询单个点位历史曲线（趋势图）
