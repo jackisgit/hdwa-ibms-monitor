@@ -28,4 +28,6 @@ public class TemperatureControlDTO {
     private Integer colour;
 
     private String location;
+
+    private String floorId;
 }
