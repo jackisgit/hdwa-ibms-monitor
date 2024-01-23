@@ -249,6 +249,7 @@ public class IotDBUtil {
                     temperature.setColour(0);
                     temperature.setFloorName(floorMap.get(floorId));
                     temperature.setDataSign(result.doubleValue());
+                    temperature.setFloorId(floorId);
                     temperatureList.add(temperature);
                 }
                 sessionDataSetWrapper.close();
