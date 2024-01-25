@@ -66,7 +66,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                 ProjectInfoVO projectInfoVO = new ProjectInfoVO();
                 JSONObject jsonObject = (JSONObject) o;
                 JSONObject infos = jsonObject.getJSONObject("infos");
-                projectInfoVO.setProjectId(infos.getString("jdProjectId"));
+                projectInfoVO.setProjectId(jsonObject.getString("jdProjectId"));
                 projectInfoVO.setProjectName(jsonObject.getString("name"));
                 projectInfoVO.setLatitude(infos.getDouble("latitude"));
                 projectInfoVO.setLongitude(infos.getDouble("longitude"));
