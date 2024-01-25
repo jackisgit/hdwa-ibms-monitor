@@ -14,6 +14,7 @@ import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.io.Serializable;
+import java.time.LocalTime;
 import java.util.Date;
 
 @Setter
@@ -78,9 +79,9 @@ public class VideoScreen  extends BaseExtEntity<java.lang.String> implements Ser
      * 开始时间（用于大屏控制)
      */
     @TableField(value = "START_TIME_")
-    @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    @JsonFormat(timezone = "GMT+8", pattern = "yyyy-MM-dd HH:mm:ss")
-    private Date startTime;
+    @DateTimeFormat(pattern = "HH:mm:ss")
+    @JsonFormat(timezone = "GMT+8", pattern = "HH:mm:ss")
+    private LocalTime startTime;
     /***
      * 轮询状态（用于大屏控制)
      */

@@ -66,8 +66,8 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         Assert.notEmpty(String.valueOf(projectId), "projectId不能为空");
         Assert.notEmpty(String.valueOf(dictType), "dictType不能为空");
         QueryWrapper<VideoScreen> queryWrapper = new QueryWrapper();
-        queryWrapper.eq("PROJECT_ID_",projectId);
-        queryWrapper.eq("TYPE_",dictType);
+        queryWrapper.lambda().eq(VideoScreen::getProjectId, projectId)
+                .eq(VideoScreen::getType, dictType);
         List<VideoScreen> videoScreen = getBaseMapper().selectList(queryWrapper);
         return  JsonResult.Success().setData(videoScreen);
     }
@@ -178,7 +178,7 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
                 logger.info("定时任务参数：{}", JSONObject.toJSONString(jobDataMap));
                 String jobName = videoScreen.getId() + "_" + monitor.getString("windowNum");
                 //添加定时任务
-                quartzService.addSingleJob(requestParam.getMode(), videoScreen.getStartTime(), 0, jobName, videoScreen.getId(), jobDataMap, VideoWallJob.class);
+                quartzService.addSingleJob(requestParam.getMode(), videoScreen.getStartTime(),  jobName, videoScreen.getId(), jobDataMap, VideoWallJob.class);
             }
         }
         //=====  修改轮询计划状态将状态修改为开始 0：开始 1：结束 增加轮训状态
