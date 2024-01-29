@@ -236,9 +236,9 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
      */
     public List<VideoScreen> queryCameraPlanList(String layout, String projectId) {
         QueryWrapper<VideoScreen> queryWrapper = new QueryWrapper();
-        queryWrapper.eq("LAYOUT_", layout);
-        queryWrapper.eq("PROJECT_ID_", projectId);
-        queryWrapper.eq("TYPE_", "cameraPlan");
+        queryWrapper.lambda().eq(VideoScreen::getLayout, layout);
+        queryWrapper.lambda().eq(VideoScreen::getProjectId, projectId);
+        queryWrapper.lambda().eq(VideoScreen::getType, "cameraPlan");
         List<VideoScreen> videoScreenList = getBaseMapper().selectList(queryWrapper);
         return  videoScreenList;
     }
@@ -258,10 +258,10 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         Assert.notEmpty(String.valueOf(name), "code不能为空");
         Assert.notEmpty(String.valueOf(layout), "layout不能为空");
         QueryWrapper<VideoScreen> queryWrapper = new QueryWrapper();
-        queryWrapper.eq("PROJECT_ID_",projectId);
-        queryWrapper.eq("TYPE_",type);
-        queryWrapper.eq("NAME_",name);
-        queryWrapper.eq("LAYOUT_",layout);
+        queryWrapper.lambda().eq(VideoScreen::getProjectId, projectId);
+        queryWrapper.lambda().eq(VideoScreen::getType, type);
+        queryWrapper.lambda().eq(VideoScreen::getName, name);
+        queryWrapper.lambda().eq(VideoScreen::getLayout, layout);
         VideoScreen videoScreen = getBaseMapper().selectOne(queryWrapper);
         return  JsonResult.Success().setData(videoScreen);
     }

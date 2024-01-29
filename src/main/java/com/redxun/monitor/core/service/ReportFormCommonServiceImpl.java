@@ -5,7 +5,6 @@ import cn.afterturn.easypoi.excel.entity.ExportParams;
 import cn.afterturn.easypoi.excel.entity.enmus.ExcelType;
 import cn.afterturn.easypoi.excel.entity.params.ExcelExportEntity;
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.core.util.StrUtil;
@@ -17,7 +16,6 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.base.Joiner;
-import com.redxun.api.feign.SpaceClient;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.feign.ConfigFeignClient;
@@ -88,8 +86,8 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      */
     public JsonResult<ReportFormCommon> queryReportFormCommon(String projectId, String projectCode) {
         QueryWrapper<ReportFormCommon> queryWrapper = new QueryWrapper();
-        queryWrapper.eq("PROJECT_ID_", projectId).or().eq("PROJECT_ID_", "0");
-        queryWrapper.eq("GROUP_CODE_", projectCode);
+        queryWrapper.lambda().eq(ReportFormCommon::getProjectId, projectId).or().eq(ReportFormCommon::getProjectId, "0");
+        queryWrapper.lambda().eq(ReportFormCommon::getGroupCode, projectCode);
         List<ReportFormCommon> reportFormCommons = getBaseMapper().selectList(queryWrapper);
         return JsonResult.Success().setData(reportFormCommons);
     }

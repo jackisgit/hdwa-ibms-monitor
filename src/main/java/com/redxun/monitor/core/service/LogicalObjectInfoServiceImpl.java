@@ -205,8 +205,8 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
 
     public List<LogicalObjectInfo> listLogicalObjectDTOLocalId(LogicalObjectInfoDTO record) {
         QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq(ObjectUtil.isNotEmpty(record.getProjectId()), "PROJECT_ID_", record.getProjectId())
-        .in(ObjectUtil.isNotEmpty(record.getLogicalGroupingId()), "LOGICAL_GROUPING_ID_", record.getLogicalGroupingId());
+        queryWrapper.lambda().eq(ObjectUtil.isNotEmpty(record.getProjectId()), LogicalObjectInfo::getProjectId, record.getProjectId())
+        .in(ObjectUtil.isNotEmpty(record.getLogicalGroupingId()), LogicalObjectInfo::getLogicalGroupingId, record.getLogicalGroupingId());
         List<LogicalObjectInfo> logicalGroupingList = logicalObjectInfoMapper.selectList(queryWrapper);
         return logicalGroupingList;
 
@@ -219,11 +219,11 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         if(ObjectUtil.isNotEmpty(logicalObjectDTO.getLogicalGroupingId())){
             childByIds = logicalGroupingService.selectChildByIdNotRecursive(logicalObjectDTO.getLogicalGroupingId());
         }
-        queryWrapper.eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getProjectId()), "PROJECT_ID_", logicalObjectDTO.getProjectId())
-                .in(ObjectUtil.isNotEmpty(childByIds), "LOGICAL_GROUPING_ID_", childByIds)
-                .in(ObjectUtil.isNotEmpty(logicalObjectDTO.getLogicalGroupingIds()), "LOGICAL_GROUPING_ID_", logicalObjectDTO.getLogicalGroupingIds())
-                .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getFloorId()), "FLOOR_ID_", logicalObjectDTO.getFloorId())
-                .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()),q -> q.like("OBJ_NAME_", logicalObjectDTO.getKeyWord()).or().like("LOCAL_ID_", logicalObjectDTO.getKeyWord()));
+        queryWrapper.lambda().eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getProjectId()), LogicalObjectInfo::getProjectId, logicalObjectDTO.getProjectId())
+                .in(ObjectUtil.isNotEmpty(childByIds), LogicalObjectInfo::getLogicalGroupingId, childByIds)
+                .in(ObjectUtil.isNotEmpty(logicalObjectDTO.getLogicalGroupingIds()), LogicalObjectInfo::getLogicalGroupingId, logicalObjectDTO.getLogicalGroupingIds())
+                .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getFloorId()), LogicalObjectInfo::getFloorId, logicalObjectDTO.getFloorId())
+                .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()),q -> q.like(LogicalObjectInfo::getObjName, logicalObjectDTO.getKeyWord()).or().like(LogicalObjectInfo::getLocalId, logicalObjectDTO.getKeyWord()));
         IPage pageList = this.getBaseMapper().selectPage(memberPage, queryWrapper);
         JsonPageResult result = JsonPageResult.getSuccess("");
         result.setPageData(pageList);
@@ -255,10 +255,10 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                 .map(object -> (JSON.parseObject(JSON.toJSONString(object))).getString("id"))
                 .collect(Collectors.toList());
         QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getProjectId()), "PROJECT_ID_", logicalObjectDTO.getProjectId())
-                .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getFloorId()), "FLOOR_ID_", logicalObjectDTO.getFloorId())
-                .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getElectricWellId()), "ELECTRIC_WELL_ID_", logicalObjectDTO.getElectricWellId())
-                .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()),q -> q.like("OBJ_NAME_", keyWord));
+        queryWrapper.lambda().eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getProjectId()), LogicalObjectInfo::getProjectId, logicalObjectDTO.getProjectId())
+                .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getFloorId()), LogicalObjectInfo::getFloorId, logicalObjectDTO.getFloorId())
+                .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getElectricWellId()), LogicalObjectInfo::getElectricWellId, logicalObjectDTO.getElectricWellId())
+                .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()),q -> q.like(LogicalObjectInfo::getObjName, keyWord));
         List<String> existIds = logicalObjectInfoMapper.selectList(queryWrapper).stream().map(result -> result.getObjId()).collect(Collectors.toList());
         String [] notExistIds = allIds.stream()
                 .filter(all -> existIds.stream().noneMatch(existId -> existId.equals(all))).toArray(String[]::new);
@@ -409,10 +409,10 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                 .collect(Collectors.toCollection(JSONArray::new));
         List <String> allIds =filterData.stream().map(object -> (JSON.parseObject(JSON.toJSONString(object))).getString("id")) .collect(Collectors.toList());
         QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getProjectId()), "PROJECT_ID_", logicalObjectDTO.getProjectId())
-                .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getFloorId()), "FLOOR_ID_", logicalObjectDTO.getFloorId())
-                .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()), q -> q.like("OBJ_NAME_", keyWord))
-                .in(CollectionUtil.isNotEmpty(allIds), "OBJ_ID_", allIds);
+        queryWrapper.lambda().eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getProjectId()), LogicalObjectInfo::getProjectId, logicalObjectDTO.getProjectId())
+                .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getFloorId()), LogicalObjectInfo::getFloorId, logicalObjectDTO.getFloorId())
+                .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()), q -> q.like(LogicalObjectInfo::getObjName, keyWord))
+                .in(CollectionUtil.isNotEmpty(allIds), LogicalObjectInfo::getObjId, allIds);
         //存在的设备,查询所属编组
         Map<String, List<String>> logicalGroupingIdMap = logicalObjectInfoMapper.selectList(queryWrapper).stream()
                  .collect(Collectors.groupingBy(LogicalObjectInfo::getObjId,
@@ -455,11 +455,12 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             childByIds = logicalGroupingService.selectChildByIdNotRecursive(logicalObjectDTO.getLogicalGroupingId());
         }
         //查询编组下的设备
-        allObjectWrapper.eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getProjectId()), "PROJECT_ID_", logicalObjectDTO.getProjectId())
-                .in(ObjectUtil.isNotEmpty(childByIds), "LOGICAL_GROUPING_ID_", childByIds)
-                .in(ObjectUtil.isNotEmpty(logicalObjectDTO.getLogicalGroupingIds()), "LOGICAL_GROUPING_ID_", logicalObjectDTO.getLogicalGroupingIds())
-                .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getFloorId()), "FLOOR_ID_", logicalObjectDTO.getFloorId())
-                .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()),q -> q.like("OBJ_NAME_", logicalObjectDTO.getKeyWord()).or().like("LOCAL_ID_", logicalObjectDTO.getKeyWord()));
+        allObjectWrapper.lambda().eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getProjectId()), LogicalObjectInfo::getProjectId, logicalObjectDTO.getProjectId())
+                .in(ObjectUtil.isNotEmpty(childByIds), LogicalObjectInfo::getLogicalGroupingId, childByIds)
+                .in(ObjectUtil.isNotEmpty(logicalObjectDTO.getLogicalGroupingIds()), LogicalObjectInfo::getLogicalGroupingId, logicalObjectDTO.getLogicalGroupingIds())
+                .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getFloorId()), LogicalObjectInfo::getFloorId, logicalObjectDTO.getFloorId())
+                .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()),
+                        q -> q.like(LogicalObjectInfo::getObjName, logicalObjectDTO.getKeyWord()).or().like(LogicalObjectInfo::getLocalId, logicalObjectDTO.getKeyWord()));
         List<LogicalObjectInfo> logicalObjectInfos = logicalObjectInfoMapper.selectList(allObjectWrapper);
         List<String> ids = logicalObjectInfos.stream().map(object -> (JSON.parseObject(JSON.toJSONString(object))).getString("objId"))
                 .collect(Collectors.toList());
@@ -468,10 +469,11 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         }
         //查询设备的所属编组
         QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getProjectId()), "PROJECT_ID_", logicalObjectDTO.getProjectId())
-                .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getFloorId()), "FLOOR_ID_", logicalObjectDTO.getFloorId())
-                .in("OBJ_ID_", ids)
-                .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()),q -> q.like("OBJ_NAME_", logicalObjectDTO.getKeyWord()).or().like("LOCAL_ID_", logicalObjectDTO.getKeyWord()));
+        queryWrapper.lambda().eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getProjectId()), LogicalObjectInfo::getProjectId, logicalObjectDTO.getProjectId())
+                .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getFloorId()), LogicalObjectInfo::getFloorId, logicalObjectDTO.getFloorId())
+                .in(LogicalObjectInfo::getObjId, ids)
+                .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()),
+                        q -> q.like(LogicalObjectInfo::getObjName, logicalObjectDTO.getKeyWord()).or().like(LogicalObjectInfo::getLocalId, logicalObjectDTO.getKeyWord()));
         Map<String, List<String>> logicalGroupingIdMap = logicalObjectInfoMapper.selectList(queryWrapper).stream()
                 .collect(Collectors.groupingBy(LogicalObjectInfo::getObjId, Collectors.mapping(LogicalObjectInfo::getLogicalGroupingId, Collectors.toList())));
         List<LogicalObjectInfoDTO> logicalObjectInfoDTOS = new ArrayList<>();
@@ -517,8 +519,8 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         String ibmsClassCode = objectDTO.getIbmsClassCode();
         boolean result = true;
         QueryWrapper<LogicalObjectInfo> deleteWrapper = new QueryWrapper<>();
-        deleteWrapper.in("OBJ_ID_",objectIdList);
-        deleteWrapper.eq("PROJECT_ID_",projectId);
+        deleteWrapper.lambda().in(LogicalObjectInfo::getObjId,objectIdList);
+        deleteWrapper.lambda().eq(LogicalObjectInfo::getProjectId,projectId);
         logicalObjectInfoMapper.delete(deleteWrapper);
         if (CollectionUtil.isNotEmpty(logicalGroupingIdsList)){
             DmpInParam objectParam = new DmpInParam();
@@ -555,13 +557,13 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
 
     public void batchUpdateObjNum(String ibmsSceneCode, String ibmsClassCode) {
         QueryWrapper<LogicalGrouping> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("IBMS_SCENE_CODE_", ibmsSceneCode)
-                    .eq("IBMS_CLASS_CODE_", ibmsClassCode);
+        queryWrapper.lambda().eq(LogicalGrouping::getIbmsSceneCode, ibmsSceneCode)
+                    .eq(LogicalGrouping::getIbmsClassCode, ibmsClassCode);
         List<LogicalGrouping> logicalGroupings = logicalGroupingService.getBaseMapper().selectList(queryWrapper);
        if (CollectionUtil.isNotEmpty(logicalGroupings)){
             for (LogicalGrouping logicalGrouping: logicalGroupings){
                 QueryWrapper<LogicalObjectInfo> queryObjectWrapper = new QueryWrapper<>();
-                queryObjectWrapper.eq("LOGICAL_GROUPING_ID_", logicalGrouping.getLogicalGroupingId());
+                queryObjectWrapper.lambda().eq(LogicalObjectInfo::getLogicalGroupingId, logicalGrouping.getLogicalGroupingId());
                 Integer count = this.getBaseMapper().selectCount(queryObjectWrapper);
                 logicalGrouping.setObjNum(count);
                 logicalGroupingService.updateById(logicalGrouping);

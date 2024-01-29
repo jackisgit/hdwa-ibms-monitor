@@ -67,19 +67,19 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
      */
     public JsonResult<List<LogicalGroupingDTO>> queryLogicalGrouping(LogicalGroupingDTO queryData) {
         QueryWrapper<LogicalGrouping> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq(ObjectUtil.isNotEmpty(queryData.getProjectId()), "PROJECT_ID_", queryData.getProjectId())
-                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsSceneCode()), "IBMS_SCENE_CODE_", queryData.getIbmsSceneCode())
-                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsClassCode()), "IBMS_CLASS_CODE_", queryData.getIbmsClassCode())
-                .eq(ObjectUtil.isNotEmpty(queryData.getFirstCode()), "FIRST_CODE_", queryData.getFirstCode())
-                .eq(ObjectUtil.isNotEmpty(queryData.getSecondCode()), "SECOND_CODE_", queryData.getSecondCode())
-                .eq(ObjectUtil.isNotEmpty(queryData.getParentId()), "PARENT_ID_", queryData.getParentId())
-                .in(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingIds()), "LOGICAL_GROUPING_ID_", queryData.getLogicalGroupingIds())
-                .eq(ObjectUtil.isNotEmpty(queryData.getFloorId()), "FLOOR_ID_", queryData.getFloorId())
-                .like(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingName()), "LOGICAL_GROUPING_NAME_", queryData.getLogicalGroupingName())
-                .eq(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingId()) && !queryData.getRecursive(), "LOGICAL_GROUPING_ID_", queryData.getLogicalGroupingId())
+        queryWrapper.lambda().eq(ObjectUtil.isNotEmpty(queryData.getProjectId()), LogicalGrouping::getProjectId, queryData.getProjectId())
+                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsSceneCode()), LogicalGrouping::getIbmsSceneCode, queryData.getIbmsSceneCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsClassCode()), LogicalGrouping::getIbmsClassCode, queryData.getIbmsClassCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getFirstCode()), LogicalGrouping::getFirstCode, queryData.getFirstCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getSecondCode()), LogicalGrouping::getSecondCode, queryData.getSecondCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getParentId()), LogicalGrouping::getParentId, queryData.getParentId())
+                .in(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingIds()), LogicalGrouping::getLogicalGroupingId, queryData.getLogicalGroupingIds())
+                .eq(ObjectUtil.isNotEmpty(queryData.getFloorId()), LogicalGrouping::getFloorId, queryData.getFloorId())
+                .like(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingName()), LogicalGrouping::getLogicalGroupingName, queryData.getLogicalGroupingName())
+                .eq(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingId()) && !queryData.getRecursive(), LogicalGrouping::getLogicalGroupingId, queryData.getLogicalGroupingId())
                 .and(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingId()) && queryData.getRecursive(), item -> {
-                    item.eq("LOGICAL_GROUPING_ID_", queryData.getLogicalGroupingId()).or().eq("PARENT_ID_", queryData.getLogicalGroupingId());
-                }) .orderBy(true, true, "SEQUENCE_");
+                    item.eq(LogicalGrouping::getLogicalGroupingId, queryData.getLogicalGroupingId()).or().eq(LogicalGrouping::getParentId, queryData.getLogicalGroupingId());
+                }) .orderBy(true, true, LogicalGrouping::getSequence);
         List<LogicalGrouping> logicalGroupings = getBaseMapper().selectList(queryWrapper);
         List<LogicalGroupingDTO> logicalGroupingDTOS = new ArrayList<>();
         for (LogicalGrouping sourceObject :logicalGroupings) {
@@ -406,20 +406,20 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
     public JsonPageResult querySecondLogicalGrouping(LogicalGroupingDTO queryData) {
         QueryWrapper<LogicalGrouping> queryWrapper = new QueryWrapper<>();
 
-        queryWrapper.eq(ObjectUtil.isNotEmpty(queryData.getProjectId()), "PROJECT_ID_", queryData.getProjectId())
-                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsSceneCode()), "IBMS_SCENE_CODE_", queryData.getIbmsSceneCode())
-                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsClassCode()), "IBMS_CLASS_CODE_", queryData.getIbmsClassCode())
-                .eq(ObjectUtil.isNotEmpty(queryData.getFirstCode()), "FIRST_CODE_", queryData.getFirstCode())
-                .eq(ObjectUtil.isNotEmpty(queryData.getSecondCode()), "SECOND_CODE_", queryData.getSecondCode())
-                .like(ObjectUtil.isNotEmpty(queryData.getParentId()),"PARENT_ID_", queryData.getParentId())
-                .ne(ObjectUtil.isEmpty(queryData.getParentId()),"PARENT_ID_", "0")
-                .in(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingIds()), "LOGICAL_GROUPING_ID_", queryData.getLogicalGroupingIds())
-                .eq(ObjectUtil.isNotEmpty(queryData.getFloorId()), "FLOOR_ID_", queryData.getFloorId())
-                .like(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingName()), "LOGICAL_GROUPING_NAME_", queryData.getLogicalGroupingName())
-                .eq(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingId()) && !queryData.getRecursive(), "LOGICAL_GROUPING_ID_", queryData.getLogicalGroupingId())
+        queryWrapper.lambda().eq(ObjectUtil.isNotEmpty(queryData.getProjectId()), LogicalGrouping::getProjectId, queryData.getProjectId())
+                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsSceneCode()), LogicalGrouping::getIbmsSceneCode, queryData.getIbmsSceneCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsClassCode()), LogicalGrouping::getIbmsClassCode, queryData.getIbmsClassCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getFirstCode()), LogicalGrouping::getFirstCode, queryData.getFirstCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getSecondCode()), LogicalGrouping::getSecondCode, queryData.getSecondCode())
+                .like(ObjectUtil.isNotEmpty(queryData.getParentId()),LogicalGrouping::getParentId, queryData.getParentId())
+                .ne(ObjectUtil.isEmpty(queryData.getParentId()),LogicalGrouping::getParentId, "0")
+                .in(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingIds()), LogicalGrouping::getLogicalGroupingId, queryData.getLogicalGroupingIds())
+                .eq(ObjectUtil.isNotEmpty(queryData.getFloorId()),LogicalGrouping::getFloorId , queryData.getFloorId())
+                .like(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingName()), LogicalGrouping::getLogicalGroupingName, queryData.getLogicalGroupingName())
+                .eq(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingId()) && !queryData.getRecursive(), LogicalGrouping::getLogicalGroupingId, queryData.getLogicalGroupingId())
                 .and(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingId()) && queryData.getRecursive(), item -> {
-                    item.eq("LOGICAL_GROUPING_ID_", queryData.getLogicalGroupingId()).or().eq("PARENT_ID_", queryData.getLogicalGroupingId());
-                }) .orderBy(true, true, "SEQUENCE_");
+                    item.eq(LogicalGrouping::getLogicalGroupingId, queryData.getLogicalGroupingId()).or().eq(LogicalGrouping::getParentId, queryData.getLogicalGroupingId());
+                }) .orderBy(true, true, LogicalGrouping::getSequence);
         List<LogicalGrouping> logicalGroupings = getBaseMapper().selectList(queryWrapper);
         List<LogicalGroupingDTO> logicalGroupingDTOS = new ArrayList<>();
         for (LogicalGrouping sourceObject :logicalGroupings) {

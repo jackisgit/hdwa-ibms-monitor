@@ -51,18 +51,18 @@ public class ShiftTypeConfigServiceImpl extends SuperServiceImpl<ShiftTypeConfig
 
     public JsonResult<List<ShiftTypeConfig>> queryShiftTypeConfig(ShiftTypeConfig shiftType) {
         QueryWrapper<ShiftTypeConfig> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("PROJECT_ID_", shiftType.getProjectId())
-                .eq("VALID_", "1")
-        .orderByAsc("SEQUENCE_");
+        queryWrapper.lambda().eq(ShiftTypeConfig::getProjectId, shiftType.getProjectId())
+                .eq(ShiftTypeConfig::getValid, "1")
+        .orderByAsc(ShiftTypeConfig::getSequence);
         List<ShiftTypeConfig> shiftTypeConfigList = shiftTypeConfigMapper.selectList(queryWrapper);
         return JsonResult.Success().setData(shiftTypeConfigList);
     }
 
     public Map<String, String> queryShiftTypeConfigMap(ShiftTypeConfig shiftType) {
         QueryWrapper<ShiftTypeConfig> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("PROJECT_ID_", shiftType.getProjectId())
-                .eq("VALID_", "1")
-                .orderByAsc("SEQUENCE_");
+        queryWrapper.lambda().eq(ShiftTypeConfig::getProjectId, shiftType.getProjectId())
+                .eq(ShiftTypeConfig::getValid, "1")
+                .orderByAsc(ShiftTypeConfig::getSequence);
         List<ShiftTypeConfig> shiftTypeConfigList = shiftTypeConfigMapper.selectList(queryWrapper);
         Map<String, String> shiftTypeMap = new HashMap<>();
         shiftTypeConfigList.forEach(shiftTypeConfig -> {
