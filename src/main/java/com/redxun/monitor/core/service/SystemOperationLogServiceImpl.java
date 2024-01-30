@@ -240,7 +240,9 @@ public class SystemOperationLogServiceImpl {
     @Async("ESBatchInsertTaskExecutor")
     public void insertBatch(List<SystemOperationLogSaveDto> logSaveDtoList) {
         List<IndexQuery> queryList = convertAndBuildLogEntity(logSaveDtoList);
-        elasticsearchRestTemplate.bulkIndex(queryList, elasticsearchRestTemplate.getIndexCoordinatesFor(SystemOperationLog.class));
+        if(!CollectionUtils.isEmpty(queryList)){
+            elasticsearchRestTemplate.bulkIndex(queryList, elasticsearchRestTemplate.getIndexCoordinatesFor(SystemOperationLog.class));
+        }
     }
 
     private List<IndexQuery> convertAndBuildLogEntity(List<SystemOperationLogSaveDto> logSaveDtoList) {
