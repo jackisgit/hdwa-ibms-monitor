@@ -111,20 +111,30 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
         param.setJdProjectId(param.getProjectId());
         param.setProjectId(null);
         param.setType("2");
-        JsonResult predictionInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
-        if (predictionInfo != null && predictionInfo.getData()!=null){
-            JSONObject prediction = JSON.parseObject(JSON.toJSONString(predictionInfo.getData()));
-            tempDay = prediction.getString("tempDay");
-            tempNight = prediction.getString("tempNight");
+        //type=2 查询日出日落时间
+        try {
+            JsonResult predictionInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
+            if (predictionInfo != null && predictionInfo.getData()!=null){
+                JSONObject prediction = JSON.parseObject(JSON.toJSONString(predictionInfo.getData()));
+                tempDay = prediction.getString("tempDay");
+                tempNight = prediction.getString("tempNight");
+            }
+        }catch (Exception e){
+            log.error("调用中台[getWeatherNewInfoByjdProjectId]查询天气接口失败, param: " + JSONUtil.toJsonStr(param) + ", msg: " + e.getMessage(), e);
         }
+        //type=1 查询当前天气情况
         param.setType("1");
-        JsonResult  actualInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
-        if (actualInfo != null && predictionInfo.getData()!=null) {
-            JSONObject actual = JSON.parseObject(JSON.toJSONString(actualInfo.getData()));
-            actual.put("tempDay", tempDay);
-            actual.put("tempNight", tempNight);
-            return JsonResult.Success().setData(actual);
+        try {
+            JsonResult  actualInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
+            if (actualInfo != null && actualInfo.getData()!=null) {
+                JSONObject actual = JSON.parseObject(JSON.toJSONString(actualInfo.getData()));
+                actual.put("tempDay", tempDay);
+                actual.put("tempNight", tempNight);
+                return JsonResult.Success().setData(actual);
+            }
+        }catch (Exception e){
+            log.error("调用中台[getWeatherNewInfoByjdProjectId]查询天气接口失败, param: " + JSONUtil.toJsonStr(param) + ", msg: " + e.getMessage(), e);
         }
-        return JsonResult.Fail("查询天气信息失败");
+        return JsonResult.Fail("调用中台天气接口失败");
     }
 }
