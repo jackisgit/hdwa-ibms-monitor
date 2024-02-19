@@ -22,6 +22,8 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.context.config.annotation.RefreshScope;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -35,6 +37,7 @@ import java.util.stream.Collectors;
  */
 @Service
 @Slf4j
+@RefreshScope
 public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRole> implements BaseService<UserRole> {
     @Autowired
     private SystemDiagramClient systemDiagramClient;
@@ -44,9 +47,9 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
     private UserClient userClient;
     @Autowired
     StringRedisTemplate redisTemplate;
-    @NacosValue(value = "${wzt.getLoginUserAndMenu.url}", autoRefreshed = true)
+    @Value("${wzt.getLoginUserAndMenu.url}")
     private String getLoginUserAndMenuUrl;
-    @NacosValue(value = "${wzt.huiyun.appId}", autoRefreshed = true)
+    @Value("${wzt.huiyun.appId}")
     private String wztHuiyunAppId;
 
 
