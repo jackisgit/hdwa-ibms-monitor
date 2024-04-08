@@ -91,6 +91,20 @@ public class HomePageController extends BaseController<StaticFiles> {
         return staticFilesService.queryWeather(param);
     }
 
+
+
+    /**
+     * 查询区间天气信息
+     *
+     * @param param
+     * @return
+     */
+    @ApiOperation(value = "查询区间天气信息", tags = {"查询区间天气信息"}, notes = "查询区间天气信息")
+    @PostMapping("/queryWeatherSection")
+    public JsonResult queryWeatherSection(@RequestBody WeatherInterfaceDTO param) {
+        return staticFilesService.queryWeatherSection(param);
+    }
+
     /**
      * @description: 用于边端sdk验证权限
      * @return: String
