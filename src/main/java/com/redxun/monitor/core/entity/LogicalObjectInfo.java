@@ -89,6 +89,12 @@ public class LogicalObjectInfo  extends BaseExtEntity<java.lang.String> {
     @TableField(value = "FLOOR_SEQUENCE_ID_")
     private String floorSequenceId;
 
+    /**
+     * 电井id
+     */
+    @TableField(value = "ELECTRIC_WELL_ID_")
+    private String electricWellId;
+
     /***
      * 空间id
      */
