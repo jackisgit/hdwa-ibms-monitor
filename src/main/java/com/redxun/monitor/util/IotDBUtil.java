@@ -11,6 +11,7 @@ import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.monitor.config.IotdbConfig;
 import com.redxun.monitor.constants.DataConstant;
 import com.redxun.monitor.core.dto.*;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.apache.iotdb.isession.IDataIterator;
 import org.apache.iotdb.rpc.IoTDBConnectionException;
@@ -21,6 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
@@ -30,6 +32,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 @Service
 public class IotDBUtil {
 
@@ -89,9 +92,6 @@ public class IotDBUtil {
         }
         return list;
     }
-
-
-
 
 
     public List<Map<String, String>> queryDataOriginal(String sql, ReportFormDataDTO equipListRequestDto) {
@@ -223,7 +223,7 @@ public class IotDBUtil {
         return jsonObject;
     }
 
-    public List<TemperatureControlDTO>  queryAvgTempData(List<String> sqlList, Map<String, String> floorMap) {
+    public List<TemperatureControlDTO> queryAvgTempData(List<String> sqlList, Map<String, String> floorMap) {
         SessionDataSetWrapper sessionDataSetWrapper = null;
         SessionPool sessionPool = iotdbConfig.getSessionPool();
         List<TemperatureControlDTO> temperatureList = new ArrayList<>();
@@ -416,7 +416,7 @@ public class IotDBUtil {
 
     public List<String> assemblingAvgTempSql(String projectId, String property, String classCode, Map<String, String> floorMap) throws ParseException {
         List<String> sqlList = new ArrayList<>();
-        for (String floorId :floorMap.keySet()) {
+        for (String floorId : floorMap.keySet()) {
             StringBuffer sql = new StringBuffer("select ");
             sql.append("last(");
             sql.append(property);
@@ -573,7 +573,6 @@ public class IotDBUtil {
     }
 
 
-
     /**
      * 切割楼层ID
      *
@@ -631,8 +630,8 @@ public class IotDBUtil {
         return value;
     }
 
-    public String assemblingDmpSql(String deviceId, List<String> property){
-        long nowTime = System.currentTimeMillis()-3600;
+    public String assemblingDmpSql(String deviceId, List<String> property) {
+        long nowTime = System.currentTimeMillis() - 3600;
         String column = String.join(",", property);
         StringBuffer sql = new StringBuffer("select last ");
         sql.append(column);
@@ -655,7 +654,7 @@ public class IotDBUtil {
             while (iterator.next()) {
 
             }
-            if (CollectionUtil.isNotEmpty(columnNames)){
+            if (CollectionUtil.isNotEmpty(columnNames)) {
                 return columnNames.size();
             }
         } catch (IoTDBConnectionException e) {
@@ -688,6 +687,10 @@ public class IotDBUtil {
         SessionDataSetWrapper sessionDataSetWrapper = null;
         try {
             sessionDataSetWrapper = iotdbConfig.getSessionPool().executeLastDataQuery(pathList);
+            if (sessionDataSetWrapper == null) {
+                log.info("未获取到iotdb连接");
+                return new ArrayList<>();
+            }
             IDataIterator iterator = sessionDataSetWrapper.iterator();
             while (iterator.next()) {
                 for (ProjectPointDto pointDto : projectDeviceDto.getData()) {
