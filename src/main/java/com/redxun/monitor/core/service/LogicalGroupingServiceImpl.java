@@ -380,6 +380,27 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         return JsonResult.Success().setData(jsonArrayDmpResult.getData());
     }
 
+
+    /**
+     * 查询楼层下的设备
+     * @param projectId
+     * @param floorId
+     * @param classCode
+     * @return
+     */
+    public JsonResult queryFloorEquipment(String projectId, String floorId,String classCode) {
+        DmpInParam param = new DmpInParam();
+        JSONObject criteria = new JSONObject();
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("classCode", classCode);
+        jsonObject.put("floorId", floorId);
+        criteria.put("criteria",jsonObject);
+        param.setProjectId(projectId);
+        param.setCondition(criteria);
+        DmpResult<JSONArray> jsonArrayDmpResult = dmpFeignClient.listObjectDataFeign(param);
+        return JsonResult.Success().setData(jsonArrayDmpResult.getData());
+    }
+
     public JsonResult queryBuilding(String projectId) {
         DmpInParam param = new DmpInParam();
         JSONObject criteria = new JSONObject();
