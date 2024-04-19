@@ -1,7 +1,6 @@
 package com.redxun.monitor.core.dto;
 
 import com.alibaba.fastjson.JSONObject;
-import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 import java.util.Date;
 import java.util.List;
@@ -80,6 +79,11 @@ public class LogicalObjectInfoDTO {
      */
     private String floorId;
 
+    /**
+     * 电井id
+     */
+    private String electricWellId;
+
     /***
      * 空间id
      */
@@ -136,6 +140,11 @@ public class LogicalObjectInfoDTO {
     private List<String> logicalGroupingIds;
 
     /***
+     * 设备id集合
+     */
+    private List<String> objectIds;
+
+    /***
      * 页大小
      */
     private transient Integer size = 1000;
@@ -159,11 +168,6 @@ public class LogicalObjectInfoDTO {
      * 所属模块名称
      */
     private String belongPowerBoxName;
-
-    /***
-     * 对象id集合
-     */
-    private List<String> objIds;
 
     /***
      * 场景code

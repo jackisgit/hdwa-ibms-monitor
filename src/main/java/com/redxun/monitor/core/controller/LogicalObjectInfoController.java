@@ -51,6 +51,7 @@ public class LogicalObjectInfoController extends BaseController<LogicalObjectInf
         return logicalObjectService.queryLogicalObjectNotGrouping(logicalObjectDTO);
     }
 
+    //TODO 删除
     @ApiOperation(value = "修改逻辑编组", notes = "根据条件修改逻辑编组")
     @PostMapping("/updateLogicalObject")
     public JsonResult updateLogicalObject(@RequestBody LogicalObjectInfoDTO queryData) throws Exception {
@@ -75,6 +76,26 @@ public class LogicalObjectInfoController extends BaseController<LogicalObjectInf
                                           @RequestParam String ibmsSceneCode,
                                           @RequestParam String ibmsClassCode) {
         return logicalObjectService.selectCountByEquipType(projectId, ibmsSceneCode, ibmsClassCode);
+    }
+
+
+
+    @ApiOperation(value = "查询全部设备及一级编组", notes = "查询空调末端一级逻辑编组下全部设备")
+    @PostMapping("/queryLogicalObjectAllGrouping")
+    public JsonPageResult queryLogicalObjectAllGrouping(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) {
+        return logicalObjectService.queryLogicalObjectAllGrouping(logicalObjectDTO);
+    }
+
+    @ApiOperation(value = "查询一级编组设备", notes = "查询一级编组设备")
+    @PostMapping("/queryObjectByLogicalGrouping")
+    public JsonPageResult queryObjectByLogicalGrouping(@Valid @RequestBody LogicalObjectInfoDTO logicalObjectDTO) {
+        return logicalObjectService.queryObjectByLogicalGrouping(logicalObjectDTO);
+    }
+
+    @ApiOperation(value = "修改逻辑编组", notes = "根据条件修改逻辑编组(空调末端)")
+    @PostMapping("/batchUpdateLogicalObject")
+    public JsonResult batchUpdateLogicalObject(@RequestBody LogicalObjectInfoDTO objectDTO) throws Exception {
+        return logicalObjectService.batchUpdateLogicalObject(objectDTO);
     }
 }
 

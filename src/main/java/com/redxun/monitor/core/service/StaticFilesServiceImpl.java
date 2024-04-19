@@ -12,21 +12,24 @@ import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
 import com.redxun.core.feign.ConfigFeignClient;
-import com.redxun.monitor.core.entity.XjwbwotDat;
-import com.redxun.monitor.feign.SystemDiagramClient;
 import com.redxun.monitor.core.entity.StaticFiles;
+import com.redxun.monitor.core.entity.XjwbwotDat;
 import com.redxun.monitor.core.mapper.StaticFilesMapper;
 import com.redxun.monitor.core.model.StaticFileModel;
+import com.redxun.monitor.feign.SystemDiagramClient;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
 import javax.annotation.Resource;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
-* [系统图维护]业务服务类
-*/
+ * [系统图维护]业务服务类
+ */
 @Service
 public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, StaticFiles> implements BaseService<StaticFiles> {
 
@@ -45,6 +48,9 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
     @Autowired
     private ConfigFeignClient configFeignClient;
 
+    private static final String PREDICT_DATE = "predictDate";
+    private static final String TEMP_DAY = "tempDay";
+
     @Override
     public BaseDao<StaticFiles> getRepository() {
         return staticFilesMapper;
@@ -58,7 +64,7 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
      */
     public JsonResult<StaticFileModel> querySubsystemUrl(String projectId) {
         if (StringUtils.isEmpty(projectId)) {
-            return  JsonResult.Fail( "项目id不可为空!");
+            return JsonResult.Fail("项目id不可为空!");
         }
         return systemDiagramClient.querySubsystemUrl(projectId);
     }
@@ -70,7 +76,7 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
      */
     public JsonResult queryProjectInfo(List<String> projectId) {
         if (CollectionUtil.isEmpty(projectId)) {
-            return  JsonResult.Fail("项目id不可为空!");
+            return JsonResult.Fail("项目id不可为空!");
         }
         return spaceClient.getObjectByJdProjectIdList(projectId);
     }
@@ -83,7 +89,7 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
      */
     public JsonResult queryEngineInfo(String projectId) {
         if (StringUtils.isEmpty(projectId)) {
-            return  JsonResult.Fail("项目id不可为空!");
+            return JsonResult.Fail("项目id不可为空!");
         }
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
         String plazaid = projectMap.get(projectId);
@@ -114,27 +120,59 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
         //type=2 查询日出日落时间
         try {
             JsonResult predictionInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
-            if (predictionInfo != null && predictionInfo.getData()!=null){
+            if (predictionInfo != null && predictionInfo.getData() != null) {
                 JSONObject prediction = JSON.parseObject(JSON.toJSONString(predictionInfo.getData()));
-                tempDay = prediction.getString("tempDay");
+                tempDay = prediction.getString(TEMP_DAY);
                 tempNight = prediction.getString("tempNight");
             }
-        }catch (Exception e){
+        } catch (Exception e) {
             log.error("调用中台[getWeatherNewInfoByjdProjectId]查询天气接口失败, param: " + JSONUtil.toJsonStr(param) + ", msg: " + e.getMessage(), e);
         }
         //type=1 查询当前天气情况
         param.setType("1");
         try {
-            JsonResult  actualInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
-            if (actualInfo != null && actualInfo.getData()!=null) {
+            JsonResult actualInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
+            if (actualInfo != null && actualInfo.getData() != null) {
                 JSONObject actual = JSON.parseObject(JSON.toJSONString(actualInfo.getData()));
                 actual.put("tempDay", tempDay);
                 actual.put("tempNight", tempNight);
                 return JsonResult.Success().setData(actual);
             }
-        }catch (Exception e){
+        } catch (Exception e) {
             log.error("调用中台[getWeatherNewInfoByjdProjectId]查询天气接口失败, param: " + JSONUtil.toJsonStr(param) + ", msg: " + e.getMessage(), e);
         }
         return JsonResult.Fail("调用中台天气接口失败");
+    }
+
+
+    /**
+     * 调用中台查询天气区间信息接口
+     *
+     * @param param
+     * @return
+     */
+    public JsonResult queryWeatherSection(WeatherInterfaceDTO param) {
+        if (StringUtils.isEmpty(param.getJdProjectId())) {
+            return JsonResult.Fail("项目id不可为空!");
+        }
+        try {
+            JsonResult data = weatherClient.getWeatherInfo(param);
+            if (data == null || data.getData() == null || data.getCode() == 500) {
+                log.error("调用中台天气区间接口失败" + data);
+                return JsonResult.Fail("调用中台天气区间接口失败");
+            }
+            List<HashMap<String, Object>> listData = (List<HashMap<String, Object>>) data.getData();
+            List<Map<String, Object>> resData = new ArrayList<>(listData.size());
+            listData.forEach(stringObjectHashMap -> {
+                Map<String, Object> map = new HashMap<>(2);
+                map.put(PREDICT_DATE, stringObjectHashMap.get(PREDICT_DATE));
+                map.put(TEMP_DAY, stringObjectHashMap.get(TEMP_DAY));
+                resData.add(map);
+            });
+            return JsonResult.Success().setData(resData);
+        } catch (Exception e) {
+            log.error("调用中台[getWeatherInfo]查询天气区间接口失败, param: " + JSONUtil.toJsonStr(param) + ", msg: " + e.getMessage(), e);
+        }
+        return JsonResult.Fail("调用中台天气区间接口失败");
     }
 }
