@@ -1,5 +1,6 @@
 package com.redxun.monitor.util;
 
+import java.text.SimpleDateFormat;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -71,5 +72,12 @@ public class DateConvertUtil {
 
     public static LocalDateTime parse(String dateStr) {
         return LocalDateTime.parse(dateStr, FORMATTER);
+    }
+
+    public static String timestampToDateString(long timestamp) {
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm");
+        Date date = new Date(timestamp);
+        String formattedDate = sdf.format(date);
+        return formattedDate;
     }
 }

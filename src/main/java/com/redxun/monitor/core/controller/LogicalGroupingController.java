@@ -1,5 +1,6 @@
 package com.redxun.monitor.core.controller;
 
+import com.alibaba.fastjson.JSONArray;
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonPageResult;
@@ -89,14 +90,16 @@ public class LogicalGroupingController extends BaseController<LogicalGrouping> {
     @ApiOperation(value = "查询项目下建筑", notes = "照明编组建筑接口")
     @PostMapping("/queryBuilding")
     public JsonResult queryBuilding(@RequestParam String projectId) {
-        return logicalGroupingService.queryBuilding(projectId);
+        JSONArray jsonArray = logicalGroupingService.queryBuilding(projectId);
+        return JsonResult.Success().setData(jsonArray);
     }
 
     @ApiOperation(value = "查询楼层接口", notes = "照明编组楼层接口")
     @PostMapping("/queryFloor")
     public JsonResult queryFloor(@RequestParam String projectId,
-                                @RequestParam String buildingId) {
-        return logicalGroupingService.queryFloor(projectId, buildingId);
+                                 @RequestParam String buildingId) {
+        JSONArray jsonArray = logicalGroupingService.queryFloor(projectId, buildingId);
+        return  JsonResult.Success().setData(jsonArray);
     }
 
     @ApiOperation(value = "查询楼层电井接口", notes = "照明编组楼层接口")
@@ -104,6 +107,22 @@ public class LogicalGroupingController extends BaseController<LogicalGrouping> {
     public JsonResult queryElectricWell(@RequestParam String projectId,
                                              @RequestParam String floorId) {
         return logicalGroupingService.queryElectricWell(projectId, floorId);
+    }
+
+    /**
+     * 查询楼层下的设备接口
+     *
+     * @param projectId
+     * @param floorId
+     * @param classCode
+     * @return
+     */
+    @ApiOperation(value = "查询楼层下的设备接口", notes = "查询楼层下的设备接口")
+    @PostMapping("/queryFloorEquipment")
+    public JsonResult queryFloorEquipment(@RequestParam String projectId,
+                                          @RequestParam String floorId,
+                                          @RequestParam String classCode) {
+        return logicalGroupingService.queryFloorEquipment(projectId, floorId, classCode);
     }
 
     @ApiOperation(value = "验证唯一", notes = "验证同一电井下的分类代码分类编号唯一")

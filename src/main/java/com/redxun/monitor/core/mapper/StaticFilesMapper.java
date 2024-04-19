@@ -14,5 +14,5 @@ import java.util.List;
 @Mapper
 public interface StaticFilesMapper extends BaseDao<StaticFiles> {
 
-    List<XjwbwotDat> queryEngineInfo(@Param("projectId") String projectId);
+    List<XjwbwotDat> queryEngineInfo(@Param("plazaid") String plazaid);
 }

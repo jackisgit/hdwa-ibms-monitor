@@ -33,7 +33,7 @@ public class HandoverRecord  extends BaseExtEntity<java.lang.String>  {
      *  交接班记录唯一标识
      */
     @TableId(value = "HANDOVER_SHIFT_ID_",type = IdType.ASSIGN_ID)
-	private String handoverShiftId;
+    private String handoverShiftId;
 
     /***
      * 项目ID
