@@ -9,8 +9,10 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
+import com.redxun.common.base.entity.JsonPageResult;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
 import com.redxun.core.dto.SystemOperationLogSaveDto;
@@ -65,31 +67,25 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
      */
     public JsonResult<List<LogicalGroupingDTO>> queryLogicalGrouping(LogicalGroupingDTO queryData) {
         QueryWrapper<LogicalGrouping> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq(ObjectUtil.isNotEmpty(queryData.getProjectId()), "PROJECT_ID_", queryData.getProjectId())
-                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsSceneCode()), "IBMS_SCENE_CODE_", queryData.getIbmsSceneCode())
-                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsClassCode()), "IBMS_CLASS_CODE_", queryData.getIbmsClassCode())
-                .eq(ObjectUtil.isNotEmpty(queryData.getFirstCode()), "FIRST_CODE_", queryData.getFirstCode())
-                .eq(ObjectUtil.isNotEmpty(queryData.getSecondCode()), "SECOND_CODE_", queryData.getSecondCode())
-                .eq(ObjectUtil.isNotEmpty(queryData.getParentId()), "PARENT_ID_", queryData.getParentId())
-                .in(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingIds()), "LOGICAL_GROUPING_ID_", queryData.getLogicalGroupingIds())
-                .eq(ObjectUtil.isNotEmpty(queryData.getFloorId()), "FLOOR_ID_", queryData.getFloorId())
-                .like(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingName()), "LOGICAL_GROUPING_NAME_", queryData.getLogicalGroupingName())
-                .eq(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingId()) && !queryData.getRecursive(), "LOGICAL_GROUPING_ID_", queryData.getLogicalGroupingId())
+        queryWrapper.lambda().eq(ObjectUtil.isNotEmpty(queryData.getProjectId()), LogicalGrouping::getProjectId, queryData.getProjectId())
+                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsSceneCode()), LogicalGrouping::getIbmsSceneCode, queryData.getIbmsSceneCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsClassCode()), LogicalGrouping::getIbmsClassCode, queryData.getIbmsClassCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getFirstCode()), LogicalGrouping::getFirstCode, queryData.getFirstCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getSecondCode()), LogicalGrouping::getSecondCode, queryData.getSecondCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getParentId()), LogicalGrouping::getParentId, queryData.getParentId())
+                .in(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingIds()), LogicalGrouping::getLogicalGroupingId, queryData.getLogicalGroupingIds())
+                .eq(ObjectUtil.isNotEmpty(queryData.getFloorId()), LogicalGrouping::getFloorId, queryData.getFloorId())
+                .like(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingName()), LogicalGrouping::getLogicalGroupingName, queryData.getLogicalGroupingName())
+                .eq(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingId()) && !queryData.getRecursive(), LogicalGrouping::getLogicalGroupingId, queryData.getLogicalGroupingId())
                 .and(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingId()) && queryData.getRecursive(), item -> {
-                    item.eq("LOGICAL_GROUPING_ID_", queryData.getLogicalGroupingId()).or().eq("PARENT_ID_", queryData.getLogicalGroupingId());
-                }) .orderBy(true, true, "SEQUENCE_");
+                    item.eq(LogicalGrouping::getLogicalGroupingId, queryData.getLogicalGroupingId()).or().eq(LogicalGrouping::getParentId, queryData.getLogicalGroupingId());
+                }) .orderBy(true, true, LogicalGrouping::getSequence);
         List<LogicalGrouping> logicalGroupings = getBaseMapper().selectList(queryWrapper);
         List<LogicalGroupingDTO> logicalGroupingDTOS = new ArrayList<>();
         for (LogicalGrouping sourceObject :logicalGroupings) {
             LogicalGroupingDTO targetObject = new LogicalGroupingDTO();
             BeanUtils.copyProperties(sourceObject, targetObject);
             logicalGroupingDTOS.add(targetObject);
-        }
-        for (LogicalGroupingDTO logicalGroupingDTO : logicalGroupingDTOS) {
-            QueryWrapper<LogicalGrouping> querSecondLogicCount = new QueryWrapper<LogicalGrouping>();
-            querSecondLogicCount.eq("PARENT_ID_",logicalGroupingDTO.getLogicalGroupingId());
-            Integer count = getBaseMapper().selectCount(querSecondLogicCount);
-            logicalGroupingDTO.setSecondLogicNum(count);
         }
         return  JsonResult.Success().setData(logicalGroupingDTOS);
     }
@@ -110,12 +106,11 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
 
 
     /**
-     *
+     *新加一级编组的时候 加一个parentId是0的参数。
+     * 如果在指定一级编组下新加二级编组的时候，parentId就传一级编组ID
+     * 如果在所有设备下新加二级编组的时候，parentId就不传
      */
     public JsonResult saveLogicalGrouping(LogicalGroupingDTO queryData) throws Exception {
-        if (ObjectUtil.isEmpty(queryData.getParentId())) {
-            queryData.setParentId("0");
-        }
         LogicalGrouping logicalGrouping=new LogicalGrouping();
         BeanUtils.copyProperties(queryData, logicalGrouping);
         if (!ObjectUtil.isAllEmpty(queryData.getFloorId(), queryData.getFloorName(), queryData.getFloorSequenceId())) {
@@ -123,6 +118,7 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
             groupExtra.put("floorId", queryData.getFloorId());
             groupExtra.put("floorName", queryData.getFloorName());
             groupExtra.put("floorSequenceId", queryData.getFloorSequenceId());
+            groupExtra.put("electricWellId", queryData.getElectricWellId());
             logicalGrouping.setGroupExtra(groupExtra);
         }
         boolean result = save(logicalGrouping);
@@ -371,6 +367,39 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         return jsonArrayDmpResult.getData();
     }
 
+    public JsonResult queryElectricWell(String projectId, String floorId) {
+        DmpInParam param = new DmpInParam();
+        JSONObject criteria = new JSONObject();
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("classCode", "GeneralZone");
+        jsonObject.put("floorId", floorId);
+        criteria.put("criteria",jsonObject);
+        param.setProjectId(projectId);
+        param.setCondition(criteria);
+        DmpResult<JSONArray> jsonArrayDmpResult = dmpFeignClient.listObjectDataFeign(param);
+        return JsonResult.Success().setData(jsonArrayDmpResult.getData());
+    }
+
+    /**
+     * 查询楼层下的设备
+     * @param projectId
+     * @param floorId
+     * @param classCode
+     * @return
+     */
+    public JsonResult queryFloorEquipment(String projectId, String floorId,String classCode) {
+        DmpInParam param = new DmpInParam();
+        JSONObject criteria = new JSONObject();
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("classCode", classCode);
+        jsonObject.put("floorId", floorId);
+        criteria.put("criteria",jsonObject);
+        param.setProjectId(projectId);
+        param.setCondition(criteria);
+        DmpResult<JSONArray> jsonArrayDmpResult = dmpFeignClient.listObjectDataFeign(param);
+        return JsonResult.Success().setData(jsonArrayDmpResult.getData());
+    }
+
     public JSONArray queryBuilding(String projectId) {
         DmpInParam param = new DmpInParam();
         JSONObject criteria = new JSONObject();
@@ -387,5 +416,91 @@ public class LogicalGroupingServiceImpl extends SuperServiceImpl<LogicalGrouping
         DmpInParam dmpInParam = new DmpInParam();
         dmpInParam.setProjectId(projectId);
         dmpFeignClient.sendSdkPullDataMgsFeign(dmpInParam);
+    }
+
+    /***
+     *  根据一级编组ID查询照明二级逻辑编组
+     * @param queryData
+     * @return
+     */
+    public JsonPageResult querySecondLogicalGrouping(LogicalGroupingDTO queryData) {
+        QueryWrapper<LogicalGrouping> queryWrapper = new QueryWrapper<>();
+
+        queryWrapper.lambda().eq(ObjectUtil.isNotEmpty(queryData.getProjectId()), LogicalGrouping::getProjectId, queryData.getProjectId())
+                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsSceneCode()), LogicalGrouping::getIbmsSceneCode, queryData.getIbmsSceneCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getIbmsClassCode()), LogicalGrouping::getIbmsClassCode, queryData.getIbmsClassCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getFirstCode()), LogicalGrouping::getFirstCode, queryData.getFirstCode())
+                .eq(ObjectUtil.isNotEmpty(queryData.getSecondCode()), LogicalGrouping::getSecondCode, queryData.getSecondCode())
+                .like(ObjectUtil.isNotEmpty(queryData.getParentId()),LogicalGrouping::getParentId, queryData.getParentId())
+                .ne(ObjectUtil.isEmpty(queryData.getParentId()),LogicalGrouping::getParentId, "0")
+                .in(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingIds()), LogicalGrouping::getLogicalGroupingId, queryData.getLogicalGroupingIds())
+                .eq(ObjectUtil.isNotEmpty(queryData.getFloorId()),LogicalGrouping::getFloorId , queryData.getFloorId())
+                .like(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingName()), LogicalGrouping::getLogicalGroupingName, queryData.getLogicalGroupingName())
+                .eq(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingId()) && !queryData.getRecursive(), LogicalGrouping::getLogicalGroupingId, queryData.getLogicalGroupingId())
+                .and(ObjectUtil.isNotEmpty(queryData.getLogicalGroupingId()) && queryData.getRecursive(), item -> {
+                    item.eq(LogicalGrouping::getLogicalGroupingId, queryData.getLogicalGroupingId()).or().eq(LogicalGrouping::getParentId, queryData.getLogicalGroupingId());
+                }) .orderBy(true, true, LogicalGrouping::getSequence);
+        List<LogicalGrouping> logicalGroupings = getBaseMapper().selectList(queryWrapper);
+        List<LogicalGroupingDTO> logicalGroupingDTOS = new ArrayList<>();
+        for (LogicalGrouping sourceObject :logicalGroupings) {
+            LogicalGroupingDTO targetObject = new LogicalGroupingDTO();
+            BeanUtils.copyProperties(sourceObject, targetObject);
+            String parentId = sourceObject.getParentId();
+            if (StringUtils.isNotEmpty(parentId)){
+                List<String> logicalGroupingIds = Arrays.asList(parentId.split(","));
+                targetObject.setLogicalGroupingIds(logicalGroupingIds);
+            }
+            logicalGroupingDTOS.add(targetObject);
+        }
+        Integer page = queryData.getPage();
+        Integer size = queryData.getSize();
+        int totalSize = logicalGroupingDTOS.size();
+        Page<LogicalGroupingDTO> pageResult = null;
+        if (page != null && size != null) {
+            Integer skip = (page - 1) * size;
+            logicalGroupingDTOS = logicalGroupingDTOS.stream().skip(skip).limit(size).collect(Collectors.toList());
+            pageResult = new Page<>(page, size, totalSize);
+        }
+        pageResult.setRecords(logicalGroupingDTOS);
+        JsonPageResult success = JsonPageResult.getSuccess("");
+        success.setPageData(pageResult);
+        return success;
+    }
+
+    public JsonResult updateSecondLogicalGrouping(LogicalGroupingDTO paramData) {
+        try {
+            List<String> logicalGroupingIds = paramData.getLogicalGroupingIds();
+            String parentId = paramData.getParentId();
+            for (String logicalGroupingId : logicalGroupingIds) {
+                LogicalGrouping logicalGrouping = new LogicalGrouping();
+                logicalGrouping.setLogicalGroupingId(logicalGroupingId);
+                if (StringUtils.isEmpty(paramData.getParentId())) {
+                    logicalGrouping.setParentId("");
+                } else {
+                    logicalGrouping.setParentId(parentId);
+                }
+                getBaseMapper().updateById(logicalGrouping);
+            }
+        } catch(Exception e){
+           return JsonResult.Success().setData("修改成功");
+        }
+        return JsonResult.Success().setData("修改成功");
+    }
+
+
+    public JsonResult checkClassNumber(LogicalGrouping queryData) {
+        QueryWrapper<LogicalGrouping> queryWrapper = new QueryWrapper<>();
+        String firstCode = queryData.getFirstCode();
+        String secondCode = (queryData.getSecondCode() == null) ? "" : queryData.getSecondCode();
+        queryWrapper.lambda().eq(StringUtils.isNotEmpty(firstCode) ,LogicalGrouping::getFirstCode, firstCode)
+                .eq(StringUtils.isNotEmpty(secondCode) ,LogicalGrouping::getSecondCode, secondCode)
+                .eq(StringUtils.isEmpty(secondCode) ,LogicalGrouping::getSecondCode, "")
+                .eq(StringUtils.isNotEmpty(queryData.getElectricWellId()) ,LogicalGrouping::getElectricWellId, queryData.getElectricWellId())
+                .eq(StringUtils.isNotEmpty(queryData.getProjectId()) ,LogicalGrouping::getProjectId, queryData.getProjectId());
+        Integer count = logicalGroupingMapper.selectCount(queryWrapper);
+        if (count == 0){
+            return JsonResult.Success().setData("验证通过");
+        }
+        return JsonResult.Success().setData(StrUtil.format(  "编码{}已存在", firstCode+secondCode));
     }
 }
