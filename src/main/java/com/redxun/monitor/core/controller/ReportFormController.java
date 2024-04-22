@@ -46,15 +46,27 @@ public class ReportFormController {
     }
 
     /**
-     * 查询设备类型下-设备列表信息
+     * 查询设备类型下-设备列表信息(常用报表)
      *
      * @param equipListRequestDto
      * @return
      */
-    @ApiOperation(value = "查询设备类型下-设备列表信息", notes = "查询设备类型下-设备列表信息")
+    @ApiOperation(value = "查询设备类型下-设备列表信息", notes = "查询设备类型下-设备列表信息(常用报表)")
     @PostMapping("/queryEquipListByClassCode")
     public JsonResult<EquipListModel> queryEquipListByClassCode(@RequestBody EquipListRequestDTO equipListRequestDto) {
         return reportFormCommonService.queryEquipListByClassCode(equipListRequestDto);
+    }
+
+    /**
+     * 查询设备类型下-设备列表信息
+     * 传ibmsClassCode和ibmsSceneCode
+     * @param equipListRequestDto
+     * @return
+     */
+    @ApiOperation(value = "查询设备类型下-设备列表信息", notes = "查询设备类型下-设备列表信息")
+    @PostMapping("/queryEquipList")
+    public JsonResult<EquipListModel> queryEquipList(@RequestBody EquipListRequestDTO equipListRequestDto) {
+        return reportFormCommonService.queryEquipList(equipListRequestDto);
     }
 
     /**
@@ -114,14 +126,26 @@ public class ReportFormController {
     }
 
     /**
-     * 列表回放
+     * 列表回放查询
      *
      * @return
      */
-    @ApiOperation(value = "列表回放", notes = "列表回放")
+    @ApiOperation(value = "列表回放查询", notes = "列表回放查询")
     @PostMapping("/queryReportListPlayback")
     public JsonResult queryReportListPlayback(@RequestBody QueryReportListPlaybackDTO reportFormDataDto)  {
         return reportFormCommonService.queryReportListPlayback(reportFormDataDto);
+    }
+
+    /**
+     * 列表回放导出
+     *
+     * @return
+     */
+    @ApiOperation(value = "列表回放导出", notes = "列表回放导出")
+    @PostMapping("/exportReportListPlayback")
+    public void exportReportListPlayback(HttpServletResponse response,
+                                               @RequestBody QueryReportListPlaybackDTO reportFormDataDto)  {
+        reportFormCommonService.exportReportListPlayback(reportFormDataDto, response);
     }
 
     /***
