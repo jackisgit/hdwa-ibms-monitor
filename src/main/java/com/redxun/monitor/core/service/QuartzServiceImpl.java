@@ -1,18 +1,16 @@
 package com.redxun.monitor.core.service;
 
 import cn.hutool.core.collection.CollectionUtil;
-import cn.hutool.core.date.DateUtil;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.serializer.SerializerFeature;
-import com.redxun.monitor.util.DateConvertUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.*;
 import org.quartz.impl.matchers.GroupMatcher;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
-import java.util.Date;
+import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -28,14 +26,13 @@ public class QuartzServiceImpl {
 
     /**
      * @param startTime    : 任务应该触发时间
-     * @param beforeMinute : 提前分钟数
      * @param jobName      : job名称
      * @param jobGroupName : job分组
      * @param jobDataMap   :触发器的数据（任务相关的数据都放在这里）
      * @param jobClass     : 任务类
      * @description: 添加单次的定时任务（自动覆盖）
      */
-    public void addSingleJob(String mode, Date startTime, long beforeMinute, String jobName, String jobGroupName, JobDataMap jobDataMap, Class<? extends Job> jobClass)  {
+    public void addSingleJob(String mode, LocalTime startTime, String jobName, String jobGroupName, JobDataMap jobDataMap, Class<? extends Job> jobClass)  {
         try {
             JobKey jobKey = new JobKey(jobName, jobGroupName);
             JobDetail jobDetail = JobBuilder.newJob(jobClass).withIdentity(jobKey).requestRecovery().build();
@@ -50,7 +47,7 @@ public class QuartzServiceImpl {
 
             // 1、立即开始单次播放 (1,0) 2、定时开始单次播放(0,0) 3、立即开始循环播放(1,1) 4、定时开始循环播放(0,1)
             //model 播放方式： 单次0  循环1
-            // 执行方式：定时轮询0 1开始轮询1
+            //mode 执行方式：定时轮询0 1开始轮询1
             String model = jobDataMap.getString("model");
             int triggerRepeatCount = 0;
             int  withRepeatCount =0;
@@ -108,38 +105,27 @@ public class QuartzServiceImpl {
                     }
                 }
             } else {
-                if (startTime.before(new Date())) {
-                    log.error("执行时间【{}】为历史时间，没有机会执行；{}", DateConvertUtil.formatDate(startTime), jobKey);
-                    return;
-                }
                 //处理提前执行时间
-                Date warnTime = beforeMinute == 0 ? startTime : DateConvertUtil.localDateTime2Date(DateConvertUtil.date2LocalDateTime(startTime).minusMinutes(beforeMinute));
                 //不加同步控制，并发添加修改很大几率报错！！！！
                 if (model.equals("1")){
                     synchronized (jobKey.toString().intern()) {
-                        Trigger trigger = TriggerBuilder.newTrigger().startAt(warnTime)
+                        Trigger trigger = TriggerBuilder.newTrigger().startAt(DateBuilder.dateOf(startTime.getHour(), startTime.getMinute(), startTime.getSecond()))
                                 //默认触发器名称，和jobName一一对应，一个任务有多个触发器的时候需要修改
                                 .withIdentity("trigger_" + jobName, jobGroupName)
                                 .usingJobData(dataMap)
                                 //错过策略：由于停机等情况错过的任务继续补执行，一条不漏
-                                .withSchedule(simpleSchedule().
+                                .withSchedule(DailyTimeIntervalScheduleBuilder.dailyTimeIntervalSchedule().
                                         withIntervalInSeconds(withRepeatCount).
                                         withRepeatCount(triggerRepeatCount).
                                         withMisfireHandlingInstructionIgnoreMisfires()).build();
                         //已经存在的job实例和触发器自动覆盖 job实 例 唯 一标识：
                         HashSet<Trigger> triggerSet = new HashSet<Trigger>();
-                        Date fireTime = trigger.getFireTimeAfter(DateUtil.offsetMinute(warnTime, -1).toJdkDate());
-                        if (fireTime != null) {
-                            log.info("{}执行时间为:【{}】，设置时间为【{}】,提前分钟数：{}", jobKey, DateConvertUtil.formatDate(fireTime), DateConvertUtil.formatDate(warnTime), beforeMinute);
-                        } else {
-                            log.warn("执行时间为 空!,添加的任务没有机会执行{}", jobKey);
-                        }
                         triggerSet.add(trigger);
                         quartzScheduler.scheduleJob(jobDetail, triggerSet, true);
                     }
                 }else if (model.equals("0")){
                     synchronized (jobKey.toString().intern()) {
-                        Trigger trigger = TriggerBuilder.newTrigger().startAt(warnTime)
+                        Trigger trigger = TriggerBuilder.newTrigger().startAt(DateBuilder.dateOf(startTime.getHour(), startTime.getMinute(), startTime.getSecond()))
                                 //默认触发器名称，和jobName一一对应，一个任务有多个触发器的时候需要修改
                                 .withIdentity("trigger_" + jobName, jobGroupName)
                                 .usingJobData(dataMap)
@@ -150,12 +136,6 @@ public class QuartzServiceImpl {
                                         withMisfireHandlingInstructionIgnoreMisfires()).build();
                         //已经存在的job实例和触发器自动覆盖 job实 例 唯 一标识：
                         HashSet<Trigger> triggerSet = new HashSet<Trigger>();
-                        Date fireTime = trigger.getFireTimeAfter(DateUtil.offsetMinute(warnTime, -1).toJdkDate());
-                        if (fireTime != null) {
-                            log.info("{}执行时间为:【{}】，设置时间为【{}】,提前分钟数：{}", jobKey, DateConvertUtil.formatDate(fireTime), DateConvertUtil.formatDate(warnTime), beforeMinute);
-                        } else {
-                            log.warn("执行时间为 空!,添加的任务没有机会执行{}", jobKey);
-                        }
                         triggerSet.add(trigger);
                         quartzScheduler.scheduleJob(jobDetail, triggerSet, true);
                     }
