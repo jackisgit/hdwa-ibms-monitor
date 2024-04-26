@@ -1,5 +1,9 @@
 package com.redxun.monitor.core.service;
 
+import cn.afterturn.easypoi.excel.ExcelExportUtil;
+import cn.afterturn.easypoi.excel.entity.ExportParams;
+import cn.afterturn.easypoi.excel.entity.enmus.ExcelType;
+import cn.afterturn.easypoi.excel.entity.params.ExcelExportEntity;
 import cn.hutool.core.collection.CollectionUtil;
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.util.ObjectUtil;
@@ -28,6 +32,7 @@ import com.redxun.monitor.util.ConvertUtil;
 import com.redxun.monitor.util.DateConvertUtil;
 import com.redxun.monitor.util.IotDBUtil;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,7 +46,11 @@ import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.text.ParseException;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 /**
@@ -79,8 +88,8 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      */
     public JsonResult<ReportFormCommon> queryReportFormCommon(String projectId, String projectCode) {
         QueryWrapper<ReportFormCommon> queryWrapper = new QueryWrapper();
-        queryWrapper.eq("PROJECT_ID_", projectId).or().eq("PROJECT_ID_", "0");
-        queryWrapper.eq("GROUP_CODE_", projectCode);
+        queryWrapper.lambda().eq(ReportFormCommon::getProjectId, projectId).or().eq(ReportFormCommon::getProjectId, "0");
+        queryWrapper.lambda().eq(ReportFormCommon::getGroupCode, projectCode);
         List<ReportFormCommon> reportFormCommons = getBaseMapper().selectList(queryWrapper);
         return JsonResult.Success().setData(reportFormCommons);
     }
@@ -111,6 +120,38 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         }
         List<EquipListModel> result = new ArrayList<>();
         if (! CollectionUtils.isEmpty(allDataResult)){
+            for (Object equipInfo : allDataResult){
+                JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipInfo));
+                EquipListModel model = new EquipListModel();
+                model.setClassCode(equipJsonObject.getString("classCode"));
+                model.setWdCode(equipJsonObject.getString("wdCode"));
+                model.setName(equipJsonObject.getString("localName"));
+                model.setObjectId(equipJsonObject.getString("id"));
+                model.setProjectId(projectId);
+                result.add(model);
+            }
+        }
+        return JsonResult.Success().setData(result);
+    }
+
+
+    public JsonResult<EquipListModel> queryEquipList(EquipListRequestDTO requestDto) {
+        String ibmsClassCode = requestDto.getIbmsClassCode();
+        String ibmsSceneCode = requestDto.getIbmsSceneCode();
+        String projectId = requestDto.getProjectId();
+        DmpInParam param = new DmpInParam();
+        JSONObject criteria = new JSONObject();
+        JSONObject jsonObject = new JSONObject();
+        param.setProjectId(projectId);
+        param.setCondition(criteria);
+        JSONArray allDataResult = new JSONArray();
+        jsonObject.put("ibmsSceneCode", ibmsSceneCode);
+        jsonObject.put("ibmsClassCode", ibmsClassCode);
+        criteria.put("criteria",jsonObject);
+        JSONArray DataResult = dmpFeignClient.listObjectDataFeign(param).getData();
+        List<EquipListModel> result = new ArrayList<>();
+        if (!CollectionUtils.isEmpty(DataResult)){
+            allDataResult.addAll(DataResult);
             for (Object equipInfo : allDataResult){
                 JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipInfo));
                 EquipListModel model = new EquipListModel();
@@ -518,7 +559,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         return JsonResult.Success().setData(result);
     }
 
-    public JsonResult queryReportListPlayback(QueryReportListPlaybackDTO reportFormDataDto) {
+    public JsonResult<List<Map<String, String>>> queryReportListPlayback(QueryReportListPlaybackDTO reportFormDataDto) {
         List<Map<String, String>> list;
         try {
             List<Map<String, String>> querySql = iotDBUtil.assemblingListPlaybackSql(reportFormDataDto);
@@ -528,6 +569,111 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
             return JsonResult.Fail("查询失败");
         }
         return JsonResult.Success().setData(list);
+    }
+
+    public void exportReportListPlayback(QueryReportListPlaybackDTO reportFormDataDto, HttpServletResponse response) {
+        List<ReportFormDataDTO> listPlaybackDto = reportFormDataDto.getListPlaybackDto();
+        List<Map<String, String>> data = queryReportListPlayback(reportFormDataDto).getData();
+        List<JSONObject> objectList = new ArrayList<>();
+        AtomicInteger counter = new AtomicInteger(1);
+        String projectId = reportFormDataDto.getProjectId();
+        String systemCode = reportFormDataDto.getSystemCode();
+        for (int i= 0; i< listPlaybackDto.size(); i++){
+            JSONObject jsonObject = new JSONObject();
+            ReportFormDataDTO reportFormDataDTO = listPlaybackDto.get(i);
+            String objectId = reportFormDataDTO.getObjectId();
+            String classCode = reportFormDataDTO.getClassCode();
+            String property = reportFormDataDTO.getPropertyName();
+            String deviceName = queryDeviceByObjectId(projectId, objectId);
+            String propertyName = queryPropertyByCode(projectId, classCode, property);
+            Map<String, String> dataMap = data.get(i);
+            jsonObject.put("number", counter.getAndIncrement());
+            jsonObject.put("deviceName", deviceName);
+            jsonObject.put("property", propertyName);
+            dataMap.forEach((key, value) ->{
+                key = DateUtils.stampToDateByYearDayMon(Long.parseLong(key), "yyyy-MM-dd HH:mm:ss");
+                jsonObject.put(key, value);
+            });
+            objectList.add(jsonObject);
+        }
+        String sysName = querySysNameByCode(projectId, systemCode);
+        ExportParams exportParams = new ExportParams(sysName, "列表回放");
+        exportParams.setType(ExcelType.XSSF);
+        Workbook workbook = ExcelExportUtil.exportExcel(exportParams, getExcelStyle(), objectList);
+        com.redxun.monitor.util.ExcelUtil.trackToEXCEL(response, workbook,  sysName+"-列表回放");
+    }
+
+    private String queryPropertyByCode(String projectId, String classCode, String property){
+        DmpInParam param = new DmpInParam();
+        JSONObject condition = new JSONObject();
+        condition.put("classCode", classCode);
+        param.setProjectId(projectId);
+        param.setCondition(condition);
+        JSONArray pointData = dmpFeignClient.listPointDefinerFeign(param).getData();
+        for (Object data : pointData) {
+            JSONObject pointInfo = JSON.parseObject(JSON.toJSONString(data));
+            if (pointInfo.getString("code").equals(property)){
+                return pointInfo.getString("name");
+            }
+        }
+        return null;
+    }
+
+    private String queryDeviceByObjectId(String projectId, String objectId){
+        DmpInParam objectParam = new DmpInParam();
+        objectParam.setId(objectId);
+        objectParam.setProjectId(projectId);
+        Object equipData = dmpFeignClient.getObjectDataByIdFeign(objectParam).getData();
+        JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipData));
+        return equipJsonObject.getString("localName");
+    }
+
+    private String querySysNameByCode(String projectId, String systemCode){
+        DmpInParam param = new DmpInParam();
+        JSONObject criteria = new JSONObject();
+        JSONObject jsonObject = new JSONObject();
+        jsonObject.put("localId", systemCode);
+        criteria.put("criteria",jsonObject);
+        param.setProjectId(projectId);
+        param.setCondition(criteria);
+        JSONArray data = dmpFeignClient.listObjectDataFeign(param).getData();
+        if (CollectionUtil.isNotEmpty(data)){
+            JSONObject systemInfo = JSON.parseObject(JSON.toJSONString(data.get(0)));
+            return systemInfo.getString("localName");
+        }
+        return null;
+    }
+
+    private List<ExcelExportEntity> getExcelStyle() {
+        List<ExcelExportEntity> colList = new ArrayList<>();
+        ExcelExportEntity colEntity = new ExcelExportEntity("序号", "number", 8);
+        colEntity.setNeedMerge(true);
+        colList.add(colEntity);
+
+        colEntity = new ExcelExportEntity("设备名称", "deviceName", 16);
+        colEntity.setNeedMerge(true);
+        colList.add(colEntity);
+
+        colEntity = new ExcelExportEntity("参数类型", "property", 12);
+        colEntity.setNeedMerge(true);
+        colList.add(colEntity);
+
+        excelTimeHeader(colList);
+        return colList;
+    }
+
+    public void excelTimeHeader(List<ExcelExportEntity> colList) {
+        LocalDateTime currentTime = LocalDateTime.now();
+        LocalDateTime startOfDay = currentTime.withHour(0).withMinute(0).withSecond(0).withNano(0);
+        Duration interval = Duration.ofMinutes(15);
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+        LocalDateTime time = startOfDay;
+        while (time.isBefore(currentTime)) {
+            String formattedTime = time.format(formatter);
+            ExcelExportEntity entity = new ExcelExportEntity(formattedTime, formattedTime, 20);
+            colList.add(entity);
+            time = time.plus(interval);
+        }
     }
 
     /***

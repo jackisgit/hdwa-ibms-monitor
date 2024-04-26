@@ -73,4 +73,9 @@ public class ReportFormDataDTO implements Serializable {
      * 条数
      */
     private Integer size;
+
+    /***
+     * 排序
+     */
+    private String sort;
 }

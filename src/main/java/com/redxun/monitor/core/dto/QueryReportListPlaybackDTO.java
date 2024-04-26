@@ -41,6 +41,12 @@ public class QueryReportListPlaybackDTO implements Serializable {
      */
     private String endTime;
 
+
+    /***
+     *  系统类型
+     */
+    private String systemCode;
+
     /***
      *  对象
      */
