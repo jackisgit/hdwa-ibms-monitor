@@ -34,7 +34,6 @@ import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
 import javax.annotation.Resource;
 import javax.servlet.ServletOutputStream;
 import javax.servlet.http.HttpServletResponse;
@@ -72,17 +71,17 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
     public JsonPageResult queryHandoverRecord(HandoverRecordDTO handoverRecordDto) {
         IPage<HandoverRecord> memberPage = new Page<>(handoverRecordDto.getPage(), handoverRecordDto.getSize(), true);
         QueryWrapper<HandoverRecord> queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq(StringUtils.isNotEmpty(handoverRecordDto.getProjectId()),"PROJECT_ID_",handoverRecordDto.getProjectId())
-                .eq(StringUtils.isNotEmpty(handoverRecordDto.getHandoverState()),"HANDOVER_STATE_",handoverRecordDto.getHandoverState())
-                .eq(StringUtils.isNotEmpty(handoverRecordDto.getHandoverPersonId()),"HANDOVER_PERSON_ID_",handoverRecordDto.getHandoverPersonId())
-                .eq(StringUtils.isNotEmpty(handoverRecordDto.getShiftType()),"SHIFT_TYPE_",handoverRecordDto.getShiftType())
-                .eq(StringUtils.isNotEmpty(handoverRecordDto.getHandoverShiftId()),"HANDOVER_SHIFT_ID_",handoverRecordDto.getHandoverShiftId())
-                .eq(StringUtils.isNotEmpty(handoverRecordDto.getRecipientId()),"RECIPIENT_ID_",handoverRecordDto.getRecipientId())
-                .eq("VALID_","1")
-                .orderByDesc("HANDOVER_TIME_")
-                .like(StringUtils.isNotEmpty(handoverRecordDto.getHandoverContent()), "HANDOVER_CONTENT_",handoverRecordDto.getHandoverContent());
+        queryWrapper.lambda().eq(StringUtils.isNotEmpty(handoverRecordDto.getProjectId()),HandoverRecord::getProjectId,handoverRecordDto.getProjectId())
+                .eq(StringUtils.isNotEmpty(handoverRecordDto.getHandoverState()),HandoverRecord::getHandoverState,handoverRecordDto.getHandoverState())
+                .eq(StringUtils.isNotEmpty(handoverRecordDto.getHandoverPersonId()),HandoverRecord::getHandoverPersonId,handoverRecordDto.getHandoverPersonId())
+                .eq(StringUtils.isNotEmpty(handoverRecordDto.getShiftType()),HandoverRecord::getShiftType,handoverRecordDto.getShiftType())
+                .eq(StringUtils.isNotEmpty(handoverRecordDto.getHandoverShiftId()),HandoverRecord::getHandoverShiftId,handoverRecordDto.getHandoverShiftId())
+                .eq(StringUtils.isNotEmpty(handoverRecordDto.getRecipientId()),HandoverRecord::getRecipientId,handoverRecordDto.getRecipientId())
+                .eq(HandoverRecord::getValid,"1")
+                .orderByDesc(HandoverRecord::getHandoverTime)
+                .like(StringUtils.isNotEmpty(handoverRecordDto.getHandoverContent()), HandoverRecord::getHandoverContent,handoverRecordDto.getHandoverContent());
         if (!Objects.isNull(handoverRecordDto.getStartTime()) && !Objects.isNull(handoverRecordDto.getEndTime())) {
-            queryWrapper.between("HANDOVER_TIME_", handoverRecordDto.getStartTime(), handoverRecordDto.getEndTime());
+            queryWrapper.lambda().between(HandoverRecord::getHandoverTime, handoverRecordDto.getStartTime(), handoverRecordDto.getEndTime());
         }
         IPage<HandoverRecord> handoverRecordIPage = handoverRecordMapper.selectPage(memberPage, queryWrapper);
         IPage<HandoverRecordDTO> handoverShiftDTOIPage = ConvertUtil.pageVo(handoverRecordIPage, HandoverRecordDTO.class);
@@ -148,7 +147,7 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
     public JsonResult addAnnotation(HandoverRecordDTO handoverRecord) {
         try {
             QueryWrapper<HandoverRecord> queryWrapper = new QueryWrapper<>();
-            queryWrapper.eq("HANDOVER_SHIFT_ID_",handoverRecord.getHandoverShiftId());
+            queryWrapper.lambda().eq(HandoverRecord::getHandoverShiftId,handoverRecord.getHandoverShiftId());
             HandoverRecord handoverRecordResult = handoverRecordMapper.selectOne(queryWrapper);
             JSONArray commentList = handoverRecordResult.getComments();
             commentList =  CollectionUtil.isEmpty(commentList)? new JSONArray():commentList;
@@ -159,8 +158,8 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
             comment.setPersonName(getUserName(handoverRecord.getPersonId()));
             commentList.add(comment);
             UpdateWrapper<HandoverRecord> updateWrapper = new UpdateWrapper<>();
-            updateWrapper.set("COMMENTS_", JSONObject.toJSONString(commentList))
-                    .eq("HANDOVER_SHIFT_ID_", handoverRecord.getHandoverShiftId());
+            updateWrapper.lambda().set(HandoverRecord::getComments, JSONObject.toJSONString(commentList))
+                    .eq(HandoverRecord::getHandoverShiftId, handoverRecord.getHandoverShiftId());
             update(updateWrapper);
         }catch (Exception e){
             return JsonResult.Fail("批注失败");
