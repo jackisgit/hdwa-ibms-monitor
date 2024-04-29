@@ -249,9 +249,9 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
                 jsonList.add(header.getJSONObject(i));
             }
             jsonList.sort((o1, o2) -> {
-                String age1 = o1.getString("sort");
-                String age2 = o2.getString("sort");
-                return StringUtils.compare(age1, age2);
+                int sort1 = o1.getIntValue("sort");
+                int sort2 = o2.getIntValue("sort");
+                return Integer.compare(sort1, sort2);
             });
             result.put("header", jsonList);
         }
