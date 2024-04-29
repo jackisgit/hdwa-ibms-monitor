@@ -203,6 +203,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
             timeInfoPointDict.setCode("time");
             timeInfoPointDict.setName("记录时间");
             timeInfoPointDict.setFormatter(DateConvertUtil.SDFSECOND);
+            timeInfoPointDict.setSort("0");
             header.add(timeInfoPointDict);
             List<JSONObject> dataQueryDTOList = new ArrayList<>();
             if (equipData !=null){
@@ -235,12 +236,23 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
                         tmpInfoPointDict.setUnit(infoPoint.getString("unit"));
                         tmpInfoPointDict.setDataType(infoPoint.getString("dataType"));
                         tmpInfoPointDict.setFormatter(infoPoint.getString("formatter"));
+                        tmpInfoPointDict.setSort(infoPoint.getString("sort"));
                         header.add(tmpInfoPointDict);
                     }
                     equipListRequestDto.setProperty2Meter(meterMap);
                 }
             }
-            result.put("header", header);
+            //排序
+            List<JSONObject> jsonList = new ArrayList<>();
+            for (int i = 0; i < header.size(); i++) {
+                jsonList.add(header.getJSONObject(i));
+            }
+            jsonList.sort((o1, o2) -> {
+                String age1 = o1.getString("sort");
+                String age2 = o2.getString("sort");
+                return StringUtils.compare(age1, age2);
+            });
+            result.put("header", jsonList);
         }
         //查询历史数据
         String period = equipListRequestDto.getPeriod();
@@ -257,7 +269,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
                 list = iotDBUtil.queryGroupByData(querySql, equipListRequestDto);
             }
         } catch (Exception e) {
-            logger.info("查询iotDB异常：",e.getMessage());
+            logger.error("查询iotDB异常：",e);
         }
         if (list != null && list.size() > 0) {
             if (ObjectUtil.isNotEmpty(page) && ObjectUtil.isNotEmpty(size)) {
