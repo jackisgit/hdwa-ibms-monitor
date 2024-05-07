@@ -117,15 +117,15 @@ public class SystemOperationLogServiceImpl {
             for (SystemOperationLog log : logList) {
                 SystemOperationLogVO operatorLogVo = new SystemOperationLogVO();
                 BeanUtils.copyProperties(log, operatorLogVo);
-                operatorLogVo.setLoginUserId(ObjectUtils.defaultIfNull(log.getUserId(), "-").toString());
-                operatorLogVo.setLogUserName(ObjectUtils.defaultIfNull(log.getUserName(), "-").toString());
-                operatorLogVo.setRoleName(ObjectUtils.defaultIfNull(log.getRoleName(), "-").toString());
-                operatorLogVo.setIpAddress(ObjectUtils.defaultIfNull(log.getIpAddress(), "-").toString());
-                operatorLogVo.setSceneCode(ObjectUtils.defaultIfNull(log.getIbmsSceneCode(), "").toString());
-                operatorLogVo.setClassCode(ObjectUtils.defaultIfNull(log.getIbmsClassCode(), "").toString());
-                operatorLogVo.setClassName(ObjectUtils.defaultIfNull(log.getIbmsClassName(), "").toString());
-                operatorLogVo.setDeviceCode(ObjectUtils.defaultIfNull(log.getDeviceCode(), "").toString());
-                operatorLogVo.setDeviceName(ObjectUtils.defaultIfNull(log.getDeviceName(), "").toString());
+                operatorLogVo.setLoginUserId(ObjectUtils.defaultIfNull(log.getUserId(), "-"));
+                operatorLogVo.setLogUserName(ObjectUtils.defaultIfNull(log.getUserName(), "-"));
+                operatorLogVo.setRoleName(ObjectUtils.defaultIfNull(log.getRoleName(), "-"));
+                operatorLogVo.setIpAddress(ObjectUtils.defaultIfNull(log.getIpAddress(), "-"));
+                operatorLogVo.setSceneCode(ObjectUtils.defaultIfNull(log.getIbmsSceneCode(), ""));
+                operatorLogVo.setClassCode(ObjectUtils.defaultIfNull(log.getIbmsClassCode(), ""));
+                operatorLogVo.setClassName(ObjectUtils.defaultIfNull(log.getIbmsClassName(), ""));
+                operatorLogVo.setDeviceCode(ObjectUtils.defaultIfNull(log.getDeviceCode(), ""));
+                operatorLogVo.setDeviceName(ObjectUtils.defaultIfNull(log.getDeviceName(), ""));
                 operatorLogVo.setSystemModule(Enums.getIfPresent(ProjectModule.class, ObjectUtils.defaultIfNull(log.getIbmsSceneCode(), "")).isPresent() ? ProjectModule.getTextByCode(log.getIbmsSceneCode()) : "");
                 operatorLogVo.setSystemType(Enums.getIfPresent(LogSystemType.class, ObjectUtils.defaultIfNull(log.getSystemType(), "")).isPresent() ? LogSystemType.getTextByCode(log.getSystemType()) : "");
                 //todo 是否需要转换
@@ -258,7 +258,7 @@ public class SystemOperationLogServiceImpl {
                 if (ObjectUtils.isNotEmpty(userInfo)) {
                     JSONObject param = new JSONObject();
                     param.put("appId", wztHuiyunAppId);
-                    param.put("userNo", userInfo.getUserId());
+                    param.put("userNo", userInfo.getUserNo());
                     param.put("tenantId", wztTenantId);
                     JsonResult roleByAppIdAndUserNo = userClient.getRoleByAppIdAndUserNo(param);
                     if (ObjectUtils.isNotEmpty(roleByAppIdAndUserNo)){
