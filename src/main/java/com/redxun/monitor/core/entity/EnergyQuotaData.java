@@ -55,6 +55,12 @@ public class EnergyQuotaData  extends BaseExtEntity<java.lang.String>  implement
     @TableField(value = "project_id_")
     private String projectId;
 
+    /**
+     * 导出日期
+     */
+    @TableField(exist = false)
+    private String date;
+
     @Override
     public String getPkId() {
         return null;

@@ -66,8 +66,8 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         Assert.notEmpty(String.valueOf(projectId), "projectId不能为空");
         Assert.notEmpty(String.valueOf(dictType), "dictType不能为空");
         QueryWrapper<VideoScreen> queryWrapper = new QueryWrapper();
-        queryWrapper.eq("PROJECT_ID_",projectId);
-        queryWrapper.eq("TYPE_",dictType);
+        queryWrapper.lambda().eq(VideoScreen::getProjectId, projectId)
+                .eq(VideoScreen::getType, dictType);
         List<VideoScreen> videoScreen = getBaseMapper().selectList(queryWrapper);
         return  JsonResult.Success().setData(videoScreen);
     }
@@ -178,7 +178,7 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
                 logger.info("定时任务参数：{}", JSONObject.toJSONString(jobDataMap));
                 String jobName = videoScreen.getId() + "_" + monitor.getString("windowNum");
                 //添加定时任务
-                quartzService.addSingleJob(requestParam.getMode(), videoScreen.getStartTime(), 0, jobName, videoScreen.getId(), jobDataMap, VideoWallJob.class);
+                quartzService.addSingleJob(requestParam.getMode(), videoScreen.getStartTime(),  jobName, videoScreen.getId(), jobDataMap, VideoWallJob.class);
             }
         }
         //=====  修改轮询计划状态将状态修改为开始 0：开始 1：结束 增加轮训状态
@@ -236,9 +236,9 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
      */
     public List<VideoScreen> queryCameraPlanList(String layout, String projectId) {
         QueryWrapper<VideoScreen> queryWrapper = new QueryWrapper();
-        queryWrapper.eq("LAYOUT_", layout);
-        queryWrapper.eq("PROJECT_ID_", projectId);
-        queryWrapper.eq("TYPE_", "cameraPlan");
+        queryWrapper.lambda().eq(VideoScreen::getLayout, layout);
+        queryWrapper.lambda().eq(VideoScreen::getProjectId, projectId);
+        queryWrapper.lambda().eq(VideoScreen::getType, "cameraPlan");
         List<VideoScreen> videoScreenList = getBaseMapper().selectList(queryWrapper);
         return  videoScreenList;
     }
@@ -258,10 +258,10 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
         Assert.notEmpty(String.valueOf(name), "code不能为空");
         Assert.notEmpty(String.valueOf(layout), "layout不能为空");
         QueryWrapper<VideoScreen> queryWrapper = new QueryWrapper();
-        queryWrapper.eq("PROJECT_ID_",projectId);
-        queryWrapper.eq("TYPE_",type);
-        queryWrapper.eq("NAME_",name);
-        queryWrapper.eq("LAYOUT_",layout);
+        queryWrapper.lambda().eq(VideoScreen::getProjectId, projectId);
+        queryWrapper.lambda().eq(VideoScreen::getType, type);
+        queryWrapper.lambda().eq(VideoScreen::getName, name);
+        queryWrapper.lambda().eq(VideoScreen::getLayout, layout);
         VideoScreen videoScreen = getBaseMapper().selectOne(queryWrapper);
         return  JsonResult.Success().setData(videoScreen);
     }
@@ -273,7 +273,7 @@ public class VideoScreenServiceImpl extends SuperServiceImpl<VideoScreenMapper, 
      */
     public JsonResult editCameraPlan(VideoScreen requestParam) {
         try {
-            saveOrUpdate(requestParam);
+           saveOrUpdate(requestParam);
         }catch (Exception e){
             return JsonResult.getFailResult("编辑布局失败"+e.getMessage());
         }

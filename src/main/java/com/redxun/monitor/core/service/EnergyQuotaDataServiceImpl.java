@@ -24,12 +24,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.multipart.MultipartFile;
+
+import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
+import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
-import javax.annotation.Resource;
-import javax.servlet.http.HttpServletResponse;
 
 /**
  * @description: 能源定额服务类
@@ -61,8 +63,8 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
         // 本月最后一天
         LocalDate lastDay = quotaTime.with(TemporalAdjusters.lastDayOfMonth());
         LambdaUpdateWrapper<EnergyQuotaData> wrapper = Wrappers.lambdaUpdate();
-        wrapper.between(EnergyQuotaData::getTime,firstDay,lastDay);
-        wrapper.eq(EnergyQuotaData::getProjectId,projectId);
+        wrapper.between(EnergyQuotaData::getTime, firstDay, lastDay);
+        wrapper.eq(EnergyQuotaData::getProjectId, projectId);
         List<EnergyQuotaData> list = energyQuotaDataMapper.selectList(wrapper);
         return JsonResult.Success().setData(list);
     }
@@ -92,7 +94,13 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
         String title = String.format("%d年%d月", quotaTime.getYear(), quotaTime.getMonth().getValue());
         ExportParams exportParams = new ExportParams(title, "能源定额表");
         exportParams.setType(ExcelType.XSSF);
-        Workbook workbook = ExcelExportUtil.exportExcel(exportParams, getExcelStyle(projectId, quotaTime), new ArrayList<>());
+        EnergyQuotaParamDTO energyQuotaParamDTO = new EnergyQuotaParamDTO();
+        energyQuotaParamDTO.setProjectId(projectId);
+        energyQuotaParamDTO.setQuotaTime(quotaTime);
+        List<EnergyQuotaData> data = queryEnergyQuotaData(energyQuotaParamDTO).getData();
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
+        data.forEach(energyQuotaData -> energyQuotaData.setDate(sdf.format(energyQuotaData.getTime())));
+        Workbook workbook = ExcelExportUtil.exportExcel(exportParams, getExcelStyle(projectId, quotaTime), data);
         ExcelUtil.trackToEXCEL(response, workbook, title + "能源定额表");
     }
 
@@ -104,7 +112,7 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
      * @return
      */
     @Transactional(rollbackFor = Exception.class)
-    public JsonResult<Object> importExcel(MultipartFile file, String projectId, LocalDate quotaTime)  {
+    public JsonResult<Object> importExcel(MultipartFile file, String projectId, LocalDate quotaTime) {
         LocalDate firstDay = LocalDate.of(quotaTime.getYear(), quotaTime.getMonthValue(), 1);
         LocalDate lastDay = quotaTime.with(TemporalAdjusters.lastDayOfMonth());
         ImportParams importParams = new ImportParams();
@@ -117,7 +125,7 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
                 return JsonResult.Fail("导入数据为空");
             }
             List<EnergyQuotaData> insertList = new ArrayList<>();
-            for (EnergyQuotaExcelDTO energyRatedExcel:excelDataList){
+            for (EnergyQuotaExcelDTO energyRatedExcel : excelDataList) {
                 EnergyQuotaData data = new EnergyQuotaData();
                 data.setRatedValue(Double.valueOf(energyRatedExcel.getRated()));
                 data.setTime(DateUtil.parse(energyRatedExcel.getTime()));
@@ -131,7 +139,7 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
             wrapper.le(EnergyQuotaData::getTime, lastDay);
             energyQuotaDataMapper.delete(wrapper);
             saveBatch(insertList);
-        }catch (Exception e){
+        } catch (Exception e) {
             return JsonResult.Fail("导入失败");
         }
         return JsonResult.Success().setData("导入成功");
@@ -146,13 +154,13 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
      */
     private List<ExcelExportEntity> getExcelStyle(String projectId, LocalDate nowDate) {
         List<ExcelExportEntity> colList = new ArrayList<>();
-        ExcelExportEntity colEntity = new ExcelExportEntity("时间", "time", 8);
+        ExcelExportEntity colEntity = new ExcelExportEntity("时间", "date", 8);
         colEntity.setNeedMerge(true);
         colList.add(colEntity);
         colEntity = new ExcelExportEntity("实际能耗", "real", 16);
         colEntity.setNeedMerge(true);
         colList.add(colEntity);
-        colEntity = new ExcelExportEntity("计划能耗", "rated", 12);
+        colEntity = new ExcelExportEntity("计划能耗", "ratedValue", 12);
         colEntity.setNeedMerge(true);
         colList.add(colEntity);
 

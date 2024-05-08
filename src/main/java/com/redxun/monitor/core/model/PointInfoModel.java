@@ -113,6 +113,11 @@ public class PointInfoModel implements Serializable {
      */
     private String note;
 
+    /***
+     * 排序
+     */
+    private String sort;
+
     @Override
     public String toString() {
         return JSONObject.toJSONString(this);
