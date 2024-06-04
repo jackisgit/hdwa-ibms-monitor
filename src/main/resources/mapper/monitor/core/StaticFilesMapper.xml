@@ -77,7 +77,7 @@
         <if test="plazaid != null and plazaid!=''">
             AND plazaid = #{plazaid}
         </if>
-
+        order by changedate desc
     </select>
 
 </mapper>
