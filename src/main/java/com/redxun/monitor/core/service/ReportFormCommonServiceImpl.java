@@ -331,13 +331,14 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         //加入flag标识 防止名称重复
         int flag = 0;
         for (EquipListModel equip : equipList) {
-            equip.setName(equip.getName().replaceAll("[/\\\\*.\\[\\]]", "_"));
+            equip.setName(equip.getName().replaceAll("[/\\\\*\\.\\[\\]]", "_"));
             if (firstSheet) {
                 writer.renameSheet(equip.getName() + "#" + flag);
                 firstSheet = false;
             } else {
                 writer.setSheet(equip.getName() + "#" + flag);
             }
+            logger.info("equipName:" + equip.getName());
             // 设置所有列为自动宽度，不考虑合并单元格
             SXSSFSheet sheet = (SXSSFSheet) writer.getSheet();
             sheet.trackAllColumnsForAutoSizing();
