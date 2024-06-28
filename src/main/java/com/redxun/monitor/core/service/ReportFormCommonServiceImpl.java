@@ -69,16 +69,16 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
     private DmpFeignClient dmpFeignClient;
 
     @Autowired
-    SystemDiagramClient systemDiagramClient;
+    private SystemDiagramClient systemDiagramClient;
 
     @Autowired
-    RedisTemplate redisTemplate;
+    private RedisTemplate redisTemplate;
 
     @Autowired
     private ConfigFeignClient configFeignClient;
 
 
-    private static final Joiner joiner = Joiner.on(":").skipNulls();
+    private static final Joiner JOINER = Joiner.on(":").skipNulls();
 
     /**
      * @description: 查询常用报表
@@ -88,7 +88,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
      * @date: 2023/8/1 10:45
      */
     public JsonResult<ReportFormCommon> queryReportFormCommon(String projectId, String projectCode) {
-        QueryWrapper<ReportFormCommon> queryWrapper = new QueryWrapper();
+        QueryWrapper<ReportFormCommon> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(ReportFormCommon::getProjectId, projectId).or().eq(ReportFormCommon::getProjectId, "0");
         queryWrapper.lambda().eq(ReportFormCommon::getGroupCode, projectCode);
         List<ReportFormCommon> reportFormCommons = getBaseMapper().selectList(queryWrapper);
@@ -114,23 +114,14 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         for (String code : classCode.split(",")) {
             jsonObject.put("classCode", code);
             criteria.put("criteria", jsonObject);
-            JSONArray DataResult = dmpFeignClient.listObjectDataFeign(param).getData();
-            if (!CollectionUtils.isEmpty(DataResult)) {
-                allDataResult.addAll(DataResult);
+            JSONArray dataResult = dmpFeignClient.listObjectDataFeign(param).getData();
+            if (!CollectionUtils.isEmpty(dataResult)) {
+                allDataResult.addAll(dataResult);
             }
         }
         List<EquipListModel> result = new ArrayList<>();
         if (!CollectionUtils.isEmpty(allDataResult)) {
-            for (Object equipInfo : allDataResult) {
-                JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipInfo));
-                EquipListModel model = new EquipListModel();
-                model.setClassCode(equipJsonObject.getString("classCode"));
-                model.setWdCode(equipJsonObject.getString("wdCode"));
-                model.setName(equipJsonObject.getString("localName"));
-                model.setObjectId(equipJsonObject.getString("id"));
-                model.setProjectId(projectId);
-                result.add(model);
-            }
+            setEquip(projectId, allDataResult, result);
         }
         return JsonResult.Success().setData(result);
     }
@@ -149,22 +140,32 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         jsonObject.put("ibmsSceneCode", ibmsSceneCode);
         jsonObject.put("ibmsClassCode", ibmsClassCode);
         criteria.put("criteria", jsonObject);
-        JSONArray DataResult = dmpFeignClient.listObjectDataFeign(param).getData();
+        JSONArray dataResult = dmpFeignClient.listObjectDataFeign(param).getData();
         List<EquipListModel> result = new ArrayList<>();
-        if (!CollectionUtils.isEmpty(DataResult)) {
-            allDataResult.addAll(DataResult);
-            for (Object equipInfo : allDataResult) {
-                JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipInfo));
-                EquipListModel model = new EquipListModel();
-                model.setClassCode(equipJsonObject.getString("classCode"));
-                model.setWdCode(equipJsonObject.getString("wdCode"));
-                model.setName(equipJsonObject.getString("localName"));
-                model.setObjectId(equipJsonObject.getString("id"));
-                model.setProjectId(projectId);
-                result.add(model);
-            }
+        if (!CollectionUtils.isEmpty(dataResult)) {
+            allDataResult.addAll(dataResult);
+            setEquip(projectId, allDataResult, result);
         }
         return JsonResult.Success().setData(result);
+    }
+
+    /**
+     * 设置属性
+     * @param projectId
+     * @param allDataResult
+     * @param result
+     */
+    private void setEquip(String projectId, JSONArray allDataResult, List<EquipListModel> result) {
+        for (Object equipInfo : allDataResult) {
+            JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipInfo));
+            EquipListModel model = new EquipListModel();
+            model.setClassCode(equipJsonObject.getString("classCode"));
+            model.setWdCode(equipJsonObject.getString("wdCode"));
+            model.setName(equipJsonObject.getString("localName"));
+            model.setObjectId(equipJsonObject.getString("id"));
+            model.setProjectId(projectId);
+            result.add(model);
+        }
     }
 
 
@@ -258,11 +259,11 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         //查询历史数据
         String period = equipListRequestDto.getPeriod();
         List<Map<String, String>> list = new ArrayList<>();
-        Integer totalSize = 0;
+        int totalSize = 0;
         try {
             //注释原来查询逻辑
             String querySql = "";
-            if (StringUtils.isNotEmpty(period) && period.equals("5m")) {
+            if (StringUtils.isNotEmpty(period) && "5m".equals(period)) {
                 querySql = iotDBUtil.assemblingQuerySql(equipListRequestDto);
                 list = iotDBUtil.queryData(querySql, equipListRequestDto);
             } else {
@@ -281,7 +282,9 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         }
         result.put("dataList", list);
         result.put("totalSize", totalSize);
-        result.put("objectName", equipJsonObject.get("localName"));
+        if (equipJsonObject != null) {
+            result.put("objectName", equipJsonObject.get("localName"));
+        }
         return JsonResult.Success().setData(result);
     }
 
@@ -328,6 +331,9 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         //加入flag标识 防止名称重复
         int flag = 0;
         for (EquipListModel equip : equipList) {
+            equip.setName(equip.getName().replaceAll("[/\\\\*.]", "_"));
+            equip.setName(equip.getName().replaceAll("[\\[\\]]", ""));
+            equip.setName(equip.getName().replaceAll(" ", ""));
             if (firstSheet) {
                 writer.renameSheet(equip.getName() + "#" + flag);
                 firstSheet = false;
@@ -364,7 +370,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
             String endTime = ConvertUtil.transferDateFormat(reportFormDataDto.getEndTime(), "yyyyMMddHHmmss", "yyyy-MM-dd-HH-mm");
             String describe = "报表生成时间段:" + startTime + "~" + endTime + "  设备名称：" + equip.getName();
             writer.merge(mergeSize, describe);
-            ArrayList<String> headRow = new ArrayList();
+            ArrayList<String> headRow = new ArrayList<>();
             for (PointInfoModel header : headers) {
                 String headerName = header.getName();
                 if (StrUtil.isNotEmpty(header.getUnit())) {
@@ -381,7 +387,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
                 // 调整每一列宽度
                 sheet.autoSizeColumn((short) i);
                 // 解决自动设置列宽中文失效的问题
-                int columnWidth = (sheet.getColumnWidth(i) * 16 / 10) > 30000 ? 30000 : (sheet.getColumnWidth(i) * 16 / 10);
+                int columnWidth = Math.min((sheet.getColumnWidth(i) * 16 / 10), 30000);
                 sheet.setColumnWidth(i, columnWidth);
             }
             ++flag;
@@ -514,14 +520,10 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
                 result.put("objectName", equipDataJson.getString("localName"));
                 if (!CollectionUtils.isEmpty(pointData)) {
                     //获取到动态信息点
-                    Set<String> dictInfoCodeSet = pointData.stream().filter(e -> {
-                        boolean filter = !(JSON.parseObject(JSON.toJSONString(e))).getString("typeName").contains("基础参数");
-                        return filter;
-                    }).map(e -> (JSON.parseObject(JSON.toJSONString(e))).getString("code")).collect(Collectors.toSet());
+                    Set<String> dictInfoCodeSet = pointData.stream().filter(e -> !(JSON.parseObject(JSON.toJSONString(e))).getString("typeName").contains("基础参数")).map(e -> (JSON.parseObject(JSON.toJSONString(e))).getString("code")).collect(Collectors.toSet());
                     Map<Object, Object> infoPointCodeMap = pointData.stream().collect(Collectors.toMap(e -> (JSON.parseObject(JSON.toJSONString(e))).getString("code"), item -> item, (k1, k2) -> k1));
                     //取交集，绑定信息点
-                    Set<String> infoCodeSet = new HashSet<>();
-                    infoCodeSet.addAll(objInfoCodeSet);
+                    Set<String> infoCodeSet = new HashSet<>(objInfoCodeSet);
                     infoCodeSet.retainAll(dictInfoCodeSet);
                     for (String infoCode : infoCodeSet) {
                         JSONObject tmpDataQueryDTO = new JSONObject();
@@ -708,17 +710,19 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
                 String projectId = entry.getKey();
                 Map<String, Object> dmpPointMap = systemDiagramClient.getIotParam(projectId);
                 if (dmpPointMap == null || !dmpPointMap.isEmpty()) {
-                    for (String classCode : dmpPointMap.keySet()) {
-                        Object pointInfo = dmpPointMap.get(classCode);
-                        List<Map<String, Object>> pointInfoListMap = (List<Map<String, Object>>) pointInfo;
-                        Integer size = 0;
-                        for (Map<String, Object> pointMap : pointInfoListMap) {
-                            for (String deviceId : pointMap.keySet()) {
-                                String[] split = deviceId.split("\\.");
-                                if (split.length == 4) {
-                                    List<String> property = (List<String>) pointMap.get(deviceId);
-                                    size += iotDBUtil.queryDmpData(deviceId, property);
-                                    redisTemplate.opsForValue().set(joiner.join("DMP_POINT", projectId, classCode), size);
+                    if (dmpPointMap != null) {
+                        for (String classCode : dmpPointMap.keySet()) {
+                            Object pointInfo = dmpPointMap.get(classCode);
+                            List<Map<String, Object>> pointInfoListMap = (List<Map<String, Object>>) pointInfo;
+                            Integer size = 0;
+                            for (Map<String, Object> pointMap : pointInfoListMap) {
+                                for (String deviceId : pointMap.keySet()) {
+                                    String[] split = deviceId.split("\\.");
+                                    if (split.length == 4) {
+                                        List<String> property = (List<String>) pointMap.get(deviceId);
+                                        size += iotDBUtil.queryDmpData(deviceId, property);
+                                        redisTemplate.opsForValue().set(JOINER.join("DMP_POINT", projectId, classCode), size);
+                                    }
                                 }
                             }
                         }
@@ -737,8 +741,8 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         if (StringUtils.isEmpty(projectId)) {
             return JsonResult.Fail("projectId不能为空");
         }
-        Set<String> keys = redisTemplate.keys(joiner.join("DMP_POINT", projectId, "*"));
-        Map<String, Integer> map = new HashMap<>();
+        Set<String> keys = redisTemplate.keys(JOINER.join("DMP_POINT", projectId, "*"));
+        Map<String, Integer> map = new HashMap<>(16);
         if (!CollectionUtils.isEmpty(keys)) {
             for (String key : keys) {
                 String[] split = key.split(":");
