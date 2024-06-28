@@ -69,10 +69,10 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
     private DmpFeignClient dmpFeignClient;
 
     @Autowired
-    SystemDiagramClient systemDiagramClient;
+    private SystemDiagramClient systemDiagramClient;
 
     @Autowired
-    RedisTemplate redisTemplate;
+    private RedisTemplate redisTemplate;
 
     @Autowired
     private ConfigFeignClient configFeignClient;
@@ -121,16 +121,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         }
         List<EquipListModel> result = new ArrayList<>();
         if (!CollectionUtils.isEmpty(allDataResult)) {
-            for (Object equipInfo : allDataResult) {
-                JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipInfo));
-                EquipListModel model = new EquipListModel();
-                model.setClassCode(equipJsonObject.getString("classCode"));
-                model.setWdCode(equipJsonObject.getString("wdCode"));
-                model.setName(equipJsonObject.getString("localName"));
-                model.setObjectId(equipJsonObject.getString("id"));
-                model.setProjectId(projectId);
-                result.add(model);
-            }
+            setEquip(projectId, allDataResult, result);
         }
         return JsonResult.Success().setData(result);
     }
@@ -153,18 +144,28 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         List<EquipListModel> result = new ArrayList<>();
         if (!CollectionUtils.isEmpty(dataResult)) {
             allDataResult.addAll(dataResult);
-            for (Object equipInfo : allDataResult) {
-                JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipInfo));
-                EquipListModel model = new EquipListModel();
-                model.setClassCode(equipJsonObject.getString("classCode"));
-                model.setWdCode(equipJsonObject.getString("wdCode"));
-                model.setName(equipJsonObject.getString("localName"));
-                model.setObjectId(equipJsonObject.getString("id"));
-                model.setProjectId(projectId);
-                result.add(model);
-            }
+            setEquip(projectId, allDataResult, result);
         }
         return JsonResult.Success().setData(result);
+    }
+
+    /**
+     * 设置属性
+     * @param projectId
+     * @param allDataResult
+     * @param result
+     */
+    private void setEquip(String projectId, JSONArray allDataResult, List<EquipListModel> result) {
+        for (Object equipInfo : allDataResult) {
+            JSONObject equipJsonObject = JSON.parseObject(JSON.toJSONString(equipInfo));
+            EquipListModel model = new EquipListModel();
+            model.setClassCode(equipJsonObject.getString("classCode"));
+            model.setWdCode(equipJsonObject.getString("wdCode"));
+            model.setName(equipJsonObject.getString("localName"));
+            model.setObjectId(equipJsonObject.getString("id"));
+            model.setProjectId(projectId);
+            result.add(model);
+        }
     }
 
 
