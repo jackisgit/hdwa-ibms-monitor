@@ -112,25 +112,26 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
          if (StringUtils.isEmpty(param.getProjectId())) {
             return JsonResult.Fail("项目id不可为空!");
         }
+        String tempDay = "";
+        String tempNight = "";
         param.setJdProjectId(param.getProjectId());
         param.setProjectId(null);
         param.setType("2");
         //type=2 查询日出日落时间
         try {
             JsonResult predictionInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
-            log.warn("中台返回结果" + JSONUtil.toJsonStr(predictionInfo));
             if (predictionInfo != null && predictionInfo.getData() != null) {
                 JSONObject prediction = JSON.parseObject(JSON.toJSONString(predictionInfo.getData()));
-                return JsonResult.Success().setData(prediction);
+                tempDay = prediction.getString(TEMP_DAY);
+                tempNight = prediction.getString("tempNight");
             }
         } catch (Exception e) {
             log.error("调用中台[getWeatherNewInfoByjdProjectId]查询天气接口失败, param: " + JSONUtil.toJsonStr(param) + ", msg: " + e.getMessage(), e);
         }
         //type=1 查询当前天气情况
-        /*param.setType("1");
+        param.setType("1");
         try {
             JsonResult actualInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
-            log.warn("中台返回结果"+JSONUtil.toJsonStr(actualInfo));
             if (actualInfo != null && actualInfo.getData() != null) {
                 JSONObject actual = JSON.parseObject(JSON.toJSONString(actualInfo.getData()));
                 actual.put("tempDay", tempDay);
@@ -139,7 +140,7 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
             }
         } catch (Exception e) {
             log.error("调用中台[getWeatherNewInfoByjdProjectId]查询天气接口失败, param: " + JSONUtil.toJsonStr(param) + ", msg: " + e.getMessage(), e);
-        }*/
+        }
         return JsonResult.Fail("调用中台天气接口失败");
     }
 
