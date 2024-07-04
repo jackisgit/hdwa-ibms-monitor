@@ -318,9 +318,9 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             dmpInParam.setProjectId(logicalObjectDTO.getProjectId());
             dmpInParam.setIds(groupingObjIds);
             JSONArray data = dmpFeignClient.listObjectDataByIdsFeign(dmpInParam).getData();
-            log.info("dmp-查询存在的的数据条数：" + data.size());
             log.info("dmp-idToLobjMap数据：" + idToLobjMap);
             if (CollectionUtil.isNotEmpty(data)) {
+                log.info("dmp-查询存在的的数据条数：" + data.size());
                 List<JSONObject> groupIngobjectList = data.stream().map(item -> JSONObject.parseObject(JSON.toJSONString(item))).map(item -> {
                     JSONObject object = new JSONObject();
                     if (idToLobjMap.containsKey(item.getString("id")) && !ObjectUtils.isEmpty(idToLobjMap.get(item.getString("id")))) {
