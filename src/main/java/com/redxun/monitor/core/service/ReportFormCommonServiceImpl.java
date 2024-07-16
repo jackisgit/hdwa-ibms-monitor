@@ -214,14 +214,10 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
                 result.put("objectName", equipDataJson.getString("localName"));
                 if (!CollectionUtils.isEmpty(pointData)) {
                     //获取到动态信息点
-                    Set<String> dictInfoCodeSet = pointData.stream().filter(e -> {
-                        boolean filter = !(JSON.parseObject(JSON.toJSONString(e))).getString("typeName").contains("基础参数");
-                        return filter;
-                    }).map(e -> (JSON.parseObject(JSON.toJSONString(e))).getString("code")).collect(Collectors.toSet());
+                    Set<String> dictInfoCodeSet = pointData.stream().filter(e -> !(JSON.parseObject(JSON.toJSONString(e))).getString("typeName").contains("基础参数")).map(e -> (JSON.parseObject(JSON.toJSONString(e))).getString("code")).collect(Collectors.toSet());
                     Map<Object, Object> infoPointCodeMap = pointData.stream().collect(Collectors.toMap(e -> (JSON.parseObject(JSON.toJSONString(e))).getString("code"), item -> item, (k1, k2) -> k1));
                     //取交集，绑定信息点
-                    Set<String> infoCodeSet = new HashSet<>();
-                    infoCodeSet.addAll(objInfoCodeSet);
+                    Set<String> infoCodeSet = new HashSet<>(objInfoCodeSet);
                     infoCodeSet.retainAll(dictInfoCodeSet);
                     for (String infoCode : infoCodeSet) {
                         JSONObject tmpDataQueryDTO = new JSONObject();
