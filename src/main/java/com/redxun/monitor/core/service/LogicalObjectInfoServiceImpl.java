@@ -244,7 +244,6 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         param.setProjectId(projectId);
         param.setCondition(criteria);
         JSONArray allDataResult = dmpFeignClient.listObjectDataFeign(param).getData();
-        log.info("dmp-符合类型的数据条数：" + allDataResult.size());
         //所有设备的ids
         List<String> allIds = allDataResult.stream()
                 .filter(object -> StringUtils.isEmpty(floorId) || (JSON.parseObject(JSON.toJSONString(object))).getString("floorId").equals(floorId))
@@ -252,24 +251,20 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                 .filter(object -> StringUtils.isEmpty(electricWellId) || (!StringUtils.isEmpty((JSON.parseObject(JSON.toJSONString(object))).getString("所在空间-id")) && (JSON.parseObject(JSON.toJSONString(object))).getString("所在空间-id").contains(electricWellId)))
                 .map(object -> (JSON.parseObject(JSON.toJSONString(object))).getString("id"))
                 .collect(Collectors.toList());
-        log.info("dmp-筛选过楼层和所在空间的设备ids：" + allIds);
         QueryWrapper<LogicalObjectInfo> queryWrapper = new QueryWrapper<>();
         queryWrapper.lambda().eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getProjectId()), LogicalObjectInfo::getProjectId, logicalObjectDTO.getProjectId())
                 .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getFloorId()), LogicalObjectInfo::getFloorId, logicalObjectDTO.getFloorId())
                 .eq(ObjectUtil.isNotEmpty(logicalObjectDTO.getElectricWellId()), LogicalObjectInfo::getElectricWellId, logicalObjectDTO.getElectricWellId())
                 .and(ObjectUtil.isNotEmpty(logicalObjectDTO.getKeyWord()), q -> q.like(LogicalObjectInfo::getObjName, keyWord));
         List<String> existIds = logicalObjectInfoMapper.selectList(queryWrapper).stream().map(LogicalObjectInfo::getObjId).collect(Collectors.toList());
-        log.info("dmp-存在的编组数据ids：" + existIds);
         String[] notExistIds = allIds.stream()
                 .filter(all -> existIds.stream().noneMatch(existId -> existId.equals(all))).toArray(String[]::new);
-        log.info("dmp-筛选出不存在的ids：" + notExistIds.length);
         List<JSONObject> equipList = new ArrayList<>();
         if (notExistIds.length > 0) {
             DmpInParam objectParam = new DmpInParam();
             objectParam.setIds(notExistIds);
             objectParam.setProjectId(projectId);
             JSONArray arrayData = dmpFeignClient.listObjectDataByIdsFeign(objectParam).getData();
-            log.info("dmp-查询不存在的逻辑编组的数据条数：" + arrayData.size());
             for (Object objectInfo : arrayData) {
                 JSONObject info = JSON.parseObject(JSON.toJSONString(objectInfo));
                 JSONObject equip = new JSONObject();
@@ -304,23 +299,18 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
         String projectId = logicalObjectDTO.getProjectId();
         String logicalGroupingId = logicalObjectDTO.getLogicalGroupingId();
         List<JSONObject> notGroupIngobjectList = queryLogicalObjectNotGrouping(logicalObjectDTO).getResult().getData();
-        log.info("dmp-最终不存在的逻辑编组的数据条数：" + notGroupIngobjectList.size());
         for (JSONObject object : notGroupIngobjectList) {
             object.put("checked", "uncheck");
         }
         if (ObjectUtil.isNotEmpty(logicalGroupingId)) {
             List<LogicalObjectInfo> logicalObjectDTOS = queryLogicalObject(logicalObjectDTO).getResult().getData();
-            log.info("dmp-存在的逻辑编组的数据条数：" + logicalObjectDTOS.size());
             Map<String, LogicalObjectInfo> idToLobjMap = logicalObjectDTOS.stream().collect(Collectors.toMap(LogicalObjectInfo::getObjId, lobj -> lobj));
             String[] groupingObjIds = logicalObjectDTOS.stream().map(item -> item.getObjId()).toArray(String[]::new);
-            log.info("dmp-存在的逻辑编组的ids：" + Arrays.toString(groupingObjIds));
             DmpInParam dmpInParam = new DmpInParam();
             dmpInParam.setProjectId(logicalObjectDTO.getProjectId());
             dmpInParam.setIds(groupingObjIds);
             JSONArray data = dmpFeignClient.listObjectDataByIdsFeign(dmpInParam).getData();
-            log.info("dmp-idToLobjMap数据：" + idToLobjMap);
             if (CollectionUtil.isNotEmpty(data)) {
-                log.info("dmp-查询存在的的数据条数：" + data.size());
                 List<JSONObject> groupIngobjectList = data.stream().map(item -> JSONObject.parseObject(JSON.toJSONString(item))).map(item -> {
                     JSONObject object = new JSONObject();
                     if (idToLobjMap.containsKey(item.getString("id")) && !ObjectUtils.isEmpty(idToLobjMap.get(item.getString("id")))) {
@@ -344,19 +334,15 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
                 notGroupIngobjectList.addAll(groupIngobjectList);
             }
         }
-        log.info("dmp-最后筛选前的数据条数：" + notGroupIngobjectList.size());
         if (org.apache.commons.lang.StringUtils.isNotBlank(logicalObjectDTO.getFloorId())) {
             //按照楼层筛选回路
             notGroupIngobjectList = notGroupIngobjectList.stream().filter(item -> logicalObjectDTO.getFloorId().equals(item.getString("floorId"))).collect(Collectors.toList());
         }
-        log.info("dmp-楼层筛选后的数据条数：" + notGroupIngobjectList.size());
         if (org.apache.commons.lang.StringUtils.isNotBlank(logicalObjectDTO.getElectricWellId())) {
             //按照电井筛选回路
             notGroupIngobjectList = notGroupIngobjectList.stream().filter(item -> logicalObjectDTO.getElectricWellId().equals(item.getString("electricWellId"))).collect(Collectors.toList());
         }
-        log.info("dmp-电井筛选后的数据条数：" + notGroupIngobjectList.size());
         Map<String, List<JSONObject>> lightLocate = notGroupIngobjectList.stream().collect(Collectors.groupingBy(item -> item.getString("classCode")));
-        log.info("dmp-分组后的数据：" + lightLocate);
         DmpInParam dmp = new DmpInParam();
         dmp.setProjectId(projectId);
         Map<String, List<JSONObject>> classLocate = new HashMap<>();
@@ -366,7 +352,6 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             String name = JSON.parseObject(JSON.toJSONString(data)).getString("name");
             classLocate.put(name, lightLocate.get(item));
         });
-        log.info("dmp-处理后的数据：" + classLocate);
         ArrayList<JSONObject> objResult = new ArrayList<>();
         for (Map.Entry<String, List<JSONObject>> entry : classLocate.entrySet()) {
             JSONObject tmp = new JSONObject();

@@ -5,6 +5,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.redxun.core.entity.DmpInParam;
+import com.redxun.core.entity.DmpResult;
 import com.redxun.core.entity.ProjectDeviceDto;
 import com.redxun.core.entity.ProjectPointDto;
 import com.redxun.core.feign.DmpFeignClient;
@@ -373,10 +374,6 @@ public class IotDBUtil {
                 resultList.add(devicePointsMap);
                 sessionDataSetWrapper.close();
             }
-        } catch (IoTDBConnectionException e) {
-            e.printStackTrace();
-        } catch (StatementExecutionException e) {
-            e.printStackTrace();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -392,18 +389,32 @@ public class IotDBUtil {
         List<String> floorObject = queryReportHistoryCurveDto.getFloorObject();
         Long sameTime = ConvertUtil.getSameDayTime();
         Long nowTime = ConvertUtil.geNowDayTime();
+        DmpInParam dmpInParam = new DmpInParam();
+        dmpInParam.setProjectId(projectId);
+        JSONObject object = new JSONObject();
+        object.put("classCode", classCode);
         for (String floorId : floorObject) {
+            //查看当前楼层下是否还有对应的设备
+            object.put("floorId", floorId);
+            JSONObject criteria = new JSONObject();
+            criteria.put("criteria", object);
+            dmpInParam.setCondition(criteria);
+            DmpResult<JSONArray> data = dmpFeignClient.listObjectDataFeign(dmpInParam);
+            if (data.getData().size() == 0) {
+                continue;
+            }
+
             StringBuffer sql = new StringBuffer("select ");
             sql.append("AVG(");
             sql.append(property);
             sql.append(")");
-            sql.append("as " + property);
+            sql.append("as ").append(property);
             sql.append(" from ");
-            sql.append(DataConstant.IOTDB_ROOT + ".");
-            sql.append(DataConstant.IOTDB_GROUP + ".");
-            sql.append(projectId + ".");
-            sql.append(classCode + ".");
-            sql.append(floorId + ".* ");
+            sql.append(DataConstant.IOTDB_ROOT).append(".");
+            sql.append(DataConstant.IOTDB_GROUP).append(".");
+            sql.append(projectId).append(".");
+            sql.append(classCode).append(".");
+            sql.append(floorId).append(".* ");
             sql.append("group by ([");
             sql.append(sameTime);
             sql.append(",");
@@ -422,11 +433,11 @@ public class IotDBUtil {
             sql.append(property);
             sql.append(")");
             sql.append(" from ");
-            sql.append(DataConstant.IOTDB_ROOT + ".");
-            sql.append(DataConstant.IOTDB_GROUP + ".");
-            sql.append(projectId + ".");
-            sql.append(classCode + ".");
-            sql.append(floorId + ".* ");
+            sql.append(DataConstant.IOTDB_ROOT).append(".");
+            sql.append(DataConstant.IOTDB_GROUP).append(".");
+            sql.append(projectId).append(".");
+            sql.append(classCode).append(".");
+            sql.append(floorId).append(".* ");
             sqlList.add(sql.toString());
         }
         return sqlList;
@@ -439,13 +450,13 @@ public class IotDBUtil {
         sql.append("AVG(");
         sql.append(property);
         sql.append(")");
-        sql.append("as " + property);
+        sql.append("as ").append(property);
         sql.append(" from ");
-        sql.append(DataConstant.IOTDB_ROOT + ".");
-        sql.append(DataConstant.IOTDB_GROUP + ".");
-        sql.append(projectId + ".");
-        sql.append(classCode + ".");
-        sql.append(floorId + ".* ");
+        sql.append(DataConstant.IOTDB_ROOT).append(".");
+        sql.append(DataConstant.IOTDB_GROUP).append(".");
+        sql.append(projectId).append(".");
+        sql.append(classCode).append(".");
+        sql.append(floorId).append(".* ");
         sql.append("group by ([");
         sql.append(sameTime);
         sql.append(",");
@@ -462,11 +473,11 @@ public class IotDBUtil {
         Long endTime = queryReportHistoryCurveDto.getEndTime();
         StringBuffer sql = new StringBuffer("select ");
         sql.append(property);
-        sql.append(" as " + property);
+        sql.append(" as ").append(property);
         sql.append(" from ");
-        sql.append(DataConstant.IOTDB_ROOT + ".");
-        sql.append(DataConstant.IOTDB_GROUP + ".");
-        sql.append(projectId + ".");
+        sql.append(DataConstant.IOTDB_ROOT).append(".");
+        sql.append(DataConstant.IOTDB_GROUP).append(".");
+        sql.append(projectId).append(".");
         sql.append(objectId);
         if (startTime != null && endTime != null) {
             sql.append(" where ");
@@ -490,11 +501,11 @@ public class IotDBUtil {
             String objectId = playback.getObjectId();
             StringBuffer sql = new StringBuffer("select ");
             sql.append(property);
-            sql.append(" as " + property);
+            sql.append(" as ").append(property);
             sql.append(" from ");
-            sql.append(DataConstant.IOTDB_ROOT + ".");
-            sql.append(DataConstant.IOTDB_GROUP + ".");
-            sql.append(projectId + ".");
+            sql.append(DataConstant.IOTDB_ROOT).append(".");
+            sql.append(DataConstant.IOTDB_GROUP).append(".");
+            sql.append(projectId).append(".");
             sql.append(objectId);
             if (StringUtils.isNotBlank(startTime) && StringUtils.isNotBlank(endTime)) {
                 sql.append(" where ");
@@ -535,7 +546,7 @@ public class IotDBUtil {
             sql.append(" and time<=");
             sql.append(endTime);
         }
-        if (StringUtils.isNotEmpty(sort)){
+        if (StringUtils.isNotEmpty(sort)) {
             sql.append(" order by time ");
             sql.append(sort);
         }
@@ -564,7 +575,7 @@ public class IotDBUtil {
             sql.append(" group by([ ");
             sql.append(startTime);
             sql.append(" ,");
-            if (Long.valueOf(endTime) > System.currentTimeMillis()) {
+            if (Long.parseLong(endTime) > System.currentTimeMillis()) {
                 sql.append(System.currentTimeMillis());
             } else {
                 sql.append(endTime);
@@ -573,7 +584,7 @@ public class IotDBUtil {
             sql.append(period);
             sql.append(") ");
         }
-        if (StringUtils.isNotEmpty(sort)){
+        if (StringUtils.isNotEmpty(sort)) {
             sql.append(" order by time ");
             sql.append(sort);
         }
@@ -609,7 +620,7 @@ public class IotDBUtil {
         param.setProjectId(projectId);
         param.setCondition(condition);
         JSONArray pointData = dmpFeignClient.listPointDefinerFeign(param).getData();
-        Map<String, JSONArray> funcidMap = new HashMap<>();
+        Map<String, JSONArray> funcidMap = new HashMap<>(16);
         for (Object data : pointData) {
             JSONObject pointInfo = JSON.parseObject(JSON.toJSONString(data));
             JSONArray dataSource = pointInfo.getJSONArray("dataSource");
@@ -653,26 +664,14 @@ public class IotDBUtil {
 
     public Integer queryDmpData(String deviceId, List<String> property) {
         String sql = assemblingDmpSql(deviceId, property);
-        SessionDataSetWrapper sessionDataSetWrapper = null;
         SessionPool sessionPool = iotdbConfig.getSessionPool();
-        try {
-            sessionDataSetWrapper = sessionPool.executeQueryStatement(sql);
+        try (SessionDataSetWrapper sessionDataSetWrapper = sessionPool.executeQueryStatement(sql)) {
             List<String> columnNames = sessionDataSetWrapper.getColumnNames();
-            IDataIterator iterator = sessionDataSetWrapper.iterator();
-            while (iterator.next()) {
-
-            }
             if (CollectionUtil.isNotEmpty(columnNames)) {
                 return columnNames.size();
             }
-        } catch (IoTDBConnectionException e) {
-            e.printStackTrace();
-        } catch (StatementExecutionException e) {
-            e.printStackTrace();
         } catch (Exception e) {
-            e.printStackTrace();
-        } finally {
-            sessionDataSetWrapper.close();
+            log.error("查询dmp点位出现异常", e);
         }
         return 0;
     }
@@ -692,9 +691,7 @@ public class IotDBUtil {
             pathList.add(path);
             pointDto.setPath(path);
         }
-        SessionDataSetWrapper sessionDataSetWrapper = null;
-        try {
-            sessionDataSetWrapper = iotdbConfig.getSessionPool().executeLastDataQuery(pathList);
+        try (SessionDataSetWrapper sessionDataSetWrapper = iotdbConfig.getSessionPool().executeLastDataQuery(pathList)) {
             if (sessionDataSetWrapper == null) {
                 log.info("未获取到iotdb连接");
                 return new ArrayList<>();
@@ -708,12 +705,8 @@ public class IotDBUtil {
                     }
                 }
             }
-        } catch (StatementExecutionException e) {
-            throw new RuntimeException(e);
-        } catch (IoTDBConnectionException e) {
-            throw new RuntimeException(e);
-        } finally {
-            sessionDataSetWrapper.close();
+        } catch (Exception e) {
+            log.error("根据设备点位批量查询实时值出现异常", e);
         }
         return projectDeviceDto.getData();
     }
