@@ -5,13 +5,13 @@ import cn.hutool.core.util.StrUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.redxun.api.feign.UserClient;
+import com.redxun.common.base.entity.JsonResult;
 import com.redxun.monitor.core.entity.UserInfo;
 import lombok.extern.slf4j.Slf4j;
-import lombok.val;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -29,20 +29,20 @@ public class UserInfoUtil {
 
     /**
      * 根据人员id获取人员信息
+     *
      * @param userId
      * @return
      */
     public UserInfo getUserInfoByUserId(String userId) {
-        if (StrUtil.isBlank(userId)) {
+        if (StrUtil.isBlank(userId) || userId.contains("system")) {
             return null;
         }
-        final val userInfo = userClient.getUserByUserNo(Arrays.asList(userId));
-//        final val userInfo = userClient.getUserByIdList(Arrays.asList(userId));
+        JsonResult userInfo = userClient.getUserByUserNo(Collections.singletonList(userId));
         log.info("查询的人员信息为{}", userInfo.toString());
         if (!userInfo.getSuccess()) {
             log.info("查询人员信息异常【{}】", userInfo.getMessage());
         }
-        List<Object> userList = (List<Object>)userInfo.getData();
+        List<Object> userList = (List<Object>) userInfo.getData();
         if (CollectionUtil.isNotEmpty(userList)) {
             return JSON.parseObject(JSONObject.toJSONString(userList.get(0), true), UserInfo.class);
         }
