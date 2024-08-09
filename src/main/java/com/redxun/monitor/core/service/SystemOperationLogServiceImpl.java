@@ -24,6 +24,7 @@ import com.redxun.monitor.core.dto.SystemOperationLogRequestDTO;
 import com.redxun.monitor.core.dto.xinke.SysLogSendMessage;
 import com.redxun.monitor.core.dto.xinke.UserLogSendMessage;
 import com.redxun.monitor.core.entity.SystemOperationLog;
+import com.redxun.monitor.core.entity.UserInfo;
 import com.redxun.monitor.core.vo.SysLogExportVO;
 import com.redxun.monitor.core.vo.SystemOperationLogVO;
 import com.redxun.monitor.core.vo.UserLogExportVO;
@@ -49,6 +50,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+
 import javax.annotation.Resource;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -96,6 +98,7 @@ public class SystemOperationLogServiceImpl {
 
     /**
      * 运行日志分页查询
+     *
      * @param operationLogRequestDto
      * @return
      */
@@ -138,6 +141,7 @@ public class SystemOperationLogServiceImpl {
 
     /**
      * 构建查询条件
+     *
      * @return
      */
     private NativeSearchQuery buildMySearchQuery(SystemOperationLogRequestDTO operationLogRequestDto, boolean queryType) {
@@ -159,11 +163,11 @@ public class SystemOperationLogServiceImpl {
             if (SystemOperationLogConstant.LOG_SOURCE_USER.equals(operationLogRequestDto.getSource())) {
                 boolQueryBuilder.must(typeQueryBuilder
                         .should(QueryBuilders.matchPhraseQuery("details", operationLogRequestDto.getDetails()))
-                        .should(QueryBuilders.matchPhraseQuery("userName",operationLogRequestDto.getDetails())));
+                        .should(QueryBuilders.matchPhraseQuery("userName", operationLogRequestDto.getDetails())));
             } else {
                 boolQueryBuilder.must(typeQueryBuilder
                         .should(QueryBuilders.matchPhraseQuery("details", operationLogRequestDto.getDetails()))
-                        .should(QueryBuilders.matchPhraseQuery("deviceName",operationLogRequestDto.getDetails())));
+                        .should(QueryBuilders.matchPhraseQuery("deviceName", operationLogRequestDto.getDetails())));
             }
         }
 
@@ -190,6 +194,7 @@ public class SystemOperationLogServiceImpl {
 
     /**
      * 日志导出
+     *
      * @param operationLogRequestDto
      * @param response
      */
@@ -201,7 +206,7 @@ public class SystemOperationLogServiceImpl {
 
         //设置 Excel 文件名和表格名
         String source = operationLogRequestDto.getSource();
-        String sheetName = SystemOperationLogConstant.LOG_SOURCE_USER.equals(source) ? "用户操作日志":"系统运行日志";
+        String sheetName = SystemOperationLogConstant.LOG_SOURCE_USER.equals(source) ? "用户操作日志" : "系统运行日志";
         String fileName = sheetName + DateUtils.formatStr(DatePattern.NORM_DATE_PATTERN, new Date()) + StringUtils.SPACE + DateUtils.formatStr(DatePattern.PURE_TIME_PATTERN, new Date()) + ".xlsx"; // 文件名称
         fileName = java.net.URLEncoder.encode(fileName, "UTF-8");
         response.addHeader("Content-Disposition", "attachment;filename=" + fileName);
@@ -233,13 +238,14 @@ public class SystemOperationLogServiceImpl {
 
     /**
      * 运行日志批量保存
+     *
      * @param logSaveDtoList
      * @return
      */
     @Async("ESBatchInsertTaskExecutor")
     public void insertBatch(List<SystemOperationLogSaveDto> logSaveDtoList) {
         List<IndexQuery> queryList = convertAndBuildLogEntity(logSaveDtoList);
-        if(!CollectionUtils.isEmpty(queryList)){
+        if (!CollectionUtils.isEmpty(queryList)) {
             elasticsearchRestTemplate.bulkIndex(queryList, elasticsearchRestTemplate.getIndexCoordinatesFor(SystemOperationLog.class));
         }
     }
@@ -254,16 +260,18 @@ public class SystemOperationLogServiceImpl {
                     log.setCreateTime(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").format(LocalDateTime.now()));
                 }
                 log.setId(UUID.fastUUID().toString(true));
-                final val userInfo = userInfoUtil.getUserInfoByUserId(logSaveDto.getUserId());
+                //查询用户信息
+                UserInfo userInfo = userInfoUtil.getUserInfoByUserId(logSaveDto.getUserId());
                 if (ObjectUtils.isNotEmpty(userInfo)) {
                     JSONObject param = new JSONObject();
                     param.put("appId", wztHuiyunAppId);
                     param.put("userNo", userInfo.getUserNo());
                     param.put("tenantId", wztTenantId);
+                    //查询角色信息
                     JsonResult roleByAppIdAndUserNo = userClient.getRoleByAppIdAndUserNo(param);
-                    if (ObjectUtils.isNotEmpty(roleByAppIdAndUserNo)){
-                        List<Object> result = (List)roleByAppIdAndUserNo.getData();
-                        if (!CollectionUtils.isEmpty(result)){
+                    if (ObjectUtils.isNotEmpty(roleByAppIdAndUserNo)) {
+                        List<Object> result = (List) roleByAppIdAndUserNo.getData();
+                        if (!CollectionUtils.isEmpty(result)) {
                             JSONObject jsonObject = JSON.parseObject(JSON.toJSONString(result.get(0)));
                             log.setRoleName(jsonObject.getString("name"));
                         }
@@ -272,7 +280,7 @@ public class SystemOperationLogServiceImpl {
                     log.setUserName(userInfo.getFullName());
                     log.setDetails(log.getDetails().replace("user", "【" + userInfo.getFullName() + "】（" + userInfo.getUserNo() + "）"));
                 }
-                final val build = new IndexQueryBuilder().withObject(log).build();
+                IndexQuery build = new IndexQueryBuilder().withObject(log).build();
                 res.add(build);
             }
         }
@@ -281,6 +289,7 @@ public class SystemOperationLogServiceImpl {
 
     /**
      * 保存导出日志
+     *
      * @param operationLogRequestDto
      */
     @Async("ESBatchInsertTaskExecutor")
@@ -293,6 +302,7 @@ public class SystemOperationLogServiceImpl {
 
     /**
      * 查询用户操作日志
+     *
      * @return
      */
     public List<UserLogSendMessage> queryUserLogList() {
@@ -350,6 +360,7 @@ public class SystemOperationLogServiceImpl {
 
     /**
      * 查询系统运行日志
+     *
      * @return
      */
     public List<SysLogSendMessage> querySystemLogList() {
