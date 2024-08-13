@@ -45,14 +45,13 @@ public class UserInfoUtil {
         JsonResult userInfo = (JsonResult) redisTemplate.opsForValue().get(userId);
         if (userInfo == null) {
             userInfo = userClient.getUserByUserNo(Collections.singletonList(userId));
+            log.info("查询的人员信息为{}", userInfo);
+            if (!userInfo.getSuccess()) {
+                log.info("查询人员信息异常【{}】", userInfo.getMessage());
+                return null;
+            }
+            redisTemplate.opsForValue().set(userId, userInfo, 1, TimeUnit.HOURS);
         }
-        log.info("查询的人员信息为{}", userInfo);
-        if (!userInfo.getSuccess()) {
-            log.info("查询人员信息异常【{}】", userInfo.getMessage());
-            return null;
-        }
-        redisTemplate.opsForValue().set(userId, userInfo, 1, TimeUnit.HOURS);
-
         List<Object> userList = (List<Object>) userInfo.getData();
         if (CollectionUtil.isNotEmpty(userList)) {
             return JSON.parseObject(JSONObject.toJSONString(userList.get(0), true), UserInfo.class);
