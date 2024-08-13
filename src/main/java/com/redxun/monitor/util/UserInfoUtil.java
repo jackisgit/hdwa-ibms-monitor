@@ -14,6 +14,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author szj
@@ -50,7 +51,7 @@ public class UserInfoUtil {
             log.info("查询人员信息异常【{}】", userInfo.getMessage());
             return null;
         }
-        redisTemplate.opsForValue().set(userId, userInfo, 60);
+        redisTemplate.opsForValue().set(userId, userInfo, 1, TimeUnit.HOURS);
 
         List<Object> userList = (List<Object>) userInfo.getData();
         if (CollectionUtil.isNotEmpty(userList)) {
