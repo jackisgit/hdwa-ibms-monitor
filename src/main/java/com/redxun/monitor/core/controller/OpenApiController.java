@@ -10,10 +10,7 @@ import com.redxun.monitor.core.dto.LogicalGroupingDTO;
 import com.redxun.monitor.core.dto.LogicalObjectInfoDTO;
 import com.redxun.monitor.core.dto.TemperatureControlDTO;
 import com.redxun.monitor.core.mapper.EnergyQuotaDataMapper;
-import com.redxun.monitor.core.service.LogicalGroupingServiceImpl;
-import com.redxun.monitor.core.service.LogicalObjectInfoServiceImpl;
-import com.redxun.monitor.core.service.ReportFormCommonServiceImpl;
-import com.redxun.monitor.core.service.SystemOperationLogServiceImpl;
+import com.redxun.monitor.core.service.*;
 import com.redxun.monitor.core.vo.RatedDataVO;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -55,6 +52,9 @@ public class OpenApiController {
 
     @Autowired
     SystemOperationLogServiceImpl operationLogService;
+
+    @Autowired
+    private EnergyQuotaDataServiceImpl energyQuotaDataService;
 
 
 
@@ -101,16 +101,14 @@ public class OpenApiController {
     @ApiOperation(value = "查询日能耗额定值", notes = "查询日能耗额定值")
     @GetMapping("/queryRatedData")
     List<RatedDataVO> queryRatedData(String queryTime, String projectId){
-        List<RatedDataVO> ratedDatumVOS = ratedDataMapper.queryRatedData(queryTime,projectId);
-        return ratedDatumVOS;
+        return energyQuotaDataService.openQueryRatedData(queryTime,projectId);
     }
 
 
     @ApiOperation(value = "查询月能耗额定值", notes = "查询月能耗额定值")
     @PostMapping("/queryMonthSumRatedData")
     public RatedDataVO queryMonthSumRatedData(String queryTime, String projectId) {
-        RatedDataVO monthSumRatedDataVO = ratedDataMapper.queryMonthSumRatedData(queryTime,projectId);
-        return monthSumRatedDataVO;
+        return ratedDataMapper.queryMonthSumRatedData(queryTime,projectId);
     }
 
     /**
@@ -121,8 +119,7 @@ public class OpenApiController {
     @ApiOperation(value = "查询年能耗额定值", notes = "查询年能耗额定值")
     @GetMapping("/queryYearSumRatedData")
     RatedDataVO queryYearSumRatedData(String queryTime, String projectId){
-        RatedDataVO yearSumRatedDataVO = ratedDataMapper.queryYearSumRatedData(queryTime,projectId);
-        return yearSumRatedDataVO;
+        return ratedDataMapper.queryYearSumRatedData(queryTime,projectId);
     }
 
     /**
@@ -171,8 +168,7 @@ public class OpenApiController {
     @ApiOperation(value = "查询今日能耗额定值", notes = "查询今日能耗额定值")
     @GetMapping("/queryDaySumRatedData")
     RatedDataVO queryDaySumRatedData(String queryTime, String projectId){
-        RatedDataVO daySumRatedDataVO = ratedDataMapper.queryDaySumRatedData(queryTime,projectId);
-        return daySumRatedDataVO;
+        return ratedDataMapper.queryDaySumRatedData(queryTime,projectId);
     }
 
     @ApiOperation(value = "运行日志批量保存", notes = "运行日志批量保存")

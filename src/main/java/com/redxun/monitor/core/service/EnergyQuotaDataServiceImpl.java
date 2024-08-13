@@ -18,8 +18,10 @@ import com.redxun.monitor.core.dto.EnergyQuotaExcelDTO;
 import com.redxun.monitor.core.dto.EnergyQuotaParamDTO;
 import com.redxun.monitor.core.entity.EnergyQuotaData;
 import com.redxun.monitor.core.mapper.EnergyQuotaDataMapper;
+import com.redxun.monitor.core.vo.RatedDataVO;
 import com.redxun.monitor.util.ExcelUtil;
 import org.apache.poi.ss.usermodel.Workbook;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
@@ -45,10 +47,16 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
     @Resource
     private EnergyQuotaDataMapper energyQuotaDataMapper;
 
+    @Resource
+    private RedisTemplate<String, Object> redisTemplate;
+
     @Override
     public BaseDao<EnergyQuotaData> getRepository() {
         return energyQuotaDataMapper;
     }
+
+
+    private final String REDIS_KEY = "_ratedDataDay";
 
     /***
      * 查询当月能源定额
@@ -137,8 +145,11 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
             wrapper.eq(EnergyQuotaData::getProjectId, projectId);
             wrapper.ge(EnergyQuotaData::getTime, firstDay);
             wrapper.le(EnergyQuotaData::getTime, lastDay);
-            energyQuotaDataMapper.delete(wrapper);
+            int count = energyQuotaDataMapper.delete(wrapper);
             saveBatch(insertList);
+            if (count > 0) {
+                redisTemplate.delete(projectId + REDIS_KEY);
+            }
         } catch (Exception e) {
             return JsonResult.Fail("导入失败");
         }
@@ -165,5 +176,23 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
         colList.add(colEntity);
 
         return colList;
+    }
+
+
+    /**
+     * 边端查询能耗定额
+     *
+     * @param queryTime
+     * @param projectId
+     * @return
+     */
+    public List<RatedDataVO> openQueryRatedData(String queryTime, String projectId) {
+        String key = projectId + REDIS_KEY;
+        List<RatedDataVO> data = (List<RatedDataVO>) redisTemplate.opsForValue().get(key);
+        if (data == null) {
+            data = energyQuotaDataMapper.queryRatedData(queryTime, projectId);
+            redisTemplate.opsForValue().set(key, data);
+        }
+        return data;
     }
 }
