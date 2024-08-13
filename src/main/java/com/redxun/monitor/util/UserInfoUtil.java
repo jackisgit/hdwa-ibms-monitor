@@ -9,10 +9,12 @@ import com.redxun.common.base.entity.JsonResult;
 import com.redxun.monitor.core.entity.UserInfo;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * @author szj
@@ -27,6 +29,9 @@ public class UserInfoUtil {
     @Autowired
     UserClient userClient;
 
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
+
     /**
      * 根据人员id获取人员信息
      *
@@ -37,10 +42,15 @@ public class UserInfoUtil {
         if (StrUtil.isBlank(userId) || userId.contains("system")) {
             return null;
         }
-        JsonResult userInfo = userClient.getUserByUserNo(Collections.singletonList(userId));
-        log.info("查询的人员信息为{}", userInfo.toString());
-        if (!userInfo.getSuccess()) {
-            log.info("查询人员信息异常【{}】", userInfo.getMessage());
+        JsonResult userInfo = (JsonResult) redisTemplate.opsForValue().get(userId);
+        if (userInfo == null) {
+            userInfo = userClient.getUserByUserNo(Collections.singletonList(userId));
+            log.info("查询的人员信息为{}", userInfo);
+            if (!userInfo.getSuccess()) {
+                log.info("查询人员信息异常【{}】", userInfo.getMessage());
+                return null;
+            }
+            redisTemplate.opsForValue().set(userId, userInfo, 1, TimeUnit.HOURS);
         }
         List<Object> userList = (List<Object>) userInfo.getData();
         if (CollectionUtil.isNotEmpty(userList)) {
