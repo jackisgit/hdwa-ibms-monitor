@@ -92,15 +92,16 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
             return JsonResult.Fail("项目id不可为空!");
         }
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
-        String plazaid = projectMap.get(projectId);
-        List<XjwbwotDat> lists = staticFilesMapper.queryEngineInfo(plazaid);
-        if (null != lists && lists.size() > 0) {
-            String examAttendStr = JSONUtil.toJsonStr(lists.get(0));
-            JSONObject jsonObject = JSONObject.parseObject(examAttendStr);
-            return JsonResult.Success().setData(jsonObject);
-        } else {
-            return JsonResult.Fail("数据为空");
+        String plazaId = projectMap.get(projectId);
+        if (!StringUtils.isEmpty(plazaId)) {
+            List<XjwbwotDat> lists = staticFilesMapper.queryEngineInfo(plazaId);
+            if (null != lists && lists.size() > 0) {
+                return JsonResult.Success().setData(lists.get(0));
+            } else {
+                return JsonResult.Fail("工程信息化数据为空");
+            }
         }
+        return JsonResult.Fail("项目id映射关系数据为空");
     }
 
     /***
@@ -109,7 +110,7 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
      * @return
      */
     public JsonResult queryWeather(WeatherInterfaceDTO param) {
-         if (StringUtils.isEmpty(param.getProjectId())) {
+        if (StringUtils.isEmpty(param.getProjectId())) {
             return JsonResult.Fail("项目id不可为空!");
         }
         String tempDay = "";
