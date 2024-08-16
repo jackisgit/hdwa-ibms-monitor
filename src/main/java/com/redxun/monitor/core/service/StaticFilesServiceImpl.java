@@ -150,7 +150,7 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
             data.put("tempNight", prediction.getString("tempNight"));
 
             if (StringUtils.isNotEmpty(data.getString("temp")) && StringUtils.isNotEmpty(data.getString("sunSet")) && StringUtils.isNotEmpty(data.getString("tempDay"))) {
-                redisTemplate.opsForValue().set(param.getProjectId() + WEATHER, data, 1, TimeUnit.HOURS);
+                redisTemplate.opsForValue().set(param.getJdProjectId() + WEATHER, data, 1, TimeUnit.HOURS);
             }
             return JsonResult.Success().setData(data);
         } catch (Exception e) {
