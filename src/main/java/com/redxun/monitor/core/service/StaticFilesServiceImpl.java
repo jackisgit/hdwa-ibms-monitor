@@ -19,6 +19,7 @@ import com.redxun.monitor.core.model.StaticFileModel;
 import com.redxun.monitor.feign.SystemDiagramClient;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 /**
  * [系统图维护]业务服务类
@@ -48,8 +50,13 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
     @Autowired
     private ConfigFeignClient configFeignClient;
 
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
+
     private static final String PREDICT_DATE = "predictDate";
     private static final String TEMP_DAY = "tempDay";
+    private static final String WEATHER = "_weather";
+    private static final String WEATHER_INFO = "_weather_info";
 
     @Override
     public BaseDao<StaticFiles> getRepository() {
@@ -92,15 +99,16 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
             return JsonResult.Fail("项目id不可为空!");
         }
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
-        String plazaid = projectMap.get(projectId);
-        List<XjwbwotDat> lists = staticFilesMapper.queryEngineInfo(plazaid);
-        if (null != lists && lists.size() > 0) {
-            String examAttendStr = JSONUtil.toJsonStr(lists.get(0));
-            JSONObject jsonObject = JSONObject.parseObject(examAttendStr);
-            return JsonResult.Success().setData(jsonObject);
-        } else {
-            return JsonResult.Fail("数据为空");
+        String plazaId = projectMap.get(projectId);
+        if (!StringUtils.isEmpty(plazaId)) {
+            List<XjwbwotDat> lists = staticFilesMapper.queryEngineInfo(plazaId);
+            if (null != lists && lists.size() > 0) {
+                return JsonResult.Success().setData(lists.get(0));
+            } else {
+                return JsonResult.Fail("工程信息化数据为空");
+            }
         }
+        return JsonResult.Fail("项目id映射关系数据为空");
     }
 
     /***
@@ -109,37 +117,44 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
      * @return
      */
     public JsonResult queryWeather(WeatherInterfaceDTO param) {
-         if (StringUtils.isEmpty(param.getProjectId())) {
+        if (StringUtils.isEmpty(param.getProjectId())) {
             return JsonResult.Fail("项目id不可为空!");
         }
-        String tempDay = "";
-        String tempNight = "";
+
+        JSONObject redisData = (JSONObject) redisTemplate.opsForValue().get(param.getProjectId() + WEATHER);
+        if (redisData != null) {
+            return JsonResult.Success().setData(redisData);
+        }
+
         param.setJdProjectId(param.getProjectId());
         param.setProjectId(null);
-        param.setType("2");
-        //type=2 查询日出日落时间
-        try {
-            JsonResult predictionInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
-            if (predictionInfo != null && predictionInfo.getData() != null) {
-                JSONObject prediction = JSON.parseObject(JSON.toJSONString(predictionInfo.getData()));
-                tempDay = prediction.getString(TEMP_DAY);
-                tempNight = prediction.getString("tempNight");
-            }
-        } catch (Exception e) {
-            log.error("调用中台[getWeatherNewInfoByjdProjectId]查询天气接口失败, param: " + JSONUtil.toJsonStr(param) + ", msg: " + e.getMessage(), e);
-        }
-        //type=1 查询当前天气情况
         param.setType("1");
         try {
+            //type=1 查询当前天气情况
             JsonResult actualInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
-            if (actualInfo != null && actualInfo.getData() != null) {
-                JSONObject actual = JSON.parseObject(JSON.toJSONString(actualInfo.getData()));
-                actual.put("tempDay", tempDay);
-                actual.put("tempNight", tempNight);
-                return JsonResult.Success().setData(actual);
+            if (actualInfo == null || actualInfo.getData() == null || actualInfo.getCode() == 500) {
+                log.error("调用中台天气当前天气情况失败type=1：" + actualInfo);
+                return JsonResult.Fail("调用中台接口查询当前天气情况失败");
             }
+            JSONObject data = JSON.parseObject(JSON.toJSONString(actualInfo.getData()));
+            //type=2 查询最低温度和最高温度
+            param.setType("2");
+            JsonResult predictionInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
+            if (predictionInfo == null || predictionInfo.getData() == null || predictionInfo.getCode() == 500) {
+                log.error("调用中台接口查询最低温度和最高温度失败type=2：" + actualInfo);
+                //没查询到最低和最高温度也返回大多数据
+                return JsonResult.Success().setData(data);
+            }
+            JSONObject prediction = JSON.parseObject(JSON.toJSONString(predictionInfo.getData()));
+            data.put("tempDay", prediction.getString(TEMP_DAY));
+            data.put("tempNight", prediction.getString("tempNight"));
+
+            if (StringUtils.isNotEmpty(data.getString("temp")) && StringUtils.isNotEmpty(data.getString("sunSet")) && StringUtils.isNotEmpty(data.getString("tempDay"))) {
+                redisTemplate.opsForValue().set(param.getJdProjectId() + WEATHER, data, 1, TimeUnit.HOURS);
+            }
+            return JsonResult.Success().setData(data);
         } catch (Exception e) {
-            log.error("调用中台[getWeatherNewInfoByjdProjectId]查询天气接口失败, param: " + JSONUtil.toJsonStr(param) + ", msg: " + e.getMessage(), e);
+            log.error("调用中台[getWeatherNewInfoByjdProjectId]查询天气接口失败, param: " + JSONUtil.toJsonStr(param), e);
         }
         return JsonResult.Fail("调用中台天气接口失败");
     }
@@ -155,6 +170,11 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
         if (StringUtils.isEmpty(param.getJdProjectId())) {
             return JsonResult.Fail("项目id不可为空!");
         }
+
+        List<HashMap<String, Object>> redisData = (List<HashMap<String, Object>>) redisTemplate.opsForValue().get(param.getJdProjectId() + WEATHER_INFO);
+        if (redisData != null) {
+            return JsonResult.Success().setData(redisData);
+        }
         try {
             JsonResult data = weatherClient.getWeatherInfo(param);
             if (data == null || data.getData() == null || data.getCode() == 500) {
@@ -169,10 +189,14 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
                 map.put(TEMP_DAY, stringObjectHashMap.get(TEMP_DAY));
                 resData.add(map);
             });
+            if (resData.size() > 0) {
+                redisTemplate.opsForValue().set(param.getJdProjectId() + WEATHER_INFO, resData, 1, TimeUnit.HOURS);
+            }
             return JsonResult.Success().setData(resData);
         } catch (Exception e) {
             log.error("调用中台[getWeatherInfo]查询天气区间接口失败, param: " + JSONUtil.toJsonStr(param) + ", msg: " + e.getMessage(), e);
         }
+
         return JsonResult.Fail("调用中台天气区间接口失败");
     }
 }
