@@ -68,6 +68,11 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
         return handoverRecordMapper;
     }
 
+    /**
+     * 查询交接班记录
+     * @param handoverRecordDto
+     * @return
+     */
     public JsonPageResult queryHandoverRecord(HandoverRecordDTO handoverRecordDto) {
         IPage<HandoverRecord> memberPage = new Page<>(handoverRecordDto.getPage(), handoverRecordDto.getSize(), true);
         QueryWrapper<HandoverRecord> queryWrapper = new QueryWrapper<>();
@@ -83,24 +88,29 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
         if (!Objects.isNull(handoverRecordDto.getStartTime()) && !Objects.isNull(handoverRecordDto.getEndTime())) {
             queryWrapper.lambda().between(HandoverRecord::getHandoverTime, handoverRecordDto.getStartTime(), handoverRecordDto.getEndTime());
         }
-        IPage<HandoverRecord> handoverRecordIPage = handoverRecordMapper.selectPage(memberPage, queryWrapper);
-        IPage<HandoverRecordDTO> handoverShiftDTOIPage = ConvertUtil.pageVo(handoverRecordIPage, HandoverRecordDTO.class);
+        IPage<HandoverRecord> handoverRecordPage = handoverRecordMapper.selectPage(memberPage, queryWrapper);
+        IPage<HandoverRecordDTO> handoverShiftPage = ConvertUtil.pageVo(handoverRecordPage, HandoverRecordDTO.class);
         ShiftTypeConfig shiftType = new ShiftTypeConfig();
         shiftType.setProjectId(handoverRecordDto.getProjectId());
         Map<String, String> data = shiftTypeConfigService.queryShiftTypeConfigMap(shiftType);
-        Map<String, String> HandoverShiftStateMap = new HashMap<>();
+        Map<String, String> handoverShiftStateMap = new HashMap<>(16);
         //:0-待接班；1-已接班
-        HandoverShiftStateMap.put("0", "待接班");
-        HandoverShiftStateMap.put("1", "接班成功");
-        handoverShiftDTOIPage.getRecords().forEach(handoverRecord -> {
+        handoverShiftStateMap.put("0", "待接班");
+        handoverShiftStateMap.put("1", "接班成功");
+        handoverShiftPage.getRecords().forEach(handoverRecord -> {
             handoverRecord.setShiftName(data.get(handoverRecord.getShiftType()));
-            handoverRecord.setHandoverStateName(HandoverShiftStateMap.get(handoverRecord.getHandoverState()));
+            handoverRecord.setHandoverStateName(handoverShiftStateMap.get(handoverRecord.getHandoverState()));
         });
         JsonPageResult result = JsonPageResult.getSuccess("");
-        result.setPageData(handoverShiftDTOIPage);
+        result.setPageData(handoverShiftPage);
         return result;
     }
 
+    /**
+     * 接班记录保存
+     * @param handoverRecordDto
+     * @return
+     */
     public JsonResult<HandoverRecordDTO> saveHandoverRecord(HandoverRecordDTO handoverRecordDto) {
         HandoverRecord handoverRecord = new HandoverRecord();
         BeanUtils.copyProperties(handoverRecordDto, handoverRecord);
@@ -128,13 +138,18 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
             details.append("user").append("增加了【").append(nowDate).append("】【").append(data.get(handoverRecordDto.getShiftType()))
                             .append("】交接记录");
             logSaveDto.setDetails(details.toString());
-            operationLogService.insertBatch(Arrays.asList(logSaveDto));
+            operationLogService.insertBatch(Collections.singletonList(logSaveDto));
         }catch (Exception e){
             return JsonResult.Fail("交班失败");
         }
         return JsonResult.Success().setData("交班成功");
     }
 
+    /**
+     * 编辑交接班记录
+     * @param handoverRecord
+     * @return
+     */
     public JsonResult<HandoverRecordDTO> updateHandoverRecord(HandoverRecord handoverRecord) {
         try {
             handoverRecordMapper.updateById(handoverRecord);
@@ -144,6 +159,11 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
         return JsonResult.Success("编辑交接班记录成功");
     }
 
+    /**
+     * 添加批注
+     * @param handoverRecord
+     * @return
+     */
     public JsonResult addAnnotation(HandoverRecordDTO handoverRecord) {
         try {
             QueryWrapper<HandoverRecord> queryWrapper = new QueryWrapper<>();
@@ -168,20 +188,28 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
     }
 
 
-
+    /**
+     * 根据userId获取用户名
+     * @param userId
+     * @return
+     */
     private String getUserName(String userId){
         JsonResult userInfo = orgPosClient.getUserInfo("", userId, wztTenantId, "");
         if (userInfo !=null && userInfo.getData() != null){
             // 将 JSON 字符串转换为 List<User> 对象
             List<UserDTO> userList = JSON.parseArray(JSON.toJSONString(userInfo.getData()), UserDTO.class);
-            String fullName = userList.get(0).getFullName();
-            return fullName;
+            return userList.get(0).getFullName();
         }
         return "";
     }
 
+    /**
+     * 查询交班人、接班人
+     * @param handoverRecord
+     * @return
+     */
     public JsonResult queryHandoverUser(HandoverRecordDTO handoverRecord) {
-        Map<String,List<UserDTO>>  userList = new HashMap<>();
+        Map<String,List<UserDTO>>  userList = new HashMap<>(16);
         String projectId = handoverRecord.getProjectId();
         Date startTime = handoverRecord.getStartTime();
         Date endTime = handoverRecord.getEndTime();
@@ -194,6 +222,11 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
         return JsonResult.Success().setData(userList);
     }
 
+    /**
+     * 保存接班记录
+     * @param handoverRecord
+     * @return
+     */
     public JsonResult saveRecipientRecord(HandoverRecordDTO handoverRecord) {
         HandoverRecord record = new HandoverRecord();
         record.setHandoverShiftId(handoverRecord.getHandoverShiftId());
@@ -216,10 +249,10 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
             logSaveDto.setModule("交接班");
             logSaveDto.setSystemType("JIEBAN");
             StringBuffer details = new StringBuffer();
-            details.append("user").append("接班【").append(recipientTime).append("】【").append(data.get(handoverRecord.getHandoverShiftId()))
+            details.append("user").append("接班【").append(recipientTime).append("】【").append(data.get(handoverRecord.getShiftType()))
                     .append("】");
             logSaveDto.setDetails(details.toString());
-            operationLogService.insertBatch(Arrays.asList(logSaveDto));
+            operationLogService.insertBatch(Collections.singletonList(logSaveDto));
         }catch (Exception e){
             return JsonResult.Fail("接班失败");
         }
@@ -227,6 +260,12 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
 
     }
 
+    /**
+     * 导出交接班记录
+     * @param handoverRecord
+     * @param response
+     * @throws IOException
+     */
     public void exportHandoverRecord(HandoverRecordDTO handoverRecord , HttpServletResponse response) throws IOException {
         JsonPageResult result = queryHandoverRecord(handoverRecord);
         List<HandoverRecordDTO> listRecord = new ArrayList<>();
@@ -292,7 +331,7 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
             // 调整每一列宽度
             sheet.autoSizeColumn((short) i);
             // 解决自动设置列宽中文失效的问题
-            int columnWidth = (sheet.getColumnWidth(i) * 16 / 10) > 30000 ? 30000 : (sheet.getColumnWidth(i) * 16 / 10);
+            int columnWidth = Math.min((sheet.getColumnWidth(i) * 16 / 10), 30000);
             sheet.setColumnWidth(i, columnWidth);
         }
         xlsFileName = URLEncoder.encode(xlsFileName, "UTF-8");

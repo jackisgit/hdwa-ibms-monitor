@@ -133,7 +133,7 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
             //type=1 查询当前天气情况
             JsonResult actualInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
             if (actualInfo == null || actualInfo.getData() == null || actualInfo.getCode() == 500) {
-                log.error("调用中台天气当前天气情况失败type=1：" + actualInfo);
+                log.error("调用中台天气当前天气情况失败type=1，param：" + param + "，resData：" + actualInfo);
                 return JsonResult.Fail("调用中台接口查询当前天气情况失败");
             }
             JSONObject data = JSON.parseObject(JSON.toJSONString(actualInfo.getData()));
@@ -141,7 +141,7 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
             param.setType("2");
             JsonResult predictionInfo = weatherClient.getWeatherNewInfoByjdProjectId(param);
             if (predictionInfo == null || predictionInfo.getData() == null || predictionInfo.getCode() == 500) {
-                log.error("调用中台接口查询最低温度和最高温度失败type=2：" + actualInfo);
+                log.error("调用中台接口查询最低温度和最高温度失败type=2，param：" + param + "，resData：" + predictionInfo);
                 //没查询到最低和最高温度也返回大多数据
                 return JsonResult.Success().setData(data);
             }
@@ -154,7 +154,7 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
             }
             return JsonResult.Success().setData(data);
         } catch (Exception e) {
-            log.error("调用中台[getWeatherNewInfoByjdProjectId]查询天气接口失败, param: " + JSONUtil.toJsonStr(param), e);
+            log.error("调用中台查询天气接口失败, param: " + JSONUtil.toJsonStr(param), e);
         }
         return JsonResult.Fail("调用中台天气接口失败");
     }
@@ -178,7 +178,7 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
         try {
             JsonResult data = weatherClient.getWeatherInfo(param);
             if (data == null || data.getData() == null || data.getCode() == 500) {
-                log.error("调用中台天气区间接口失败" + data);
+                log.error("调用中台天气区间接口失败，projectId：" + param.getProjectId() + "，resData：" + data);
                 return JsonResult.Fail("调用中台天气区间接口失败");
             }
             List<HashMap<String, Object>> listData = (List<HashMap<String, Object>>) data.getData();
