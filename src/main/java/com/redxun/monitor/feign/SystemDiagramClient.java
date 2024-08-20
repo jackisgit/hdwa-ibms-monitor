@@ -46,6 +46,6 @@ public interface SystemDiagramClient {
      * @return
      */
     @GetMapping("/constructionJidian/core/sysUserProject/getProjectsByUserId")
-    JsonResult getProjectsByUserId(@RequestParam("userId") String userId);
+    JsonResult getProjectsByUserId(@RequestParam String userId,String tenantId);
 }
 

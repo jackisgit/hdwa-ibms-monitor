@@ -58,10 +58,10 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
         return userRoleMapper;
     }
 
-    public List<ProjectInfoVO> getProjectByUserId(String userId) {
+    public List<ProjectInfoVO> getProjectByUserId(String userId,String tenantId) {
         //List<ProjectInfoVO> list = userRoleMapper.getProjectByUserId();
         List<ProjectInfoVO> list = new ArrayList<>();
-        JsonResult jsonResult = systemDiagramClient.getProjectsByUserId(userId);
+        JsonResult jsonResult = systemDiagramClient.getProjectsByUserId(userId,tenantId);
         if (jsonResult.isSuccess()) {
             JSONArray pointArray = JSONArray.parseArray(JSON.toJSONString(jsonResult.getData()));
             //添加广场信息
@@ -91,7 +91,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                 .build();
         Response response = client.newCall(request).execute();
         if (response.isSuccessful()) {
-            Map result = new HashMap<>();
+            Map result = new HashMap<>(16);
             JSONObject userData = JSON.parseObject(response.body().string()).getJSONObject("data").getJSONObject("user");
             UserInfoVO userInfoVo = JSONObject.parseObject(userData.toJSONString(), UserInfoVO.class);
             result.put("user", userInfoVo);
@@ -105,7 +105,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                 result.put("menuList", changToMenuDto(sysMenuList, menuKeys));
             }
             //根据用户id查询对应的广场
-            List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId());
+            List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId(),userInfoVo.getTenantId());
             log.info("获取项目列表 ，用户id:{},projectList：{}", userInfoVo.getUserId(), JSONObject.toJSONString(projectList));
             result.put("projectList", projectList);
             jsonResult.setData(result);
