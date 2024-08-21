@@ -58,10 +58,16 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
         return userRoleMapper;
     }
 
-    public List<ProjectInfoVO> getProjectByUserId(String userId) {
+    /**
+     * 根据用户id查询对应的广场
+     * @param userId
+     * @param tenantId
+     * @return
+     */
+    public List<ProjectInfoVO> getProjectByUserId(String userId,String tenantId) {
         //List<ProjectInfoVO> list = userRoleMapper.getProjectByUserId();
         List<ProjectInfoVO> list = new ArrayList<>();
-        JsonResult jsonResult = systemDiagramClient.getProjectsByUserId(userId);
+        JsonResult jsonResult = systemDiagramClient.getProjectsByUserId(userId,tenantId);
         if (jsonResult.isSuccess()) {
             JSONArray pointArray = JSONArray.parseArray(JSON.toJSONString(jsonResult.getData()));
             //添加广场信息
@@ -79,6 +85,12 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
         return list;
     }
 
+    /**
+     * 根据token获取用户信息
+     * @param authorization
+     * @return
+     * @throws IOException
+     */
     public JsonResult getUserInfoByToken(String authorization) throws IOException {
         JsonResult jsonResult = new JsonResult();
         OkHttpClient client = new OkHttpClient().newBuilder()
@@ -91,7 +103,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                 .build();
         Response response = client.newCall(request).execute();
         if (response.isSuccessful()) {
-            Map result = new HashMap<>();
+            Map<String,Object> result = new HashMap<>(16);
             JSONObject userData = JSON.parseObject(response.body().string()).getJSONObject("data").getJSONObject("user");
             UserInfoVO userInfoVo = JSONObject.parseObject(userData.toJSONString(), UserInfoVO.class);
             result.put("user", userInfoVo);
@@ -105,7 +117,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                 result.put("menuList", changToMenuDto(sysMenuList, menuKeys));
             }
             //根据用户id查询对应的广场
-            List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId());
+            List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId(),userInfoVo.getTenantId());
             log.info("获取项目列表 ，用户id:{},projectList：{}", userInfoVo.getUserId(), JSONObject.toJSONString(projectList));
             result.put("projectList", projectList);
             jsonResult.setData(result);
@@ -136,16 +148,14 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
 
 
     public static List<SysMenuDto> buildTreeUseStream(List<SysMenuDto> treeList, String id) {
-        List<SysMenuDto> list = treeList.stream()
+        return treeList.stream()
                 //过滤父节点与传递的id相同的TreeNode对象
                 .filter(treeNode -> treeNode.getParentId().equals(id))
-                .map(treeNode -> {
+                .peek(treeNode -> {
                     //递归设置孩子节点
                     treeNode.setChildren(buildTreeUseStream(treeList, treeNode.getId()));
-                    return treeNode;
                 })
                 .collect(Collectors.toList());
-        return list;
     }
 
 
@@ -155,19 +165,17 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
         if (muenKeys != null) {
             list = newMenuList.stream()
                     .filter(treeNode -> !muenKeys.contains(treeNode.getMenuKey()))
-                    .map(treeNode -> {
+                    .peek(treeNode -> {
                         if (treeNode.getChildren().size() > 0) {
                             treeNode.setIsControl(1);
                         }
-                        return treeNode;
                     }).collect(Collectors.toList());
         } else {
             list = newMenuList.stream()
-                    .map(treeNode -> {
+                    .peek(treeNode -> {
                         if (treeNode.getChildren().size() > 0) {
                             treeNode.setIsControl(1);
                         }
-                        return treeNode;
                     }).collect(Collectors.toList());
         }
         return list;
