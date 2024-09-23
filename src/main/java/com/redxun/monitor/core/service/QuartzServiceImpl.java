@@ -60,12 +60,12 @@ public class QuartzServiceImpl {
                 triggerRepeatCount = SimpleTrigger.REPEAT_INDEFINITELY;
                 withRepeatCount = SimpleTrigger.MISFIRE_INSTRUCTION_RESCHEDULE_NEXT_WITH_EXISTING_COUNT;
             }
-            Integer period = Integer.valueOf(String.valueOf(jobDataMap.get("period")));
+            int period = Integer.parseInt(String.valueOf(jobDataMap.get("period")));
             if (Integer.valueOf(String.valueOf(jobDataMap.get("period")))!=null){
                 withRepeatCount = period;
             }
-            if (mode.equals("1")) {
-                if (model.equals("1")){
+            if ("1".equals(mode)) {
+                if ("1".equals(model)){
                     //立即开始
                     //不加同步控制，并发添加修改很大几率报错！！！！
                     synchronized (jobKey.toString().intern()) {
@@ -84,7 +84,7 @@ public class QuartzServiceImpl {
                         triggerSet.add(trigger);
                         quartzScheduler.scheduleJob(jobDetail, triggerSet, true);
                 }
-                }else if (model.equals("0")){
+                }else if ("0".equals(model)){
                     //立即开始 单次执行
                     synchronized (jobKey.toString().intern()) {
                         Trigger trigger = TriggerBuilder.newTrigger()
@@ -107,7 +107,7 @@ public class QuartzServiceImpl {
             } else {
                 //处理提前执行时间
                 //不加同步控制，并发添加修改很大几率报错！！！！
-                if (model.equals("1")){
+                if ("1".equals(model)){
                     synchronized (jobKey.toString().intern()) {
                         Trigger trigger = TriggerBuilder.newTrigger().startAt(DateBuilder.dateOf(startTime.getHour(), startTime.getMinute(), startTime.getSecond()))
                                 //默认触发器名称，和jobName一一对应，一个任务有多个触发器的时候需要修改

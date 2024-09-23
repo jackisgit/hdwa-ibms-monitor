@@ -20,6 +20,8 @@ import com.redxun.monitor.core.entity.EnergyQuotaData;
 import com.redxun.monitor.core.mapper.EnergyQuotaDataMapper;
 import com.redxun.monitor.core.vo.RatedDataVO;
 import com.redxun.monitor.util.ExcelUtil;
+import com.redxun.monitor.util.RedisUtil;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -34,6 +36,7 @@ import java.time.LocalDate;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 /**
  * @description: 能源定额服务类
@@ -41,6 +44,7 @@ import java.util.List;
  * @date: 2023/09/19 17:06
  * @version: V1.0
  */
+@Slf4j
 @Service
 public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaDataMapper, EnergyQuotaData> implements BaseService<EnergyQuotaData> {
 
@@ -49,6 +53,9 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
 
     @Resource
     private RedisTemplate<String, Object> redisTemplate;
+
+    @Resource
+    private RedisUtil redisUtil;
 
     @Override
     public BaseDao<EnergyQuotaData> getRepository() {
@@ -195,4 +202,16 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
         }
         return data;
     }
+
+    /**
+     * 删除所有能源定额缓存
+     */
+    public void clearEnergyQuota() {
+        Set<String> dataKeys = redisUtil.scan("*" + REDIS_KEY);
+        if (!CollectionUtils.isEmpty(dataKeys)) {
+            Long count = redisUtil.removeBatch(dataKeys);
+            log.info("==============删除能源定额缓存成功{}条================", count);
+        }
+    }
 }
+
