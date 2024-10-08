@@ -152,11 +152,9 @@ public class EnergyQuotaDataServiceImpl extends SuperServiceImpl<EnergyQuotaData
             wrapper.eq(EnergyQuotaData::getProjectId, projectId);
             wrapper.ge(EnergyQuotaData::getTime, firstDay);
             wrapper.le(EnergyQuotaData::getTime, lastDay);
-            int count = energyQuotaDataMapper.delete(wrapper);
+            energyQuotaDataMapper.delete(wrapper);
             saveBatch(insertList);
-            if (count > 0) {
-                redisTemplate.delete(projectId + REDIS_KEY);
-            }
+            redisTemplate.delete(projectId + REDIS_KEY);
         } catch (Exception e) {
             return JsonResult.Fail("导入失败");
         }
