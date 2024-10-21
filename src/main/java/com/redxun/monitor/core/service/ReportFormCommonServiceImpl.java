@@ -146,6 +146,8 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
             allDataResult.addAll(dataResult);
             setEquip(projectId, allDataResult, result);
         }
+        //排序，先排楼层 在排设备
+        result.sort(Comparator.comparing(EquipListModel::getSort1).thenComparing(EquipListModel::getSort2));
         return JsonResult.Success().setData(result);
     }
 
@@ -163,6 +165,8 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
             model.setWdCode(equipJsonObject.getString("wdCode"));
             model.setName(equipJsonObject.getString("localName"));
             model.setObjectId(equipJsonObject.getString("id"));
+            model.setSort1(equipJsonObject.getInteger("sort1"));
+            model.setSort2(equipJsonObject.getInteger("sort2"));
             model.setProjectId(projectId);
             result.add(model);
         }
