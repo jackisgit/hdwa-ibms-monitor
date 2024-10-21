@@ -102,7 +102,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                 .addHeader("Authorization", authorization)
                 .build();
         Response response = client.newCall(request).execute();
-        log.info("中台验证token返回数据:" + response.body().string());
+        //log.info("中台验证token返回数据:" + response.body().string());
         if (response.isSuccessful()) {
             Map<String,Object> result = new HashMap<>(16);
             JSONObject userData = JSON.parseObject(response.body().string()).getJSONObject("data").getJSONObject("user");
