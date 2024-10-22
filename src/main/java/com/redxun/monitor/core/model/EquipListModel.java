@@ -1,11 +1,12 @@
 package com.redxun.monitor.core.model;
 
 import lombok.Data;
+
 import java.io.Serializable;
 
 /**
- * @description: 设备列表信息参数
  * @author LiuRS
+ * @description: 设备列表信息参数
  * @date: 2023/8/1 10:53
  */
 @Data
@@ -66,4 +67,15 @@ public class EquipListModel implements Serializable {
      */
     private String localId;
 
+
+    /***
+     * 楼层排序
+     */
+    private Integer sort1;
+
+
+    /***
+     * 设备排序
+     */
+    private Integer sort2;
 }
