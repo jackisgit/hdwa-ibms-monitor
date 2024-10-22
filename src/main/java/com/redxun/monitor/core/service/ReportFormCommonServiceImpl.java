@@ -325,8 +325,13 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
             EquipListModel mode = new EquipListModel();
             mode.setObjectId(info.getString("id"));
             mode.setName(info.getString("localName"));
+            mode.setSort1(info.getInteger("sort1"));
+            mode.setSort2(info.getInteger("sort2"));
             equipList.add(mode);
         }
+        //排序
+        equipList.sort(Comparator.comparing(EquipListModel::getSort1).thenComparing(EquipListModel::getSort2));
+
         String xlsFileName = "运行记录表";
         ExcelWriter writer = ExcelUtil.getBigWriter();
         boolean firstSheet = true;
