@@ -141,7 +141,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                 log.error("查询用户权限出现异常：{}", e.getMessage(), e);
             }
         } else {
-            log.error("验证用户token:{}失败，返回数据:{}", authorization, response.body().string());
+            log.error("验证用户token:{},失败，返回数据:{}", authorization, response.body().string());
         }
         return jsonResult;
     }
