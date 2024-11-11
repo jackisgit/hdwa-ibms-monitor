@@ -123,6 +123,8 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         if (!CollectionUtils.isEmpty(allDataResult)) {
             setEquip(projectId, allDataResult, result);
         }
+        //排序，先排楼层 在排设备
+        result.sort(Comparator.comparing(EquipListModel::getSort1).thenComparing(EquipListModel::getSort2));
         return JsonResult.Success().setData(result);
     }
 
@@ -153,6 +155,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
 
     /**
      * 设置属性
+     *
      * @param projectId
      * @param allDataResult
      * @param result
@@ -165,8 +168,8 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
             model.setWdCode(equipJsonObject.getString("wdCode"));
             model.setName(equipJsonObject.getString("localName"));
             model.setObjectId(equipJsonObject.getString("id"));
-            model.setSort1(equipJsonObject.getInteger("sort1"));
-            model.setSort2(equipJsonObject.getInteger("sort2"));
+            model.setSort1(equipJsonObject.get("sort1") == null ? 99 : equipJsonObject.getInteger("sort1"));
+            model.setSort2(equipJsonObject.get("sort2") == null ? 9999 : equipJsonObject.getInteger("sort2"));
             model.setProjectId(projectId);
             result.add(model);
         }
@@ -323,8 +326,13 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
             EquipListModel mode = new EquipListModel();
             mode.setObjectId(info.getString("id"));
             mode.setName(info.getString("localName"));
+            mode.setSort1(info.get("sort1") == null ? 99 : info.getInteger("sort1"));
+            mode.setSort2(info.get("sort2") == null ? 9999 :info.getInteger("sort2"));
             equipList.add(mode);
         }
+        //排序
+        equipList.sort(Comparator.comparing(EquipListModel::getSort1).thenComparing(EquipListModel::getSort2));
+
         String xlsFileName = "运行记录表";
         ExcelWriter writer = ExcelUtil.getBigWriter();
         boolean firstSheet = true;
