@@ -7,6 +7,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.feign.DmpFeignClient;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -33,7 +34,7 @@ public class InfluxDBUtil {
      */
     public static String translateValue(String property, String value, Map<String, JSONArray> funcIdMap) {
         JSONArray array = funcIdMap.get(property);
-        if (array != null) {
+        if (array != null && StringUtils.isNotEmpty(value)) {
             for (Object object : array) {
                 Map<String, String> map = JSONObject.parseObject(JSONObject.toJSONString(object), Map.class);
                 if (map.get("code").equals(value.substring(0, value.length() - 2))) {

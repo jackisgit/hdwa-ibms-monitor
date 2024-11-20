@@ -12,6 +12,7 @@ import com.redxun.monitor.core.dto.TemperatureControlDTO;
 import com.redxun.monitor.core.mapper.EnergyQuotaDataMapper;
 import com.redxun.monitor.core.service.*;
 import com.redxun.monitor.core.vo.RatedDataVO;
+import com.redxun.monitor.influx.service.InfluxDBReportFormCommonServiceImpl;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +47,9 @@ public class OpenApiController {
 
     @Autowired
     ReportFormCommonServiceImpl reportFormCommonService;
+
+    @Autowired
+    private InfluxDBReportFormCommonServiceImpl influxDBReportFormCommonService;
 
     @Autowired
     private EnergyQuotaDataMapper ratedDataMapper;
@@ -145,7 +149,9 @@ public class OpenApiController {
                 });
             });
         }
-        return reportFormCommonService.queryFloorData(projectId, floorMap);
+        // TODO: 2024/11/19 修改位influxDB数据查询
+        return influxDBReportFormCommonService.queryFloorData(projectId, floorMap);
+        //return reportFormCommonService.queryFloorData(projectId, floorMap);
     }
 
     /**
@@ -157,7 +163,9 @@ public class OpenApiController {
     @ApiOperation(value = "查询指定楼层历史温度", notes = "查询指定楼层历史温度 用于无温控点位的广场")
     @GetMapping("/getHourlyTemperature")
     public List<Map<String, String>> getHourlyTemperature(String projectId, String floorId){
-        return reportFormCommonService.getHourlyTemperature(projectId, floorId);
+        // TODO: 2024/11/19 修改位influxDB数据查询
+        return influxDBReportFormCommonService.getHourlyTemperature(projectId, floorId);
+        //return reportFormCommonService.getHourlyTemperature(projectId, floorId);
     }
 
     /**

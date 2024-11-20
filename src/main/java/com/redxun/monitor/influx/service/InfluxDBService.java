@@ -247,6 +247,26 @@ public class InfluxDBService {
 
 
     /**
+     * 查询最新数据按tags
+     *
+     * @param param
+     * @return
+     */
+    public List<Map<String, String>> queryTempLastDataGroupByTag(InfluxDBQueryParam param) {
+        processingParam(param);
+        // 拼接sql
+        StringBuilder sql = new StringBuilder();
+        sql.append("select ").append(param.getTag()).append(",");
+        sql.append(" last(").append(param.getPoint()).append(") as ").append(param.getPoint());
+        sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
+        sql.append(" where time>=").append(param.getStartTime());
+        sql.append(" and time<=").append(param.getEndTime());
+        sql.append(" group by ").append(param.getTag());
+        return processingData(param, sql);
+    }
+
+
+    /**
      * 查询数据操作
      *
      * @param stringBuilder

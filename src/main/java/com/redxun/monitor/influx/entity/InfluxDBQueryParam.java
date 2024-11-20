@@ -60,6 +60,11 @@ public class InfluxDBQueryParam {
     private String point;
 
     /**
+     * tag
+     */
+    private String tag;
+
+    /**
      * 时间类型 5m 10m 1h
      */
     private String avgTimeType = "5m";
