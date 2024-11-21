@@ -49,7 +49,6 @@ import java.math.BigDecimal;
 import java.math.MathContext;
 import java.math.RoundingMode;
 import java.net.URLEncoder;
-import java.text.ParseException;
 import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -511,14 +510,27 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
      * @return: JsonResult
      */
     public List<Map<String, String>> getHourlyTemperature(String projectId, String floorId) {
-        String property = "temp";
-        String classCode = "TPS";
-        List<Map<String, String>> list = null;
+        //当天0点起
+        LocalDate now = LocalDate.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMdd");
+        String formattedDateTime = now.format(formatter) + "0000";
+
+        List<Map<String, String>> list = new ArrayList<>();
         try {
-            String querySql = iotDBUtil.assemblingHourlyAvgTempSql(projectId, property, classCode, floorId);
-            list = iotDBUtil.queryHourlyAvgTempData(querySql, property);
-        } catch (ParseException e) {
-            e.printStackTrace();
+            InfluxDBQueryPageParam influxDBQueryPageParam = new InfluxDBQueryPageParam();
+            influxDBQueryPageParam.setProjectId(projectId);
+            influxDBQueryPageParam.setPoint("temp");
+            influxDBQueryPageParam.setStartTime(formattedDateTime);
+            influxDBQueryPageParam.setObjectId(floorId);
+            influxDBQueryPageParam.setAvgTimeType("15m");
+            influxDBQueryPageParam.setResultTimeType(1);
+            list = influxDBService.queryDataAvgGroupByTime(influxDBQueryPageParam);
+            for (Map<String, String> map : list) {
+                map.put("signData", map.get("temp"));
+                map.put("time", map.get("time").substring(0,16));
+            }
+        } catch (Exception e) {
+            log.error("查询influxDB指定楼层历史温度（无温控广场）失败", e);
         }
         return list;
     }

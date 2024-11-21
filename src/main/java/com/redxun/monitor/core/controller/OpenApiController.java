@@ -36,7 +36,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/openApi")
 @Api(tags = "开放接口")
-@ClassDefine(title = "开放接口",alias = "OpenApiController",path = "/monitor/core/openApi",packages = "core",packageName = "开放接口")
+@ClassDefine(title = "开放接口", alias = "OpenApiController", path = "/monitor/core/openApi", packages = "core", packageName = "开放接口")
 public class OpenApiController {
 
     @Autowired
@@ -61,22 +61,23 @@ public class OpenApiController {
     private EnergyQuotaDataServiceImpl energyQuotaDataService;
 
 
-
     /**
      * 查询专业-系统类型-逻辑编组
      * 使用方：sdk
+     *
      * @param queryData 查询条件
      * @return
      */
     @ApiOperation(value = "查询逻辑编组", notes = "根据条件查询查询逻辑编组")
     @PostMapping("/queryLogicalGrouping")
-    public JsonResult<List<LogicalGroupingDTO>> queryLogicalGrouping(@RequestBody LogicalGroupingDTO queryData){
+    public JsonResult<List<LogicalGroupingDTO>> queryLogicalGrouping(@RequestBody LogicalGroupingDTO queryData) {
         return logicalGroupingService.queryLogicalGrouping(queryData);
     }
 
     /**
      * 查询空调末端一级逻辑编组下的设备
      * 使用方：sdk
+     *
      * @param logicalObjectDTO 查询条件
      * @return
      */
@@ -93,55 +94,59 @@ public class OpenApiController {
      */
     @ApiOperation(value = "查询dmp点位数量", notes = "查询dmp点位数量")
     @GetMapping("/queryDmpData")
-    public JsonResult queryDmpData(@RequestParam String projectId){
+    public JsonResult queryDmpData(@RequestParam String projectId) {
         return reportFormCommonService.queryDmpData(projectId);
     }
 
     /**
      * 查询日能耗额定值
+     *
      * @param queryTime
      * @return
      */
     @ApiOperation(value = "查询日能耗额定值", notes = "查询日能耗额定值")
     @GetMapping("/queryRatedData")
-    List<RatedDataVO> queryRatedData(String queryTime, String projectId){
-        return energyQuotaDataService.openQueryRatedData(queryTime,projectId);
+    List<RatedDataVO> queryRatedData(String queryTime, String projectId) {
+        return energyQuotaDataService.openQueryRatedData(queryTime, projectId);
     }
 
 
     @ApiOperation(value = "查询月能耗额定值", notes = "查询月能耗额定值")
     @PostMapping("/queryMonthSumRatedData")
     public RatedDataVO queryMonthSumRatedData(String queryTime, String projectId) {
-        return ratedDataMapper.queryMonthSumRatedData(queryTime,projectId);
+        return ratedDataMapper.queryMonthSumRatedData(queryTime, projectId);
     }
 
     /**
      * 查询年能耗额定值
+     *
      * @param queryTime
      * @return
      */
     @ApiOperation(value = "查询年能耗额定值", notes = "查询年能耗额定值")
     @GetMapping("/queryYearSumRatedData")
-    RatedDataVO queryYearSumRatedData(String queryTime, String projectId){
-        return ratedDataMapper.queryYearSumRatedData(queryTime,projectId);
+    RatedDataVO queryYearSumRatedData(String queryTime, String projectId) {
+        return ratedDataMapper.queryYearSumRatedData(queryTime, projectId);
     }
+
 
     /**
      * 查询所有楼层平均温度 （用于无温控点位的广场）
+     *
      * @param projectId
      * @return
      */
     @ApiOperation(value = "查询所有楼层平均温度", notes = "查询所有楼层平均温度-用于无温控点位的广场")
     @GetMapping("/queryFloorData")
-    public List<TemperatureControlDTO> queryFloorData(String projectId){
+    public List<TemperatureControlDTO> queryFloorData(String projectId) {
         JSONArray buildingArray = logicalGroupingService.queryBuilding(projectId);
-        Map<String, String> floorMap = new HashMap<>();
-        if (!CollectionUtils.isEmpty(buildingArray)){
-            buildingArray.forEach(building ->{
+        Map<String, String> floorMap = new HashMap<>(16);
+        if (!CollectionUtils.isEmpty(buildingArray)) {
+            buildingArray.forEach(building -> {
                 JSONObject buildingObject = JSONObject.parseObject(JSONObject.toJSONString(building));
                 String buildingId = buildingObject.getString("id");
                 JSONArray jsonArray = logicalGroupingService.queryFloor(projectId, buildingId);
-                jsonArray.forEach(floor ->{
+                jsonArray.forEach(floor -> {
                     JSONObject floorObject = JSONObject.parseObject(JSONObject.toJSONString(floor));
                     String floorId = floorObject.getString("id");
                     String floorName = floorObject.getString("localName");
@@ -149,34 +154,74 @@ public class OpenApiController {
                 });
             });
         }
-        // TODO: 2024/11/19 修改位influxDB数据查询
-        return influxDBReportFormCommonService.queryFloorData(projectId, floorMap);
-        //return reportFormCommonService.queryFloorData(projectId, floorMap);
+        return reportFormCommonService.queryFloorData(projectId, floorMap);
     }
+
 
     /**
      * 查询指定楼层历史温度 用于无温控点位的广场
+     *
      * @param projectId
      * @param floorId
      * @return
      */
     @ApiOperation(value = "查询指定楼层历史温度", notes = "查询指定楼层历史温度 用于无温控点位的广场")
     @GetMapping("/getHourlyTemperature")
-    public List<Map<String, String>> getHourlyTemperature(String projectId, String floorId){
-        // TODO: 2024/11/19 修改位influxDB数据查询
-        return influxDBReportFormCommonService.getHourlyTemperature(projectId, floorId);
-        //return reportFormCommonService.getHourlyTemperature(projectId, floorId);
+    public List<Map<String, String>> getHourlyTemperature(String projectId, String floorId) {
+        return reportFormCommonService.getHourlyTemperature(projectId, floorId);
     }
 
     /**
+     * 查询所有楼层平均温度 （用于无温控点位的广场）（influxDB）
+     *
+     * @param projectId
+     * @return
+     */
+    @ApiOperation(value = "查询所有楼层平均温度", notes = "查询所有楼层平均温度-用于无温控点位的广场")
+    @GetMapping("/influxDB/queryFloorData")
+    public List<TemperatureControlDTO> queryInfluxDBFloorData(String projectId) {
+        JSONArray buildingArray = logicalGroupingService.queryBuilding(projectId);
+        Map<String, String> floorMap = new HashMap<>(16);
+        if (!CollectionUtils.isEmpty(buildingArray)) {
+            buildingArray.forEach(building -> {
+                JSONObject buildingObject = JSONObject.parseObject(JSONObject.toJSONString(building));
+                String buildingId = buildingObject.getString("id");
+                JSONArray jsonArray = logicalGroupingService.queryFloor(projectId, buildingId);
+                jsonArray.forEach(floor -> {
+                    JSONObject floorObject = JSONObject.parseObject(JSONObject.toJSONString(floor));
+                    String floorId = floorObject.getString("id");
+                    String floorName = floorObject.getString("localName");
+                    floorMap.put(floorId, floorName);
+                });
+            });
+        }
+        return influxDBReportFormCommonService.queryFloorData(projectId, floorMap);
+    }
+
+    /**
+     * 查询指定楼层历史温度 用于无温控点位的广场（influxDB）
+     *
+     * @param projectId
+     * @param floorId
+     * @return
+     */
+    @ApiOperation(value = "查询指定楼层历史温度", notes = "查询指定楼层历史温度 用于无温控点位的广场")
+    @GetMapping("/influxDB/getHourlyTemperature")
+    public List<Map<String, String>> getInfluxDBHourlyTemperature(String projectId, String floorId) {
+        return influxDBReportFormCommonService.getHourlyTemperature(projectId, floorId);
+    }
+
+
+    /**
      * 查询今日能耗额定值
+     *
      * @param queryTime
      * @return
      */
     @ApiOperation(value = "查询今日能耗额定值", notes = "查询今日能耗额定值")
     @GetMapping("/queryDaySumRatedData")
-    RatedDataVO queryDaySumRatedData(String queryTime, String projectId){
-        return ratedDataMapper.queryDaySumRatedData(queryTime,projectId);
+    RatedDataVO queryDaySumRatedData(String queryTime, String projectId) {
+        return ratedDataMapper.queryDaySumRatedData(queryTime, projectId);
     }
 
     @ApiOperation(value = "运行日志批量保存", notes = "运行日志批量保存")
