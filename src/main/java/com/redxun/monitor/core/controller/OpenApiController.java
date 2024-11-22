@@ -12,6 +12,7 @@ import com.redxun.monitor.core.dto.TemperatureControlDTO;
 import com.redxun.monitor.core.mapper.EnergyQuotaDataMapper;
 import com.redxun.monitor.core.service.*;
 import com.redxun.monitor.core.vo.RatedDataVO;
+import com.redxun.monitor.influx.service.InfluxDBMoveIotDataServiceImpl;
 import com.redxun.monitor.influx.service.InfluxDBReportFormCommonServiceImpl;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -50,6 +51,9 @@ public class OpenApiController {
 
     @Autowired
     private InfluxDBReportFormCommonServiceImpl influxDBReportFormCommonService;
+
+    @Autowired
+    private InfluxDBMoveIotDataServiceImpl influxDBMoveIotDataService;
 
     @Autowired
     private EnergyQuotaDataMapper ratedDataMapper;
@@ -246,5 +250,19 @@ public class OpenApiController {
             log.error("运行日志保存异常：", e);
         }
         return JsonResult.getFailResult("运行日志保存异常");
+    }
+
+
+    /**
+     * 迁移iot数据 iotDB->influxDB
+     *
+     * @param param
+     * @return
+     */
+    @ApiOperation(value = "迁移iot数据", notes = "迁移iot数据")
+    @PostMapping(value = "/moveIotData", produces = "application/json")
+    public JsonResult moveIotData(@RequestBody Map<String, String> param) {
+        influxDBMoveIotDataService.moveIotData(param);
+        return JsonResult.Success();
     }
 }
