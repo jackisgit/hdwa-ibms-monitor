@@ -10,7 +10,6 @@ import com.alibaba.excel.ExcelWriter;
 import com.alibaba.excel.write.metadata.WriteSheet;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.alibaba.nacos.api.config.annotation.NacosValue;
 import com.google.common.base.Enums;
 import com.redxun.api.feign.JpaasUserClient;
 import com.redxun.common.base.entity.JsonResult;
@@ -40,6 +39,7 @@ import org.elasticsearch.search.sort.SortBuilders;
 import org.elasticsearch.search.sort.SortOrder;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.elasticsearch.core.ElasticsearchRestTemplate;
 import org.springframework.data.elasticsearch.core.query.IndexQuery;
@@ -81,10 +81,10 @@ public class SystemOperationLogServiceImpl {
     @Autowired
     JpaasUserClient userClient;
 
-    @NacosValue(value = "${wzt.huiyun.appId}", autoRefreshed = true)
+    @Value(value = "${wzt.huiyun.appId}")
     private String wztHuiyunAppId;
 
-    @NacosValue(value = "${wzt.tenantId}", autoRefreshed = true)
+    @Value(value = "${wzt.tenantId}")
     private String wztTenantId;
 
     @Autowired
