@@ -3,6 +3,7 @@ package com.redxun.monitor.core.service;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.alibaba.nacos.api.config.annotation.NacosValue;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
@@ -28,10 +29,7 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.stream.Collectors;
 
 /**
@@ -62,15 +60,14 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
 
     /**
      * 根据用户id查询对应的广场
-     *
      * @param userId
      * @param tenantId
      * @return
      */
-    public List<ProjectInfoVO> getProjectByUserId(String userId, String tenantId) {
+    public List<ProjectInfoVO> getProjectByUserId(String userId,String tenantId) {
         //List<ProjectInfoVO> list = userRoleMapper.getProjectByUserId();
         List<ProjectInfoVO> list = new ArrayList<>();
-        JsonResult jsonResult = systemDiagramClient.getProjectsByUserId(userId, tenantId);
+        JsonResult jsonResult = systemDiagramClient.getProjectsByUserId(userId,tenantId);
         if (jsonResult.isSuccess()) {
             JSONArray pointArray = JSONArray.parseArray(JSON.toJSONString(jsonResult.getData()));
             //添加广场信息
@@ -90,7 +87,6 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
 
     /**
      * 根据token获取用户信息
-     *
      * @param authorization
      * @return
      * @throws IOException
@@ -107,7 +103,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                 .build();
         Response response = client.newCall(request).execute();
         if (response.isSuccessful()) {
-            Map<String, Object> result = new HashMap<>(16);
+            Map<String,Object> result = new HashMap<>(16);
             JSONObject userData = JSON.parseObject(response.body().string()).getJSONObject("data").getJSONObject("user");
             UserInfoVO userInfoVo = JSONObject.parseObject(userData.toJSONString(), UserInfoVO.class);
             result.put("user", userInfoVo);
@@ -121,7 +117,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                 result.put("menuList", changToMenuDto(sysMenuList, menuKeys));
             }
             //根据用户id查询对应的广场
-            List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId(), userInfoVo.getTenantId());
+            List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId(),userInfoVo.getTenantId());
             log.info("获取项目列表 ，用户id:{},projectList：{}", userInfoVo.getUserId(), JSONObject.toJSONString(projectList));
             result.put("projectList", projectList);
             jsonResult.setData(result);
