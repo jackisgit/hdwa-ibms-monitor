@@ -6,11 +6,14 @@ import com.redxun.monitor.core.dto.*;
 import com.redxun.monitor.core.entity.ReportFormCommon;
 import com.redxun.monitor.core.model.EquipListModel;
 import com.redxun.monitor.core.service.ReportFormCommonServiceImpl;
+import com.redxun.monitor.influx.service.InfluxDBReportFormCommonServiceImpl;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
+
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 
@@ -25,16 +28,22 @@ import java.io.IOException;
 @RestController
 @RequestMapping("/monitor/core/reportForm")
 @Api(tags = "报表")
-@ClassDefine(title = "报表",alias = "ReportFormController",path = "/monitor/core/reportForm",packages = "core",packageName = "报表")
+@ClassDefine(title = "报表", alias = "ReportFormController", path = "/monitor/core/reportForm", packages = "core", packageName = "报表")
 public class ReportFormController {
 
     @Autowired
     ReportFormCommonServiceImpl reportFormCommonService;
 
+    @Autowired
+    private InfluxDBReportFormCommonServiceImpl influxDBReportFormCommonService;
+
+    @Value("${useInfluxDB}")
+    private boolean useInfluxDB;
+
     /**
      * 查询常用报表模板
      *
-     * @param projectId 项目ID
+     * @param projectId   项目ID
      * @param projectCode 项目编码
      * @return
      */
@@ -60,6 +69,7 @@ public class ReportFormController {
     /**
      * 查询设备类型下-设备列表信息
      * 传ibmsClassCode和ibmsSceneCode
+     *
      * @param equipListRequestDto
      * @return
      */
@@ -78,7 +88,11 @@ public class ReportFormController {
     @ApiOperation(value = "查询设备报表数据", notes = "查询设备报表数据")
     @PostMapping("/queryReportFormData")
     public JsonResult<EquipListModel> queryReportFormData(@RequestBody ReportFormDataDTO reportFormDataDto) {
-        return reportFormCommonService.queryReportFormData(reportFormDataDto);
+        if (useInfluxDB) {
+            return influxDBReportFormCommonService.queryReportFormData(reportFormDataDto);
+        } else {
+            return reportFormCommonService.queryReportFormData(reportFormDataDto);
+        }
     }
 
     /**
@@ -89,7 +103,11 @@ public class ReportFormController {
     @ApiOperation(value = "导出设备报表数据", notes = "导出设备报表数据")
     @PostMapping("/exportReportFormData")
     public void exportReportFormData(@RequestBody ReportFormDataExportDTO reportFormDataExportDto, HttpServletResponse response) throws IOException {
-        reportFormCommonService.exportReportFormData(reportFormDataExportDto, response);
+        if (useInfluxDB) {
+            influxDBReportFormCommonService.exportReportFormData(reportFormDataExportDto, response);
+        } else {
+            reportFormCommonService.exportReportFormData(reportFormDataExportDto, response);
+        }
     }
 
     /**
@@ -99,8 +117,12 @@ public class ReportFormController {
      */
     @ApiOperation(value = "环境品质平均历史曲线图", notes = "环境品质平均历史曲线图")
     @PostMapping("/curveAvg")
-    public JsonResult queryReportHistoryCureAvg(@RequestBody QueryReportHistoryCurveAvgDTO queryReportHistoryCurveDto)  {
-        return reportFormCommonService.queryReportHistoryCureAvg(queryReportHistoryCurveDto);
+    public JsonResult queryReportHistoryCureAvg(@RequestBody QueryReportHistoryCurveAvgDTO queryReportHistoryCurveDto) {
+        if (useInfluxDB) {
+            return influxDBReportFormCommonService.queryReportHistoryCureAvg(queryReportHistoryCurveDto);
+        } else {
+            return reportFormCommonService.queryReportHistoryCureAvg(queryReportHistoryCurveDto);
+        }
     }
 
     /**
@@ -110,8 +132,12 @@ public class ReportFormController {
      */
     @ApiOperation(value = "单点历史曲线图", notes = "单点历史曲线图")
     @PostMapping("/curve")
-    public JsonResult queryReportHistoryCure(@RequestBody QueryReportHistoryCurveDTO queryReportHistoryCurveDto)  {
-        return reportFormCommonService.queryReportHistoryCure(queryReportHistoryCurveDto);
+    public JsonResult queryReportHistoryCure(@RequestBody QueryReportHistoryCurveDTO queryReportHistoryCurveDto) {
+        if (useInfluxDB) {
+            return influxDBReportFormCommonService.queryReportHistoryCure(queryReportHistoryCurveDto);
+        } else {
+            return reportFormCommonService.queryReportHistoryCure(queryReportHistoryCurveDto);
+        }
     }
 
     /**
@@ -121,8 +147,12 @@ public class ReportFormController {
      */
     @ApiOperation(value = "系统图历史回放", notes = "系统图历史回放")
     @PostMapping("/queryReportHistoryPlayback")
-    public JsonResult queryReportHistoryPlayback(@RequestBody ReportFormDataDTO reportFormDataDto)  {
-        return reportFormCommonService.queryReportHistoryPlayback(reportFormDataDto);
+    public JsonResult queryReportHistoryPlayback(@RequestBody ReportFormDataDTO reportFormDataDto) {
+        if (useInfluxDB) {
+            return influxDBReportFormCommonService.queryReportHistoryPlayback(reportFormDataDto);
+        } else {
+            return reportFormCommonService.queryReportHistoryPlayback(reportFormDataDto);
+        }
     }
 
     /**
@@ -132,8 +162,12 @@ public class ReportFormController {
      */
     @ApiOperation(value = "列表回放查询", notes = "列表回放查询")
     @PostMapping("/queryReportListPlayback")
-    public JsonResult queryReportListPlayback(@RequestBody QueryReportListPlaybackDTO reportFormDataDto)  {
-        return reportFormCommonService.queryReportListPlayback(reportFormDataDto);
+    public JsonResult queryReportListPlayback(@RequestBody QueryReportListPlaybackDTO reportFormDataDto) {
+        if (useInfluxDB) {
+            return influxDBReportFormCommonService.queryReportListPlayback(reportFormDataDto);
+        } else {
+            return reportFormCommonService.queryReportListPlayback(reportFormDataDto);
+        }
     }
 
     /**
@@ -144,8 +178,12 @@ public class ReportFormController {
     @ApiOperation(value = "列表回放导出", notes = "列表回放导出")
     @PostMapping("/exportReportListPlayback")
     public void exportReportListPlayback(HttpServletResponse response,
-                                               @RequestBody QueryReportListPlaybackDTO reportFormDataDto)  {
-        reportFormCommonService.exportReportListPlayback(reportFormDataDto, response);
+                                         @RequestBody QueryReportListPlaybackDTO reportFormDataDto) {
+        if (useInfluxDB) {
+            influxDBReportFormCommonService.exportReportListPlayback(reportFormDataDto, response);
+        } else {
+            reportFormCommonService.exportReportListPlayback(reportFormDataDto, response);
+        }
     }
 
     /***
@@ -155,7 +193,7 @@ public class ReportFormController {
      */
     @ApiOperation(value = "查询dmp点位数据", notes = "查询dmp点位数据")
     @PostMapping("/queryDmp")
-    public void queryDmp(){
+    public void queryDmp() {
         reportFormCommonService.queryDmp();
     }
 
@@ -166,7 +204,7 @@ public class ReportFormController {
      */
     @ApiOperation(value = "查询dmp点位数量", notes = "查询dmp点位数量")
     @GetMapping("/queryDmpData")
-    public JsonResult queryDmpData(@RequestParam String projectId){
+    public JsonResult queryDmpData(@RequestParam String projectId) {
         return reportFormCommonService.queryDmpData(projectId);
     }
 
