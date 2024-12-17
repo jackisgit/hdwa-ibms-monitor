@@ -18,6 +18,7 @@ import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.util.CollectionUtils;
 import org.springframework.web.bind.annotation.*;
 
@@ -64,6 +65,8 @@ public class OpenApiController {
     @Autowired
     private EnergyQuotaDataServiceImpl energyQuotaDataService;
 
+    @Value("${useInfluxDB}")
+    private boolean useInfluxDB;
 
     /**
      * 查询专业-系统类型-逻辑编组
@@ -158,7 +161,12 @@ public class OpenApiController {
                 });
             });
         }
-        return reportFormCommonService.queryFloorData(projectId, floorMap);
+
+        if (useInfluxDB) {
+            return influxDBReportFormCommonService.queryFloorData(projectId, floorMap);
+        } else {
+            return reportFormCommonService.queryFloorData(projectId, floorMap);
+        }
     }
 
 
@@ -172,7 +180,11 @@ public class OpenApiController {
     @ApiOperation(value = "查询指定楼层历史温度", notes = "查询指定楼层历史温度 用于无温控点位的广场")
     @GetMapping("/getHourlyTemperature")
     public List<Map<String, String>> getHourlyTemperature(String projectId, String floorId) {
-        return reportFormCommonService.getHourlyTemperature(projectId, floorId);
+        if (useInfluxDB) {
+            return influxDBReportFormCommonService.getHourlyTemperature(projectId, floorId);
+        } else {
+            return reportFormCommonService.getHourlyTemperature(projectId, floorId);
+        }
     }
 
     /**
@@ -199,6 +211,7 @@ public class OpenApiController {
                 });
             });
         }
+
         return influxDBReportFormCommonService.queryFloorData(projectId, floorMap);
     }
 
