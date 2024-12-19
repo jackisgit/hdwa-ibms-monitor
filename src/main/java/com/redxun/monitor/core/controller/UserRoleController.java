@@ -60,7 +60,15 @@ public class UserRoleController extends BaseController<UserRole> {
     @ApiOperation(value = "获取用户信息和广场列表", notes = "获取用户信息和广场列表")
     @PostMapping(value = "/getUserInfoByToken")
     public JsonResult queryByType(@RequestHeader String Authorization) {
-        return userRoleService.getUserInfoByToken(Authorization);
+        JsonResult jsonResult = JsonResult.getSuccessResult("返回数据成功!");
+        try {
+            jsonResult = userRoleService.getUserInfoByToken(Authorization);
+        } catch (Exception ex) {
+            jsonResult.setSuccess(false);
+            logger.error(ExceptionUtil.getExceptionMessage(ex));
+            jsonResult.setMessage(ExceptionUtil.getExceptionMessage(ex));
+        }
+        return jsonResult;
     }
 
 
