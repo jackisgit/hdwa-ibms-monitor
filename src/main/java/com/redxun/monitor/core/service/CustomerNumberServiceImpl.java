@@ -1,6 +1,7 @@
 package com.redxun.monitor.core.service;
 
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.redxun.core.feign.ConfigFeignClient;
 import lombok.extern.slf4j.Slf4j;
@@ -28,22 +29,6 @@ public class CustomerNumberServiceImpl {
     /**
      * 用户编号
      */
-    private static final String APP_KEY = "HY1001";
-
-    /**
-     * 密钥
-     */
-    private static final String APP_SECRET = "cdfbd8f7b5c6f0dac0a1345b455e1d3e";
-
-    /**
-     * 单广场客流数据接口
-     */
-    private static final String ONE_DATA_URL = "https://cmp.baopukeji.cn/api/sysflow/plaza";
-
-
-    /**
-     * 用户编号
-     */
     @Value("${customerNumber.appKey}")
     private String appKey;
 
@@ -56,44 +41,11 @@ public class CustomerNumberServiceImpl {
     /**
      * 单广场客流数据接口
      */
-    @Value("${customerNumber.oneDataUrl}")
-    private String oneDataUrl;
+    @Value("${customerNumber.dataUrl}")
+    private String dataUrl;
 
     @Autowired
     private ConfigFeignClient configFeignClient;
-
-    public static void main(String[] args) {
-        String timestamp = String.valueOf(System.currentTimeMillis() / 1000);
-        String sign = DigestUtils.md5DigestAsHex((APP_KEY + APP_SECRET + timestamp).getBytes(StandardCharsets.UTF_8));
-        String plazaId = "1004726";
-        log.warn("timestamp：{}，sign：{}", timestamp, sign);
-        test(plazaId, sign, timestamp);
-    }
-
-    public static JSONObject test(String plazaId, String sign, String timestamp) {
-        JSONObject resData = new JSONObject();
-        OkHttpClient client = new OkHttpClient().newBuilder()
-                .build();
-        String url = ONE_DATA_URL + "?plazaId=" + plazaId + "&appKey=" + APP_KEY + "&sign=" + sign + "&timestamp=" + timestamp;
-        log.warn("请求地址：{}", url);
-        Request request = new Request.Builder()
-                .url(url)
-                .get()
-                .build();
-        try {
-            Response response = client.newCall(request).execute();
-            JSONObject res = JSON.parseObject(response.body().string());
-            if (res.getInteger("code") == 0) {
-                log.warn("获取客流数据成功：{}", res);
-                resData = res.getJSONObject("data");
-            } else {
-                log.error("获取客流数据失败：{}", res);
-            }
-        } catch (Exception e) {
-            log.error("获取客流数据异常", e);
-        }
-        return resData;
-    }
 
     /**
      * 获取客流数据
@@ -104,30 +56,44 @@ public class CustomerNumberServiceImpl {
     public JSONObject getCustomerNumber(String projectId) {
         Map<String, String> plazaIdMap = configFeignClient.getProjectRelationInfo(projectId);
         if (plazaIdMap == null) {
-            log.error("获取项目关联信息为空");
+            log.error("获取总部客流数据-项目关联信息为空");
             return null;
         }
-
         String timestamp = String.valueOf(System.currentTimeMillis() / 1000);
-        String sign = DigestUtils.md5DigestAsHex((APP_KEY + APP_SECRET + timestamp).getBytes(StandardCharsets.UTF_8));
-        log.warn("timestamp：{}，sign：{}", timestamp, sign);
-
-        JSONObject resData = new JSONObject();
+        String sign = DigestUtils.md5DigestAsHex((appKey + appSecret + timestamp).getBytes(StandardCharsets.UTF_8));
         String plazaId = plazaIdMap.get("wdProjectid");
         OkHttpClient client = new OkHttpClient().newBuilder()
                 .build();
-        String url = ONE_DATA_URL + "?plazaId=" + plazaId + "&appKey=" + APP_KEY + "&sign=" + sign + "&timestamp=" + timestamp;
-        log.warn("请求地址：{}", url);
+        String url = dataUrl + "?plazaId=" + plazaId + "&appKey=" + appKey + "&sign=" + sign + "&timestamp=" + timestamp;
+        log.warn("获取总部客流数据-请求广场：{}-地址参数：{}", projectId, url);
         Request request = new Request.Builder()
                 .url(url)
                 .get()
                 .build();
+        JSONObject resData = new JSONObject();
         try {
             Response response = client.newCall(request).execute();
             JSONObject res = JSON.parseObject(response.body().string());
             if (res.getInteger("code") == 0) {
-                log.warn("获取客流数据成功：{}", res);
-                resData = res.getJSONObject("data");
+                JSONObject plazaData = res.getJSONObject("data").getJSONObject("plazas").getJSONObject(plazaId);
+                String name = plazaData.getString("name");
+                String flow = plazaData.getString("flow");
+                String stay = plazaData.getString("stay");
+                JSONArray stores = plazaData.getJSONArray("stores");
+                //统计stores里面的stay数量
+                // 初始化计数器
+                int stayCount = 0;
+                // 遍历JSONArray中的每个元素
+                for (int i = 0; i < stores.size(); i++) {
+                    stayCount += stores.getJSONObject(i).getInteger("stay");
+                }
+                log.warn("获取总部客流数据-广场代码：{}-{}，广场名称：{}，广场当前累计客流量：{}，广场当前滞留人数：{}，店铺当前总滞留人数：{}", projectId, plazaId, name, flow, stay, stayCount);
+                resData.put("projectId", projectId);
+                resData.put("plazaId", plazaId);
+                resData.put("name", name);
+                resData.put("flow", flow);
+                resData.put("stay", stay);
+                resData.put("stayCount", stayCount);
             } else {
                 log.error("获取客流数据失败：{}", res);
             }
