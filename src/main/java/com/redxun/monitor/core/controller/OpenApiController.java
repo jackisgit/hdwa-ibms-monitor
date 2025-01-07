@@ -68,6 +68,9 @@ public class OpenApiController {
     @Value("${useInfluxDB}")
     private boolean useInfluxDB;
 
+    @Autowired
+    private CustomerNumberServiceImpl customerNumberService;
+
     /**
      * 查询专业-系统类型-逻辑编组
      * 使用方：sdk
@@ -278,4 +281,11 @@ public class OpenApiController {
         influxDBMoveIotDataService.moveIotData(param);
         return JsonResult.Success();
     }
+
+    @ApiOperation(value = "查询客流统计数据", notes = "查询客流统计数据")
+    @GetMapping("/queryCustomerNumber")
+    public JsonResult queryCustomerNumber(String projectId) {
+        return JsonResult.Success().setData(customerNumberService.getCustomerNumber(projectId));
+    }
+}
 }
