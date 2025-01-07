@@ -2,6 +2,7 @@ package com.redxun.monitor.job;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.redxun.core.kafka.KafkaXinkeCloudProducer;
 import com.redxun.core.kafka.KafkaXinkeProducer;
 import com.redxun.monitor.core.service.ShiftTypeConfigServiceImpl;
 import com.xxl.job.core.handler.IJobHandler;
@@ -30,6 +31,9 @@ public class DutyRecordPushJob extends IJobHandler {
     @Resource
     private KafkaXinkeProducer kafkaXinkeProducer;
 
+    @Resource
+    private KafkaXinkeCloudProducer kafkaXinkeCloudProducer;
+
 
     @Override
     @XxlJob("dutyRecordPushJob")
@@ -37,8 +41,9 @@ public class DutyRecordPushJob extends IJobHandler {
         log.info("开始发送DMP交接班数据");
         JSONArray jsonArray = handoverShiftService.queryDutyRecordList();
         jsonArray.forEach(json -> {
-            kafkaXinkeProducer.send("huiyun3_anjian_RandCdata", json);
             log.info("推送DMP交接班数据为{}", JSONObject.toJSON(json));
+            kafkaXinkeProducer.send("huiyun3_anjian_RandCdata", json);
+            kafkaXinkeCloudProducer.send("huiyun3_anjian_RandCdata", json);
         });
     }
 
