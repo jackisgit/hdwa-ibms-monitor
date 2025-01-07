@@ -286,6 +286,6 @@ public class OpenApiController {
     @GetMapping("/queryCustomerNumber")
     public JsonResult queryCustomerNumber(String projectId) {
         return JsonResult.Success().setData(customerNumberService.getCustomerNumber(projectId));
+
     }
-}
 }
