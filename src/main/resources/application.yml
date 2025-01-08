@@ -81,7 +81,7 @@ seata:
       application: seata-server
       namespace: ${nacos.namespace:local}
       server-addr: ${nacos.address:localhost:8848}
-      group : DEFAULT_GROUP
+      group: DEFAULT_GROUP
       userName:
       password:
 
@@ -122,3 +122,8 @@ spring:
           developer: ray
     stream:
       default-binder: kafka
+
+logging:
+  level:
+    # Mapper所在包路径（如果想单独设置个别的包或者设置多个包也是可以的）
+    com.redxun.monitor.core.mapper: debug
