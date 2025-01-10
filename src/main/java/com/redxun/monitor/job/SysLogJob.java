@@ -2,6 +2,7 @@ package com.redxun.monitor.job;
 
 import cn.hutool.core.collection.CollectionUtil;
 import com.alibaba.fastjson.JSONObject;
+import com.redxun.core.kafka.KafkaXinkeCloudProducer;
 import com.redxun.core.kafka.KafkaXinkeProducer;
 import com.redxun.monitor.core.dto.xinke.SysLogSendMessage;
 import com.redxun.monitor.core.service.SystemOperationLogServiceImpl;
@@ -26,6 +27,9 @@ public class SysLogJob extends IJobHandler {
     @Resource
     private KafkaXinkeProducer kafkaXinkeProducer;
 
+    @Resource
+    private KafkaXinkeCloudProducer kafkaXinkeCloudProducer;
+
     @Autowired
     SystemOperationLogServiceImpl systemOperationLogService;
 
@@ -40,6 +44,7 @@ public class SysLogJob extends IJobHandler {
                 systemLogList.forEach(systemLogSendMessage -> {
                     log.info("推送DMP系统运行日志数据体：{}", JSONObject.toJSONString(systemLogSendMessage));
                     kafkaXinkeProducer.send("huiyun3_anjian_RandCdata", systemLogSendMessage);
+                    kafkaXinkeCloudProducer.send("huiyun3_anjian_RandCdata", systemLogSendMessage);
                 });
             }
         } catch (Exception e) {
