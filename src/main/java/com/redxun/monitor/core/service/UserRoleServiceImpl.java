@@ -58,6 +58,8 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
     private String getLoginUserAndMenuUrl;
     @Value("${wzt.huiyun.appId}")
     private String wztHuiyunAppId;
+    @Value("${user.cache}")
+    private Integer userCache;
 
     @Override
     public BaseDao<UserRole> getRepository() {
@@ -155,7 +157,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
             log.warn("验证用户token:{},返回数据:{}", authorization, userData.toJSONString());
             try {
                 //写入缓存
-                redisTemplate.opsForValue().set("jd-token-" + authorization, userData.toJSONString(), 3, TimeUnit.DAYS);
+                redisTemplate.opsForValue().set("jd-token-" + authorization, userData.toJSONString(), userCache, TimeUnit.HOURS);
             } catch (Exception e) {
                 log.error("token写入缓存失败", e);
             }
@@ -198,7 +200,7 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                 List<MenuDto> list = changToMenuDto(sysMenuList, menuKeys);
                 try {
                     //写入缓存
-                    redisTemplate.opsForValue().set("jd-menu-" + authorization, JSONArray.toJSONString(list), 3, TimeUnit.DAYS);
+                    redisTemplate.opsForValue().set("jd-menu-" + authorization, JSONArray.toJSONString(list), userCache, TimeUnit.HOURS);
                 } catch (Exception e) {
                     log.error("menu写入缓存失败", e);
                 }
