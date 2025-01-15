@@ -109,13 +109,11 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
             jsonResult.setCode(500);
             return jsonResult;
         }
-        List<MenuDto> userMenuList = getMenuList(userInfoVo, authorization);
         Map<String, Object> result = new HashMap<>(16);
         result.put("user", userInfoVo);
+        List<MenuDto> userMenuList = getMenuList(userInfoVo, authorization);
         result.put("menuList", userMenuList);
-        //根据用户id查询本地对应的广场数据
-        List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId(), userInfoVo.getTenantId());
-        log.warn("获取项目列表,用户id:{},projectList：{}", userInfoVo.getUserId(), JSONObject.toJSONString(projectList));
+        List<ProjectInfoVO> projectList = getProjectList(userInfoVo, authorization);
         result.put("projectList", projectList);
         jsonResult.setData(result);
         return jsonResult;
@@ -196,19 +194,56 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                 //配置过滤菜单，如果广场没有某个子系统，可以在redis配置过滤
                 String menuKeys = redisTemplate.opsForValue().get("MENU_KEYS");
                 List<SysMenuDto> sysMenuList = buildTreeUseStream(menuDtoList, "0").get(0).getChildren();
-
                 List<MenuDto> list = changToMenuDto(sysMenuList, menuKeys);
                 try {
                     //写入缓存
                     redisTemplate.opsForValue().set("jd-menu-" + authorization, JSONArray.toJSONString(list), userCache, TimeUnit.HOURS);
                 } catch (Exception e) {
-                    log.error("menu写入缓存失败", e);
+                    log.error("用户权限菜单写入缓存失败", e);
                 }
                 return list;
             }
         } catch (Exception e) {
             log.error("查询用户权限菜单出现异常", e);
         }
+        return null;
+    }
+
+    /**
+     * 读取用户拥有的项目权限列表
+     *
+     * @param userInfoVo
+     * @param authorization
+     * @return
+     */
+    public List<ProjectInfoVO> getProjectList(UserInfoVO userInfoVo, String authorization) {
+        //查询redis数据
+        try {
+            String data = redisTemplate.opsForValue().get("jd-projectList-" + authorization);
+            if (StringUtils.isNotBlank(data)) {
+                Gson gson = new Gson();
+                Type listType = new TypeToken<List<ProjectInfoVO>>() {
+                }.getType();
+                return gson.fromJson(data, listType);
+            }
+        } catch (Exception e) {
+            log.error("读取用户项目列表缓存数据失败", e);
+        }
+
+        try {
+            List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId(), userInfoVo.getTenantId());
+            log.warn("获取项目列表,用户id:{},projectList：{}", userInfoVo.getUserId(), JSONObject.toJSONString(projectList));
+            try {
+                //写入缓存
+                redisTemplate.opsForValue().set("jd-projectList-" + authorization, JSONArray.toJSONString(projectList), userCache, TimeUnit.HOURS);
+            } catch (Exception e) {
+                log.error("用户项目列表写入缓存失败", e);
+            }
+            return projectList;
+        } catch (Exception e) {
+            log.error("查询用户项目列表出现异常", e);
+        }
+
         return null;
     }
 
