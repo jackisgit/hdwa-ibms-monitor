@@ -194,7 +194,11 @@ public class ReportFormController {
     @ApiOperation(value = "查询dmp点位数据", notes = "查询dmp点位数据")
     @PostMapping("/queryDmp")
     public void queryDmp() {
-        reportFormCommonService.queryDmp();
+        if (useInfluxDB) {
+            influxDBReportFormCommonService.queryDmp();
+        } else {
+            reportFormCommonService.queryDmp();
+        }
     }
 
     /***

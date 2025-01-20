@@ -28,6 +28,7 @@ import com.redxun.monitor.core.model.EquipListModel;
 import com.redxun.monitor.core.model.PointInfoModel;
 import com.redxun.monitor.feign.SystemDiagramClient;
 import com.redxun.monitor.influx.entity.InfluxDBQueryPageParam;
+import com.redxun.monitor.influx.entity.InfluxDBQueryParam;
 import com.redxun.monitor.util.ConvertUtil;
 import com.redxun.monitor.util.DateConvertUtil;
 import com.redxun.monitor.util.IotDBUtil;
@@ -527,7 +528,7 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
             list = influxDBService.queryDataAvgGroupByTime(influxDBQueryPageParam);
             for (Map<String, String> map : list) {
                 map.put("signData", map.get("temp"));
-                map.put("time", map.get("time").substring(0,16));
+                map.put("time", map.get("time").substring(0, 16));
             }
         } catch (Exception e) {
             log.error("查询influxDB指定楼层历史温度（无温控广场）失败", e);
@@ -830,7 +831,11 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
                                     String[] split = deviceId.split("\\.");
                                     if (split.length == 4) {
                                         List<String> property = (List<String>) pointMap.get(deviceId);
-                                        size += iotDBUtil.queryDmpData(deviceId, property);
+                                        InfluxDBQueryParam param = new InfluxDBQueryParam();
+                                        param.setProjectId(projectId);
+                                        param.setPointList(property);
+                                        param.setObjectId(deviceId);
+                                        size += influxDBService.queryColumnCount(param);
                                         redisTemplate.opsForValue().set(JOINER.join("DMP_POINT", projectId, classCode), size);
                                     }
                                 }

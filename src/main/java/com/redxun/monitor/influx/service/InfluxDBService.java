@@ -267,6 +267,34 @@ public class InfluxDBService {
 
 
     /**
+     * 查询数据列数
+     *
+     * @param param
+     * @return
+     */
+    public Integer queryColumnCount(InfluxDBQueryParam param) {
+        processingParam(param);
+        // 拼接sql
+        StringBuilder sql = new StringBuilder();
+        sql.append("select ");
+        if (param.getPointList() != null && param.getPointList().size() > 0) {
+            param.getPointList().forEach(point -> sql.append("LAST(").append(point).append(") as ").append(point).append(","));
+            //去掉最后的,
+            sql.deleteCharAt(sql.length() - 1);
+        } else if (StringUtils.isNotBlank(param.getPoint())) {
+            sql.append("LAST(").append(param.getPoint()).append(") as ").append(param.getPoint());
+        }
+        sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
+        sql.append(" where time>=").append(param.getStartTime());
+        sql.append(" and time<=").append(param.getEndTime());
+        log.warn("操作sql----{}", sql);
+        List<String> list = influxDBTemplate.queryColumn(sql.toString());
+        log.warn("数据列：" + list.toString());
+        return list.size();
+    }
+
+
+    /**
      * 查询数据操作
      *
      * @param stringBuilder

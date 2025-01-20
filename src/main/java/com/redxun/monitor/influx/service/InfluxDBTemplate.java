@@ -183,4 +183,25 @@ public class InfluxDBTemplate {
         }
         return results;
     }
+
+
+    /**
+     * 查询数据点位数量
+     *
+     * @param sql 查询语句
+     * @return
+     */
+    public List<String> queryColumn(String sql) {
+        try {
+            QueryResult queryResult = influxDB.query(new Query(sql));
+            if (queryResult.getResults() != null && queryResult.getResults().get(0).getSeries() != null) {
+                return queryResult.getResults().get(0).getSeries().get(0).getColumns();
+            }
+        } catch (Exception e) {
+            log.error("查询InfluxDb数据失败-sql:{}", sql, e);
+        } finally {
+            influxDB.close();
+        }
+        return new ArrayList<>();
+    }
 }
