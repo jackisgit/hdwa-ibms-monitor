@@ -1,5 +1,7 @@
 package com.redxun.monitor.influx.service;
 
+import com.redxun.core.entity.ProjectDeviceDto;
+import com.redxun.core.entity.ProjectPointDto;
 import com.redxun.monitor.influx.entity.InfluxDBQueryPageParam;
 import com.redxun.monitor.influx.entity.InfluxDBQueryParam;
 import lombok.extern.slf4j.Slf4j;
@@ -277,20 +279,44 @@ public class InfluxDBService {
         // 拼接sql
         StringBuilder sql = new StringBuilder();
         sql.append("select ");
-        if (param.getPointList() != null && param.getPointList().size() > 0) {
-            param.getPointList().forEach(point -> sql.append("LAST(").append(point).append(") as ").append(point).append(","));
-            //去掉最后的,
-            sql.deleteCharAt(sql.length() - 1);
-        } else if (StringUtils.isNotBlank(param.getPoint())) {
-            sql.append("LAST(").append(param.getPoint()).append(") as ").append(param.getPoint());
-        }
+        param.getPointList().forEach(point -> sql.append("LAST(").append(point).append(") as ").append(point).append(","));
+        //去掉最后的,
+        sql.deleteCharAt(sql.length() - 1);
         sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
         sql.append(" where time>=").append(param.getStartTime());
         sql.append(" and time<=").append(param.getEndTime());
         log.warn("操作sql----{}", sql);
         List<String> list = influxDBTemplate.queryColumn(sql.toString());
-        log.warn("数据列：" + list.toString());
-        return list.size();
+        //需要减去time字段，所以减去1
+        return list.size() == 0 ? 0 : list.size() - 1;
+    }
+
+    /**
+     * @Description:根据设备点位批量查询实时值
+     */
+    public List<ProjectPointDto> findDevicePointList(ProjectDeviceDto projectDeviceDto) {
+        try {
+            for (ProjectPointDto pointDto : projectDeviceDto.getData()) {
+                InfluxDBQueryParam param = new InfluxDBQueryParam();
+                param.setProjectId(projectDeviceDto.getProjectId());
+                param.setPoint(pointDto.getInfoCode());
+                param.setObjectId(pointDto.getObjectId());
+                processingParam(param);
+                StringBuilder sql = new StringBuilder();
+                sql.append("select ");
+                sql.append("LAST(").append(param.getPoint()).append(") as ").append(param.getPoint());
+                sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
+                sql.append(" where time>=").append(param.getStartTime());
+                sql.append(" and time<=").append(param.getEndTime());
+                List<Map<String, String>> data = processingData(param, sql);
+                if (data.size() > 0) {
+                    pointDto.setData(Float.parseFloat(data.get(0).get(param.getPoint())));
+                }
+            }
+        } catch (Exception e) {
+            log.error("根据设备点位批量查询实时值出现异常", e);
+        }
+        return projectDeviceDto.getData();
     }
 
 

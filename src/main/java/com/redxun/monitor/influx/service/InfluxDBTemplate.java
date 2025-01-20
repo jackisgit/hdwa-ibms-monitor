@@ -186,7 +186,7 @@ public class InfluxDBTemplate {
 
 
     /**
-     * 查询数据点位数量
+     * 查询有数据的点位集合
      *
      * @param sql 查询语句
      * @return
@@ -195,7 +195,17 @@ public class InfluxDBTemplate {
         try {
             QueryResult queryResult = influxDB.query(new Query(sql));
             if (queryResult.getResults() != null && queryResult.getResults().get(0).getSeries() != null) {
-                return queryResult.getResults().get(0).getSeries().get(0).getColumns();
+                QueryResult.Series serial = queryResult.getResults().get(0).getSeries().get(0);
+                List<String> columns = serial.getColumns();
+                List<String> columnsToValue = new ArrayList<>();
+                serial.getValues().forEach(value -> {
+                    for (int i = 0; i < columns.size(); i++) {
+                        if (value.get(i) != null) {
+                            columnsToValue.add(columns.get(i));
+                        }
+                    }
+                });
+                return columnsToValue;
             }
         } catch (Exception e) {
             log.error("查询InfluxDb数据失败-sql:{}", sql, e);

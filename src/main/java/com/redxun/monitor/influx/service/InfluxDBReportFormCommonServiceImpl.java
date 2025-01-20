@@ -18,6 +18,8 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.base.Joiner;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.entity.DmpInParam;
+import com.redxun.core.entity.ProjectDeviceDto;
+import com.redxun.core.entity.ProjectPointDto;
 import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.core.util.date.DateUtils;
@@ -33,6 +35,8 @@ import com.redxun.monitor.util.ConvertUtil;
 import com.redxun.monitor.util.DateConvertUtil;
 import com.redxun.monitor.util.IotDBUtil;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.iotdb.isession.IDataIterator;
+import org.apache.iotdb.session.pool.SessionDataSetWrapper;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.slf4j.Logger;
@@ -817,6 +821,8 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
     public void queryDmp() {
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
         if (CollectionUtil.isNotEmpty(projectMap)) {
+            LocalDateTime now = LocalDateTime.now();
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
             for (Map.Entry<String, String> entry : projectMap.entrySet()) {
                 String projectId = entry.getKey();
                 Map<String, Object> dmpPointMap = systemDiagramClient.getIotParam(projectId);
@@ -832,9 +838,10 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
                                     if (split.length == 4) {
                                         List<String> property = (List<String>) pointMap.get(deviceId);
                                         InfluxDBQueryParam param = new InfluxDBQueryParam();
+                                        param.setStartTime(now.minusMinutes(60).format(formatter));
                                         param.setProjectId(projectId);
                                         param.setPointList(property);
-                                        param.setObjectId(deviceId);
+                                        param.setObjectId(deviceId.substring(deviceId.lastIndexOf(".") + 1));
                                         size += influxDBService.queryColumnCount(param);
                                         redisTemplate.opsForValue().set(JOINER.join("DMP_POINT", projectId, classCode), size);
                                     }
