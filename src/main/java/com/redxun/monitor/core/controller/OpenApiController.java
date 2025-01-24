@@ -65,6 +65,9 @@ public class OpenApiController {
     @Autowired
     private EnergyQuotaDataServiceImpl energyQuotaDataService;
 
+    @Autowired
+    private CustomerNumberServiceImpl customerNumberService;
+
     @Value("${useInfluxDB}")
     private boolean useInfluxDB;
 
@@ -277,5 +280,11 @@ public class OpenApiController {
     public JsonResult moveIotData(@RequestBody Map<String, String> param) {
         influxDBMoveIotDataService.moveIotData(param);
         return JsonResult.Success();
+    }
+
+    @ApiOperation(value = "查询客流统计数据", notes = "查询客流统计数据")
+    @GetMapping("/queryCustomerNumber")
+    public JsonResult queryCustomerNumber(String projectId) {
+        return JsonResult.Success().setData(customerNumberService.getCustomerNumber(projectId));
     }
 }
