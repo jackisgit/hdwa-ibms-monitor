@@ -18,6 +18,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * @author abao
@@ -295,7 +297,31 @@ public class InfluxDBService {
      * @Description:根据设备点位批量查询实时值
      */
     public List<ProjectPointDto> findDevicePointList(ProjectDeviceDto projectDeviceDto) {
+        //加入多线程查询
+        ExecutorService executor = Executors.newFixedThreadPool(10);
         try {
+            projectDeviceDto.getData().parallelStream().forEach(point -> executor.execute(() -> {
+                InfluxDBQueryParam param = new InfluxDBQueryParam();
+                param.setProjectId(projectDeviceDto.getProjectId());
+                param.setPoint(point.getInfoCode());
+                param.setObjectId(point.getObjectId());
+                processingParam(param);
+                StringBuffer sql = new StringBuffer();
+                sql.append("select ");
+                sql.append("LAST(").append(param.getPoint()).append(") as ").append(param.getPoint());
+                sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
+                sql.append(" where time>=").append(param.getStartTime());
+                sql.append(" and time<=").append(param.getEndTime());
+                List<Map<String, String>> data = processingData(param, sql);
+                if (data.size() > 0) {
+                    point.setData(Float.parseFloat(data.get(0).get(param.getPoint())));
+                }
+            }));
+        } catch (Exception e) {
+            log.error("根据设备点位批量查询实时值出现异常", e);
+        }
+
+       /* try {
             for (ProjectPointDto pointDto : projectDeviceDto.getData()) {
                 InfluxDBQueryParam param = new InfluxDBQueryParam();
                 param.setProjectId(projectDeviceDto.getProjectId());
@@ -315,7 +341,7 @@ public class InfluxDBService {
             }
         } catch (Exception e) {
             log.error("根据设备点位批量查询实时值出现异常", e);
-        }
+        }*/
         return projectDeviceDto.getData();
     }
 
