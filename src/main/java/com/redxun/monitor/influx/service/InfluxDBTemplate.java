@@ -112,7 +112,7 @@ public class InfluxDBTemplate {
                 //指定时间戳
                 builder.time(times.get(i), TimeUnit.MILLISECONDS);
                 //设置field
-                builder.addField(fields.get(i), new BigDecimal(values.get(i)).setScale(2, BigDecimal.ROUND_HALF_UP).floatValue());
+                builder.addField(fields.get(i), new BigDecimal(values.get(i)).setScale(2, BigDecimal.ROUND_HALF_UP).doubleValue());
                 lines.add(builder.build().lineProtocol());
             }
             influxDB.write(lines);
@@ -143,7 +143,7 @@ public class InfluxDBTemplate {
                 //指定索引
                 builder.tag(tags.get(i));
                 //设置field
-                builder.addField(fields.get(i), Float.parseFloat(values.get(i)));
+                builder.addField(fields.get(i), new BigDecimal(values.get(i)).setScale(2, BigDecimal.ROUND_HALF_UP).doubleValue());
                 lines.add(builder.build().lineProtocol());
             }
             influxDB.write(lines);
@@ -171,7 +171,7 @@ public class InfluxDBTemplate {
                     serial.getValues().forEach(value -> {
                         Map<String, String> obj = new HashMap<>(16);
                         for (int i = 0; i < fieldSize; i++) {
-                            obj.put(columns.get(i), value.get(i) == null ? "" : new BigDecimal(value.get(i).toString()).setScale(2, BigDecimal.ROUND_HALF_UP).toString());
+                            obj.put(columns.get(i), value.get(i) == null ? "" : value.get(i).toString());
                         }
                         results.add(obj);
                     });
