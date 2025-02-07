@@ -1,5 +1,6 @@
 package com.redxun.monitor.influx.service;
 
+import com.ibm.icu.math.BigDecimal;
 import lombok.extern.slf4j.Slf4j;
 import org.influxdb.InfluxDB;
 import org.influxdb.dto.Point;
@@ -111,7 +112,7 @@ public class InfluxDBTemplate {
                 //指定时间戳
                 builder.time(times.get(i), TimeUnit.MILLISECONDS);
                 //设置field
-                builder.addField(fields.get(i), Float.parseFloat(values.get(i)));
+                builder.addField(fields.get(i), new BigDecimal(values.get(i)).setScale(2, BigDecimal.ROUND_HALF_UP).floatValue());
                 lines.add(builder.build().lineProtocol());
             }
             influxDB.write(lines);
@@ -170,7 +171,7 @@ public class InfluxDBTemplate {
                     serial.getValues().forEach(value -> {
                         Map<String, String> obj = new HashMap<>(16);
                         for (int i = 0; i < fieldSize; i++) {
-                            obj.put(columns.get(i), value.get(i) == null ? "" : value.get(i).toString());
+                            obj.put(columns.get(i), value.get(i) == null ? "" : new BigDecimal(value.get(i).toString()).setScale(2, BigDecimal.ROUND_HALF_UP).toString());
                         }
                         results.add(obj);
                     });
