@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
 
 /**
  * @author abao
@@ -31,6 +32,9 @@ public class InfluxDBService {
 
     @Autowired
     private InfluxDBTemplate influxDBTemplate;
+
+    @Autowired
+    private ThreadPoolExecutor influxDBQueryExecutor;
 
     /**
      * 查询最后一条数据
@@ -301,9 +305,8 @@ public class InfluxDBService {
      */
     public List<ProjectPointDto> findDevicePointList(ProjectDeviceDto projectDeviceDto) {
         //加入多线程查询
-        ExecutorService executor = Executors.newFixedThreadPool(10);
         try {
-            projectDeviceDto.getData().parallelStream().forEach(point -> executor.execute(() -> {
+            projectDeviceDto.getData().parallelStream().forEach(point -> influxDBQueryExecutor.execute(() -> {
                 InfluxDBQueryParam param = new InfluxDBQueryParam();
                 param.setProjectId(projectDeviceDto.getProjectId());
                 param.setPoint(point.getInfoCode());
