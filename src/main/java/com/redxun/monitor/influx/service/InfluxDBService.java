@@ -281,6 +281,9 @@ public class InfluxDBService {
         // 拼接sql
         StringBuffer sql = new StringBuffer();
         sql.append("select ");
+        if (param.getPointList() == null || param.getPointList().size() == 0) {
+            return 0;
+        }
         param.getPointList().forEach(point -> sql.append("LAST(").append(point).append(") as ").append(point).append(","));
         //去掉最后的,
         sql.deleteCharAt(sql.length() - 1);
