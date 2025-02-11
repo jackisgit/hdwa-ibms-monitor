@@ -349,11 +349,6 @@ public class InfluxDBService {
         } catch (Exception e) {
             log.error("根据设备点位批量查询实时值出现异常", e);
         }
-
-        projectDeviceDto.getData().forEach(pointDto -> {
-            log.warn("查询实时值：{}", pointDto);
-        });
-
         return projectDeviceDto.getData();
     }
 
