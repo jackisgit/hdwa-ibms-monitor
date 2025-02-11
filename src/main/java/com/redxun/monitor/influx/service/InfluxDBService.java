@@ -318,6 +318,7 @@ public class InfluxDBService {
                 sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
                 sql.append(" where time>=").append(param.getStartTime());
                 sql.append(" and time<=").append(param.getEndTime());
+                log.warn("操作sql----{}", sql);
                 List<Map<String, String>> data = processingData(param, sql);
                 if (data.size() > 0) {
                     point.setData(Float.parseFloat(data.get(0).get(param.getPoint())));
