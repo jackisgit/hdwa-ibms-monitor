@@ -305,7 +305,7 @@ public class InfluxDBService {
      */
     public List<ProjectPointDto> findDevicePointList(ProjectDeviceDto projectDeviceDto) {
         //加入多线程查询
-        try {
+      /*  try {
             projectDeviceDto.getData().parallelStream().forEach(point -> influxDBQueryExecutor.execute(() -> {
                 InfluxDBQueryParam param = new InfluxDBQueryParam();
                 param.setProjectId(projectDeviceDto.getProjectId());
@@ -326,9 +326,9 @@ public class InfluxDBService {
             }));
         } catch (Exception e) {
             log.error("根据设备点位批量查询实时值出现异常", e);
-        }
+        }*/
 
-       /* try {
+        try {
             for (ProjectPointDto pointDto : projectDeviceDto.getData()) {
                 InfluxDBQueryParam param = new InfluxDBQueryParam();
                 param.setProjectId(projectDeviceDto.getProjectId());
@@ -348,7 +348,10 @@ public class InfluxDBService {
             }
         } catch (Exception e) {
             log.error("根据设备点位批量查询实时值出现异常", e);
-        }*/
+        }
+
+        projectDeviceDto.getData().forEach(pointDto -> {log.warn("查询实时值：{}", pointDto);});
+
         return projectDeviceDto.getData();
     }
 
