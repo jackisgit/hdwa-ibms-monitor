@@ -51,9 +51,6 @@ public class DeviceIotdbController {
             List<ProjectPointDto> list;
             if (useInfluxDB) {
                 list = influxDBService.findDevicePointList(projectDeviceDto);
-                list.forEach(projectPointDto -> {
-                    log.warn("项目点位信息：{}", projectPointDto.toString());
-                });
             } else {
                 list = iotDBUtil.findDevicePointList(projectDeviceDto);
             }

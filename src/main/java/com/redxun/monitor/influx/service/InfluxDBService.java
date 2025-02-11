@@ -14,13 +14,10 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.concurrent.Callable;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadPoolExecutor;
-import java.util.stream.Collectors;
 
 /**
  * @author abao
@@ -305,6 +302,8 @@ public class InfluxDBService {
      */
     public List<ProjectPointDto> findDevicePointList(ProjectDeviceDto projectDeviceDto) {
         //加入多线程查询
+        List<ProjectPointDto> list = projectDeviceDto.getData();
+        List<ProjectPointDto> synchronizedList = Collections.synchronizedList(list);
         try {
            /* for (ProjectPointDto pointDto : projectDeviceDto.getData()) {
                     InfluxDBQueryParam param = new InfluxDBQueryParam();
@@ -323,9 +322,8 @@ public class InfluxDBService {
                         pointDto.setData(Float.parseFloat(data.get(0).get(param.getPoint())));
                     }
             }*/
-            List<ProjectPointDto> dataList = projectDeviceDto.getData();
-            influxDBQueryExecutor.invokeAll(dataList.stream()
-                    .map(pointDto -> (Callable<Void>) () -> {
+            CompletableFuture.allOf(synchronizedList.stream()
+                    .map(pointDto -> CompletableFuture.runAsync(() -> {
                         InfluxDBQueryParam param = new InfluxDBQueryParam();
                         param.setProjectId(projectDeviceDto.getProjectId());
                         param.setPoint(pointDto.getInfoCode());
@@ -343,13 +341,11 @@ public class InfluxDBService {
                         if (data.size() > 0) {
                             pointDto.setData(Float.parseFloat(data.get(0).get(param.getPoint())));
                         }
-                        return null;
-                    }).collect(Collectors.toList()));
-            influxDBQueryExecutor.shutdown();
+                    }, influxDBQueryExecutor)).toArray(CompletableFuture[]::new)).join();
         } catch (Exception e) {
             log.error("根据设备点位批量查询实时值出现异常", e);
         }
-        return projectDeviceDto.getData();
+        return synchronizedList;
     }
 
 
