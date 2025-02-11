@@ -18,7 +18,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.stream.Collectors;
 
 /**
  * @author abao
@@ -303,32 +305,8 @@ public class InfluxDBService {
      */
     public List<ProjectPointDto> findDevicePointList(ProjectDeviceDto projectDeviceDto) {
         //加入多线程查询
-      /*  try {
-            projectDeviceDto.getData().parallelStream().forEach(point -> influxDBQueryExecutor.execute(() -> {
-                InfluxDBQueryParam param = new InfluxDBQueryParam();
-                param.setProjectId(projectDeviceDto.getProjectId());
-                param.setPoint(point.getInfoCode());
-                param.setObjectId(point.getObjectId());
-                processingParam(param);
-                StringBuffer sql = new StringBuffer();
-                sql.append("select ");
-                sql.append("LAST(").append(param.getPoint()).append(") as ").append(param.getPoint());
-                sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
-                sql.append(" where time>=").append(param.getStartTime());
-                sql.append(" and time<=").append(param.getEndTime());
-                log.warn("操作sql----{}", sql);
-                List<Map<String, String>> data = processingData(param, sql);
-                if (data.size() > 0) {
-                    point.setData(Float.parseFloat(data.get(0).get(param.getPoint())));
-                }
-            }));
-        } catch (Exception e) {
-            log.error("根据设备点位批量查询实时值出现异常", e);
-        }*/
-
         try {
-            for (ProjectPointDto pointDto : projectDeviceDto.getData()) {
-                influxDBQueryExecutor.execute(() -> {
+           /* for (ProjectPointDto pointDto : projectDeviceDto.getData()) {
                     InfluxDBQueryParam param = new InfluxDBQueryParam();
                     param.setProjectId(projectDeviceDto.getProjectId());
                     param.setPoint(pointDto.getInfoCode());
@@ -344,8 +322,30 @@ public class InfluxDBService {
                     if (data.size() > 0) {
                         pointDto.setData(Float.parseFloat(data.get(0).get(param.getPoint())));
                     }
-                });
-            }
+            }*/
+            List<ProjectPointDto> dataList = projectDeviceDto.getData();
+            influxDBQueryExecutor.invokeAll(dataList.stream()
+                    .map(pointDto -> (Callable<Void>) () -> {
+                        InfluxDBQueryParam param = new InfluxDBQueryParam();
+                        param.setProjectId(projectDeviceDto.getProjectId());
+                        param.setPoint(pointDto.getInfoCode());
+                        param.setObjectId(pointDto.getObjectId());
+                        processingParam(param);
+
+                        StringBuffer sql = new StringBuffer();
+                        sql.append("select ");
+                        sql.append("LAST(").append(param.getPoint()).append(") as ").append(param.getPoint());
+                        sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
+                        sql.append(" where time>=").append(param.getStartTime());
+                        sql.append(" and time<=").append(param.getEndTime());
+
+                        List<Map<String, String>> data = processingData(param, sql);
+                        if (data.size() > 0) {
+                            pointDto.setData(Float.parseFloat(data.get(0).get(param.getPoint())));
+                        }
+                        return null;
+                    }).collect(Collectors.toList()));
+            influxDBQueryExecutor.shutdown();
         } catch (Exception e) {
             log.error("根据设备点位批量查询实时值出现异常", e);
         }
