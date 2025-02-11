@@ -18,8 +18,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadPoolExecutor;
 
 /**
@@ -330,27 +328,31 @@ public class InfluxDBService {
 
         try {
             for (ProjectPointDto pointDto : projectDeviceDto.getData()) {
-                InfluxDBQueryParam param = new InfluxDBQueryParam();
-                param.setProjectId(projectDeviceDto.getProjectId());
-                param.setPoint(pointDto.getInfoCode());
-                param.setObjectId(pointDto.getObjectId());
-                processingParam(param);
-                StringBuffer sql = new StringBuffer();
-                sql.append("select ");
-                sql.append("LAST(").append(param.getPoint()).append(") as ").append(param.getPoint());
-                sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
-                sql.append(" where time>=").append(param.getStartTime());
-                sql.append(" and time<=").append(param.getEndTime());
-                List<Map<String, String>> data = processingData(param, sql);
-                if (data.size() > 0) {
-                    pointDto.setData(Float.parseFloat(data.get(0).get(param.getPoint())));
-                }
+                influxDBQueryExecutor.execute(() -> {
+                    InfluxDBQueryParam param = new InfluxDBQueryParam();
+                    param.setProjectId(projectDeviceDto.getProjectId());
+                    param.setPoint(pointDto.getInfoCode());
+                    param.setObjectId(pointDto.getObjectId());
+                    processingParam(param);
+                    StringBuffer sql = new StringBuffer();
+                    sql.append("select ");
+                    sql.append("LAST(").append(param.getPoint()).append(") as ").append(param.getPoint());
+                    sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
+                    sql.append(" where time>=").append(param.getStartTime());
+                    sql.append(" and time<=").append(param.getEndTime());
+                    List<Map<String, String>> data = processingData(param, sql);
+                    if (data.size() > 0) {
+                        pointDto.setData(Float.parseFloat(data.get(0).get(param.getPoint())));
+                    }
+                });
             }
         } catch (Exception e) {
             log.error("根据设备点位批量查询实时值出现异常", e);
         }
 
-        projectDeviceDto.getData().forEach(pointDto -> {log.warn("查询实时值：{}", pointDto);});
+        projectDeviceDto.getData().forEach(pointDto -> {
+            log.warn("查询实时值：{}", pointDto);
+        });
 
         return projectDeviceDto.getData();
     }
