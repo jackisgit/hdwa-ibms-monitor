@@ -294,7 +294,7 @@ public class InfluxDBService {
         sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
         sql.append(" where time>=").append(param.getStartTime());
         sql.append(" and time<=").append(param.getEndTime());
-        log.warn("操作sql----{}", sql);
+        //log.warn("操作sql----{}", sql);
         List<String> list = influxDBTemplate.queryColumn(sql.toString());
         //需要减去time字段，所以减去1
         return list.size() == 0 ? 0 : list.size() - 1;
