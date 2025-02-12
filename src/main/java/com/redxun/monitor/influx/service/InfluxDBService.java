@@ -305,23 +305,6 @@ public class InfluxDBService {
         List<ProjectPointDto> list = projectDeviceDto.getData();
         List<ProjectPointDto> synchronizedList = Collections.synchronizedList(list);
         try {
-           /* for (ProjectPointDto pointDto : projectDeviceDto.getData()) {
-                    InfluxDBQueryParam param = new InfluxDBQueryParam();
-                    param.setProjectId(projectDeviceDto.getProjectId());
-                    param.setPoint(pointDto.getInfoCode());
-                    param.setObjectId(pointDto.getObjectId());
-                    processingParam(param);
-                    StringBuffer sql = new StringBuffer();
-                    sql.append("select ");
-                    sql.append("LAST(").append(param.getPoint()).append(") as ").append(param.getPoint());
-                    sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
-                    sql.append(" where time>=").append(param.getStartTime());
-                    sql.append(" and time<=").append(param.getEndTime());
-                    List<Map<String, String>> data = processingData(param, sql);
-                    if (data.size() > 0) {
-                        pointDto.setData(Float.parseFloat(data.get(0).get(param.getPoint())));
-                    }
-            }*/
             CompletableFuture.allOf(synchronizedList.stream()
                     .map(pointDto -> CompletableFuture.runAsync(() -> {
                         InfluxDBQueryParam param = new InfluxDBQueryParam();
