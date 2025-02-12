@@ -2,6 +2,7 @@ package com.redxun.monitor.influx.service;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.ibm.icu.math.BigDecimal;
 import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.monitor.config.IotdbConfig;
@@ -113,7 +114,7 @@ public class InfluxDBMoveIotDataServiceImpl {
                                         if ("Time".equals(columnName)) {
                                             influxTimes.add(Long.parseLong(value));
                                         } else {
-                                            map.put(columnName, Float.parseFloat(value));
+                                            map.put(columnName, new BigDecimal(value).setScale(2, BigDecimal.ROUND_HALF_UP).doubleValue());
                                         }
                                     }
                                     map.remove("Time");
