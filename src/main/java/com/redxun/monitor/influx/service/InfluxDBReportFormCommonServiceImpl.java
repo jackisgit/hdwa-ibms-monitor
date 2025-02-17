@@ -206,6 +206,8 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
         influxDBQueryPageParam.setEndTime(equipListRequestDto.getEndTime());
         influxDBQueryPageParam.setAvgTimeType(equipListRequestDto.getPeriod());
         influxDBQueryPageParam.setSortWay(equipListRequestDto.getSort());
+        //先去掉数据补全
+        influxDBQueryPageParam.setQueryType(0);
 
         JSONArray header = new JSONArray();
         DmpInParam objectParam = new DmpInParam();
@@ -450,6 +452,8 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
                 influxDBQueryPageParam.setStartTime(formattedDateTime);
                 influxDBQueryPageParam.setObjectId(s);
                 influxDBQueryPageParam.setAvgTimeType("15m");
+
+
                 List<Map<String, String>> list = influxDBService.queryDataAvgGroupByTime(influxDBQueryPageParam);
                 if (!list.isEmpty()) {
                     data.put(s, list);
