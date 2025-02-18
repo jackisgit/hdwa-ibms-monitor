@@ -287,10 +287,4 @@ public class OpenApiController {
     public JsonResult queryCustomerNumber(String projectId) {
         return JsonResult.Success().setData(customerNumberService.getCustomerNumber(projectId));
     }
-
-    @ApiOperation(value = "查询客流统计数据", notes = "查询客流统计数据")
-    @GetMapping("/queryCustomerNumber")
-    public JsonResult queryCustomerNumber(String projectId) {
-        return JsonResult.Success().setData(customerNumberService.getCustomerNumber(projectId));
-    }
 }
