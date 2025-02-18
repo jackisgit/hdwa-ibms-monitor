@@ -15,15 +15,9 @@ import java.util.concurrent.TimeUnit;
 @Configuration
 public class InfluxDBMoveConfig {
 
-    @Bean(name = "influxDBMoveProjectExecutor")
-    public ThreadPoolExecutor influxDBMoveProjectExecutor() {
-        return new ThreadPoolExecutor(10, 20, 2L,
-                TimeUnit.SECONDS, new ArrayBlockingQueue<>(80000), new ThreadPoolExecutor.CallerRunsPolicy());
-    }
-
     @Bean(name = "influxDBMoveExecutor")
     public ThreadPoolExecutor influxDBMoveExecutor() {
-        return new ThreadPoolExecutor(40, 80, 2L,
+        return new ThreadPoolExecutor(20, 40, 2L,
                 TimeUnit.SECONDS, new ArrayBlockingQueue<>(80000), new ThreadPoolExecutor.CallerRunsPolicy());
     }
 

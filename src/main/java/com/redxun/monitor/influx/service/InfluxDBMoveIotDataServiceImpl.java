@@ -42,8 +42,6 @@ public class InfluxDBMoveIotDataServiceImpl {
     @Autowired
     private ThreadPoolExecutor influxDBMoveExecutor;
 
-    @Autowired
-    private ThreadPoolExecutor influxDBMoveProjectExecutor;
 
     /**
      * 迁移iotData到InfluxDB
