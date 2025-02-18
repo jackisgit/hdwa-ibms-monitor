@@ -9,11 +9,13 @@ import com.redxun.common.constant.HttpMethodConstants;
 import com.redxun.common.utils.ExceptionUtil;
 import com.redxun.core.entity.ProjectDeviceDto;
 import com.redxun.core.entity.ProjectPointDto;
+import com.redxun.monitor.influx.service.InfluxDBService;
 import com.redxun.monitor.util.IotDBUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -32,6 +34,12 @@ public class DeviceIotdbController {
     @Autowired
     private IotDBUtil iotDBUtil;
 
+    @Autowired
+    private InfluxDBService influxDBService;
+
+    @Value("${useInfluxDB}")
+    private boolean useInfluxDB;
+
 
     @MethodDefine(title = "查询设备点位的实时数据", path = "/findPointValueList", method = HttpMethodConstants.POST,
             params = {@ParamDefine(title = "查询条件", varName = "projectDeviceDto")})
@@ -40,7 +48,12 @@ public class DeviceIotdbController {
     public JsonResult findDevicePointList(@Valid @RequestBody ProjectDeviceDto projectDeviceDto) {
         JsonResult jsonResult = JsonResult.getSuccessResult("返回数据成功!");
         try {
-            List<ProjectPointDto> list = iotDBUtil.findDevicePointList(projectDeviceDto);
+            List<ProjectPointDto> list;
+            if (useInfluxDB) {
+                list = influxDBService.findDevicePointList(projectDeviceDto);
+            } else {
+                list = iotDBUtil.findDevicePointList(projectDeviceDto);
+            }
             jsonResult.setData(list);
         } catch (Exception ex) {
             jsonResult.setSuccess(false);
@@ -57,7 +70,12 @@ public class DeviceIotdbController {
         if (projectDeviceDto.getData() != null && projectDeviceDto.getData().size() < 1) {
             return null;
         }
-        List<ProjectPointDto> devicePointList = iotDBUtil.findDevicePointList(projectDeviceDto);
+        List<ProjectPointDto> devicePointList;
+        if (useInfluxDB) {
+            devicePointList = influxDBService.findDevicePointList(projectDeviceDto);
+        } else {
+            devicePointList = iotDBUtil.findDevicePointList(projectDeviceDto);
+        }
         return devicePointList;
     }
 

@@ -1,5 +1,7 @@
 package com.redxun.monitor.influx.service;
 
+import com.redxun.core.entity.ProjectDeviceDto;
+import com.redxun.core.entity.ProjectPointDto;
 import com.redxun.monitor.influx.entity.InfluxDBQueryPageParam;
 import com.redxun.monitor.influx.entity.InfluxDBQueryParam;
 import lombok.extern.slf4j.Slf4j;
@@ -12,10 +14,10 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ThreadPoolExecutor;
 
 /**
  * @author abao
@@ -28,6 +30,9 @@ public class InfluxDBService {
     @Autowired
     private InfluxDBTemplate influxDBTemplate;
 
+    @Autowired
+    private ThreadPoolExecutor influxDBQueryExecutor;
+
     /**
      * 查询最后一条数据
      *
@@ -37,7 +42,7 @@ public class InfluxDBService {
     public List<Map<String, String>> queryLastData(InfluxDBQueryParam param) {
         processingParam(param);
         // 拼接sql
-        StringBuilder sql = new StringBuilder();
+        StringBuffer sql = new StringBuffer();
         sql.append("select ");
         // 点位
         if (param.getPointList() != null && param.getPointList().size() > 0) {
@@ -71,7 +76,7 @@ public class InfluxDBService {
         // TODO: 2024/11/7  需要限定时间范围，开发先去掉
         //processingParam(param);
         // 拼接sql
-        StringBuilder sql = new StringBuilder();
+        StringBuffer sql = new StringBuffer();
         sql.append("select ");
         // 点位
         if (param.getPointList() != null && param.getPointList().size() > 0) {
@@ -104,7 +109,7 @@ public class InfluxDBService {
     public List<Map<String, String>> queryData(InfluxDBQueryParam param) {
         processingParam(param);
         // 拼接sql
-        StringBuilder sql = new StringBuilder();
+        StringBuffer sql = new StringBuffer();
         sql.append("select ");
 
         // 点位
@@ -157,7 +162,7 @@ public class InfluxDBService {
     public Map<String, Object> queryDataPage(InfluxDBQueryPageParam param) {
         processingParam(param);
         // 拼接sql
-        StringBuilder sql = new StringBuilder();
+        StringBuffer sql = new StringBuffer();
         sql.append("select ");
         // 点位
         if (param.getQueryType() == 1) {
@@ -219,7 +224,7 @@ public class InfluxDBService {
     public List<Map<String, String>> queryDataAvgGroupByTime(InfluxDBQueryParam param) {
         processingParam(param);
         // 拼接sql
-        StringBuilder sql = new StringBuilder();
+        StringBuffer sql = new StringBuffer();
         sql.append("select ");
 
         if (param.getPointList() != null && param.getPointList().size() > 0) {
@@ -255,7 +260,7 @@ public class InfluxDBService {
     public List<Map<String, String>> queryTempLastDataGroupByTag(InfluxDBQueryParam param) {
         processingParam(param);
         // 拼接sql
-        StringBuilder sql = new StringBuilder();
+        StringBuffer sql = new StringBuffer();
         sql.append("select ").append(param.getTag()).append(",");
         sql.append(" last(").append(param.getPoint()).append(") as ").append(param.getPoint());
         sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
@@ -267,13 +272,74 @@ public class InfluxDBService {
 
 
     /**
-     * 查询数据操作
+     * 查询数据列数
      *
-     * @param stringBuilder
+     * @param param
      * @return
      */
-    private List<Map<String, String>> processingData(StringBuilder stringBuilder) {
-        String sql = stringBuilder.toString();
+    public Integer queryColumnCount(InfluxDBQueryParam param) {
+        processingParam(param);
+        // 拼接sql
+        StringBuffer sql = new StringBuffer();
+        sql.append("select ");
+        if (param.getPointList() == null || param.getPointList().size() == 0) {
+            return 0;
+        }
+        param.getPointList().forEach(point -> sql.append("LAST(").append(point).append(") as ").append(point).append(","));
+        //去掉最后的,
+        sql.deleteCharAt(sql.length() - 1);
+        sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
+        sql.append(" where time>=").append(param.getStartTime());
+        sql.append(" and time<=").append(param.getEndTime());
+        //log.warn("操作sql----{}", sql);
+        List<String> list = influxDBTemplate.queryColumn(sql.toString());
+        //需要减去time字段，所以减去1
+        return list.size() == 0 ? 0 : list.size() - 1;
+    }
+
+    /**
+     * @Description:根据设备点位批量查询实时值
+     */
+    public List<ProjectPointDto> findDevicePointList(ProjectDeviceDto projectDeviceDto) {
+        //加入多线程查询
+        List<ProjectPointDto> list = projectDeviceDto.getData();
+        List<ProjectPointDto> synchronizedList = Collections.synchronizedList(list);
+        try {
+            CompletableFuture.allOf(synchronizedList.stream()
+                    .map(pointDto -> CompletableFuture.runAsync(() -> {
+                        InfluxDBQueryParam param = new InfluxDBQueryParam();
+                        param.setProjectId(projectDeviceDto.getProjectId());
+                        param.setPoint(pointDto.getInfoCode());
+                        param.setObjectId(pointDto.getObjectId());
+                        processingParam(param);
+
+                        StringBuffer sql = new StringBuffer();
+                        sql.append("select ");
+                        sql.append("LAST(").append(param.getPoint()).append(") as ").append(param.getPoint());
+                        sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
+                        sql.append(" where time>=").append(param.getStartTime());
+                        sql.append(" and time<=").append(param.getEndTime());
+
+                        List<Map<String, String>> data = processingData(param, sql);
+                        if (data.size() > 0) {
+                            pointDto.setData(Float.parseFloat(data.get(0).get(param.getPoint())));
+                        }
+                    }, influxDBQueryExecutor)).toArray(CompletableFuture[]::new)).join();
+        } catch (Exception e) {
+            log.error("根据设备点位批量查询实时值出现异常", e);
+        }
+        return synchronizedList;
+    }
+
+
+    /**
+     * 查询数据操作
+     *
+     * @param StringBuffer
+     * @return
+     */
+    private List<Map<String, String>> processingData(StringBuffer StringBuffer) {
+        String sql = StringBuffer.toString();
         return influxDBTemplate.queryData(sql);
     }
 
@@ -282,12 +348,12 @@ public class InfluxDBService {
      * 查询数据操作
      *
      * @param param
-     * @param stringBuilder
+     * @param StringBuffer
      * @return
      */
-    private List<Map<String, String>> processingData(InfluxDBQueryParam param, StringBuilder stringBuilder) {
-        String sql = stringBuilder.toString();
-        log.warn("操作sql----{}", sql);
+    private List<Map<String, String>> processingData(InfluxDBQueryParam param, StringBuffer StringBuffer) {
+        String sql = StringBuffer.toString();
+        //log.warn("操作sql----{}", sql);
         List<Map<String, String>> resData = influxDBTemplate.queryData(sql);
         if (resData == null || resData.size() == 0) {
             return new ArrayList<>();

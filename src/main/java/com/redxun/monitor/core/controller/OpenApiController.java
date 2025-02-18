@@ -278,9 +278,14 @@ public class OpenApiController {
      */
     @ApiOperation(value = "迁移iot数据", notes = "迁移iot数据")
     @PostMapping(value = "/moveIotData", produces = "application/json")
-    public JsonResult moveIotData(@RequestBody Map<String, String> param) {
+    public void moveIotData(@RequestBody Map<String, String> param) {
         influxDBMoveIotDataService.moveIotData(param);
-        return JsonResult.Success();
+    }
+
+    @ApiOperation(value = "查询客流统计数据", notes = "查询客流统计数据")
+    @GetMapping("/queryCustomerNumber")
+    public JsonResult queryCustomerNumber(String projectId) {
+        return JsonResult.Success().setData(customerNumberService.getCustomerNumber(projectId));
     }
 
     @ApiOperation(value = "查询客流统计数据", notes = "查询客流统计数据")

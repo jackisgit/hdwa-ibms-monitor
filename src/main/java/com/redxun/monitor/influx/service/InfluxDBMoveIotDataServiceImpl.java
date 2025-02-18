@@ -2,6 +2,7 @@ package com.redxun.monitor.influx.service;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.ibm.icu.math.BigDecimal;
 import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.monitor.config.IotdbConfig;
@@ -41,8 +42,6 @@ public class InfluxDBMoveIotDataServiceImpl {
     @Autowired
     private ThreadPoolExecutor influxDBMoveExecutor;
 
-    @Autowired
-    private ThreadPoolExecutor influxDBMoveProjectExecutor;
 
     /**
      * 迁移iotData到InfluxDB
@@ -60,7 +59,6 @@ public class InfluxDBMoveIotDataServiceImpl {
             log.warn("------------" + projectId + "：迁移数据到influxDB开始");
             String finalStartTime1 = startTime;
             String finalEndTime1 = endTime;
-            //influxDBMoveProjectExecutor.execute(() -> {
             DmpInParam dmpInParam = new DmpInParam();
             dmpInParam.setProjectId(projectId);
             JSONObject criteria = new JSONObject();
@@ -82,13 +80,14 @@ public class InfluxDBMoveIotDataServiceImpl {
             long time = System.currentTimeMillis();
             CompletableFuture.allOf(objectArray.stream()
                     .map(o -> CompletableFuture.runAsync(() -> {
+                        StringBuilder sql = new StringBuilder();
                         try {
                             List<Map<String, Object>> list = new ArrayList<>();
                             List<String> influxMeasurements = new ArrayList<>();
                             List<Long> influxTimes = new ArrayList<>();
                             Map<String, Object> objectData = (LinkedHashMap<String, Object>) o;
                             String objectId = (String) objectData.get("id");
-                            StringBuilder sql = new StringBuilder("select *");
+                            sql = new StringBuilder("select *");
                             sql.append(" from root.wanda.");
                             sql.append(projectId);
                             sql.append(".");
@@ -113,25 +112,24 @@ public class InfluxDBMoveIotDataServiceImpl {
                                         if ("Time".equals(columnName)) {
                                             influxTimes.add(Long.parseLong(value));
                                         } else {
-                                            map.put(columnName, Float.parseFloat(value));
+                                            map.put(columnName, new BigDecimal(value).setScale(2, BigDecimal.ROUND_HALF_UP).doubleValue());
                                         }
                                     }
                                     map.remove("Time");
                                     list.add(map);
                                 }
                             } catch (Exception e) {
-                                log.error("查询异常", e);
+                                log.error(projectId + "_iotDB-sql：" + sql + "，查询数据出现异常", e);
                             }
                             //插入到influxDB
                             influxDBTemplate.insertBatch(influxMeasurements, influxTimes, list);
                             count.addAndGet(list.size());
                             log.warn(projectId + "_" + objectId + "，迁移数据完成，iotDB-sql：" + sql + "，迁移数据时间：" + finalStartTime1 + "（" + param.get("startTime") + "）～" + finalEndTime1 + "（" + param.get("endTime") + "），迁移数据条数：" + list.size());
                         } catch (Exception e) {
-                            log.error(projectId + "：迁移数据出现异常", e);
+                            log.error(projectId + "_iotDB-sql：" + sql + "，迁移数据出现异常", e);
                         }
                     }, influxDBMoveExecutor)).toArray(CompletableFuture[]::new)).join();
             log.warn("------------" + projectId + "：迁移数据到influxDB成功，对象总数：" + objectArray.size() + "，总数据条数：" + count + "，耗时：" + (System.currentTimeMillis() - time) / 1000.0 + "秒");
-            //});
         }
     }
 }
