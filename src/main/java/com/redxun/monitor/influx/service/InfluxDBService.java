@@ -250,6 +250,41 @@ public class InfluxDBService {
         return processingData(param, sql);
     }
 
+    /**
+     * 查询平均数按tags
+     * @param param
+     * @return
+     */
+    public List<Map<String, String>> queryDataAvgGroupByTimeByTag(InfluxDBQueryParam param) {
+        processingParam(param);
+        // 拼接sql
+        StringBuffer sql = new StringBuffer();
+        sql.append("select ");
+
+        if (param.getPointList() != null && param.getPointList().size() > 0) {
+            param.getPointList().forEach(point -> sql.append("MEAN(\"").append(point).append("\") as ").append(point).append(","));
+            //去掉最后的,
+            sql.deleteCharAt(sql.length() - 1);
+        } else if (StringUtils.isNotBlank(param.getPoint())) {
+            sql.append("MEAN(\"").append(param.getPoint()).append("\") as ").append(param.getPoint());
+        } else {
+            sql.append("MEAN(*)");
+        }
+        sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
+        sql.append(" where time>=").append(param.getStartTime());
+        sql.append(" and time<=").append(param.getEndTime());
+        sql.append(" and classCode=").append(param.getTag());
+        sql.append(" group by time(").append(param.getAvgTimeType()).append(") ");
+        if (param.getFillType() == 1) {
+            sql.append(" FILL(0)");
+        } else if (param.getFillType() == 2) {
+            sql.append(" FILL(previous)");
+        }
+        sql.append(" order by time ").append(param.getSortWay());
+
+        return processingData(param, sql);
+    }
+
 
     /**
      * 查询最新数据按tags
