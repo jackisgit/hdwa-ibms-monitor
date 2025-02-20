@@ -450,7 +450,6 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
                 influxDBQueryPageParam.setAvgTimeType("15m");
                 influxDBQueryPageParam.setTag(queryReportHistoryCurveDto.getClassCode());
                 List<Map<String, String>> list = influxDBService.queryDataAvgGroupByTimeByTag(influxDBQueryPageParam);
-                log.warn(s + "----" + list.size() + "---" + list);
                 if (!list.isEmpty()) {
                     data.put(s, list);
                 }

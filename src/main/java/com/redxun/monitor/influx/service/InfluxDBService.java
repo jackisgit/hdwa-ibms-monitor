@@ -273,7 +273,7 @@ public class InfluxDBService {
         sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
         sql.append(" where time>=").append(param.getStartTime());
         sql.append(" and time<=").append(param.getEndTime());
-        sql.append(" and classCode=").append(param.getTag());
+        sql.append(" and classCode='").append(param.getTag()).append("'");
         sql.append(" group by time(").append(param.getAvgTimeType()).append(") ");
         if (param.getFillType() == 1) {
             sql.append(" FILL(0)");
@@ -281,8 +281,6 @@ public class InfluxDBService {
             sql.append(" FILL(previous)");
         }
         sql.append(" order by time ").append(param.getSortWay());
-
-        log.warn("操作sql----{}", sql);
         return processingData(param, sql);
     }
 
