@@ -18,8 +18,6 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.google.common.base.Joiner;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.entity.DmpInParam;
-import com.redxun.core.entity.ProjectDeviceDto;
-import com.redxun.core.entity.ProjectPointDto;
 import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.core.util.date.DateUtils;
@@ -35,8 +33,6 @@ import com.redxun.monitor.util.ConvertUtil;
 import com.redxun.monitor.util.DateConvertUtil;
 import com.redxun.monitor.util.IotDBUtil;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.iotdb.isession.IDataIterator;
-import org.apache.iotdb.session.pool.SessionDataSetWrapper;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.slf4j.Logger;
@@ -454,6 +450,7 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
                 influxDBQueryPageParam.setAvgTimeType("15m");
                 influxDBQueryPageParam.setTag(queryReportHistoryCurveDto.getClassCode());
                 List<Map<String, String>> list = influxDBService.queryDataAvgGroupByTimeByTag(influxDBQueryPageParam);
+                log.warn(s + "----" + list.size() + "---" + list);
                 if (!list.isEmpty()) {
                     data.put(s, list);
                 }
