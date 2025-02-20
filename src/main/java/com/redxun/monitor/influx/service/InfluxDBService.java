@@ -282,6 +282,7 @@ public class InfluxDBService {
         }
         sql.append(" order by time ").append(param.getSortWay());
 
+        log.warn("操作sql----{}", sql);
         return processingData(param, sql);
     }
 
