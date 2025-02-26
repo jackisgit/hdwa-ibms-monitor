@@ -56,7 +56,7 @@ public class CustomerNumberServiceImpl {
     public JSONObject getCustomerNumber(String projectId) {
         Map<String, String> plazaIdMap = configFeignClient.getProjectRelationInfo(projectId);
         if (plazaIdMap == null) {
-            log.error("获取总部客流数据-项目关联信息为空");
+            log.error("获取总部客流数据-广场代码：{}，项目关联信息为空", projectId);
             return null;
         }
         String timestamp = String.valueOf(System.currentTimeMillis() / 1000);
@@ -98,7 +98,7 @@ public class CustomerNumberServiceImpl {
                 log.error("获取客流数据失败：{}", res);
             }
         } catch (Exception e) {
-            log.error("获取客流数据异常", e);
+            log.error("获取客流数据异常-广场代码：{}", projectId, e);
         }
         return resData;
     }
