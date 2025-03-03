@@ -203,7 +203,7 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
         influxDBQueryPageParam.setAvgTimeType(equipListRequestDto.getPeriod());
         influxDBQueryPageParam.setSortWay(equipListRequestDto.getSort());
         //先去掉数据补全
-        influxDBQueryPageParam.setFillType(0);
+        //influxDBQueryPageParam.setFillType(0);
 
         JSONArray header = new JSONArray();
         DmpInParam objectParam = new DmpInParam();
