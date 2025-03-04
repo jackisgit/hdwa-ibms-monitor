@@ -24,7 +24,7 @@ public class InfluxDBMoveConfig {
 
     @Bean(name = "influxDBQueryExecutor")
     public ThreadPoolExecutor influxDBQueryExecutor() {
-        return new ThreadPoolExecutor(40, 80, 2L,
+        return new ThreadPoolExecutor(40, 80, 30L,
                 TimeUnit.SECONDS, new ArrayBlockingQueue<>(80000), new ThreadPoolExecutor.CallerRunsPolicy());
     }
 }
