@@ -232,6 +232,8 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
 
         try {
             List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId(), userInfoVo.getTenantId());
+            //过滤重复的项目id
+            projectList = projectList.stream().distinct().collect(Collectors.toList());
             log.warn("获取项目列表,用户id:{},projectList：{}", userInfoVo.getUserId(), JSONObject.toJSONString(projectList));
             try {
                 //写入缓存
