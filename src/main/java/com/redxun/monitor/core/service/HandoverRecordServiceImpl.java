@@ -8,7 +8,6 @@ import cn.hutool.poi.excel.ExcelWriter;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import com.alibaba.nacos.api.config.annotation.NacosValue;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -202,12 +201,9 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
      */
     private String getUserName(String userId) {
         JsonResult userInfo = orgPosClient.getUserInfo("", userId, wztTenantId, "");
-        log.warn("查询交班人员信息为：" + userInfo);
         if (userInfo != null && userInfo.getData() != null) {
             // 将 JSON 字符串转换为 List<User> 对象
             List<UserDTO> userList = JSON.parseArray(JSON.toJSONString(userInfo.getData()), UserDTO.class);
-            log.warn("转为list：" + userList);
-            log.warn("交班人员：" + userList.get(0).getFullName());
             return userList.get(0).getFullName();
         }
         return "";
