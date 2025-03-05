@@ -33,6 +33,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.xssf.streaming.SXSSFSheet;
 import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -58,7 +59,7 @@ public class HandoverRecordServiceImpl extends SuperServiceImpl<HandoverRecordMa
     @Autowired
     private OrgPosClient orgPosClient;
 
-    @NacosValue(value = "${wzt.tenantId}", autoRefreshed = true)
+    @Value(value = "${wzt.tenantId}")
     private String wztTenantId;
 
     @Autowired
