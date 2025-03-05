@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 public class GroupControlServiceImpl {
 
     @Autowired
-    RedisTemplate redisTemplate;
+    RedisTemplate<String,Object> redisTemplate;
 
     private static final Joiner joiner = Joiner.on(":").skipNulls();
 
