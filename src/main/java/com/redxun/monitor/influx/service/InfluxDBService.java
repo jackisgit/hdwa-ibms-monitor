@@ -16,7 +16,6 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadPoolExecutor;
 
 /**
@@ -252,6 +251,7 @@ public class InfluxDBService {
 
     /**
      * 查询平均数按tags
+     *
      * @param param
      * @return
      */
@@ -416,8 +416,7 @@ public class InfluxDBService {
 
             for (String key : resDatum.keySet()) {
                 if (key.contains("mean_") || key.contains("last_")) {
-                    String[] split = key.split("_");
-                    newEntries.put(split[1], resDatum.get(key));
+                    newEntries.put(key.replaceFirst("mean_", "").replace("last_", ""), resDatum.get(key));
                     keysToRemove.add(key);
                 }
             }
