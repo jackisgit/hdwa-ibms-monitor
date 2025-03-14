@@ -268,14 +268,40 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
      */
     public JsonResult getMenuList(String authorization, String projectId) {
         JsonResult jsonResult = new JsonResult();
-        List<SysMenuDto> menuDtoList = userClient.getMenusByAppId(wztHuiyunAppId);
-        if (menuDtoList.size() > 0) {
-            log.info("获取中台菜单列表 getMenusByAppId，用户token：{},菜单列表：{}", authorization, menuDtoList.size());
-            //配置过滤菜单，如果广场没有某个子系统，可以在redis配置过滤
-            String menuKeys = redisTemplate.opsForValue().get("MENU_KEYS:" + projectId);
-            List<SysMenuDto> sysMenuList = buildTreeUseStream(menuDtoList, "0").get(0).getChildren();
-            jsonResult.setData(changToMenuDto(sysMenuList, menuKeys));
+        try {
+            List<SysMenuDto> menuDtoList = userClient.getMenusByAppId(wztHuiyunAppId);
+            log.warn("获取中台菜单列表，用户token：{}，菜单列表：{}", authorization, menuDtoList.size());
+            if (menuDtoList.size() > 0) {
+                //配置过滤菜单，如果广场没有某个子系统，可以在redis配置过滤
+                String menuKeys = redisTemplate.opsForValue().get("MENU_KEYS:" + projectId);
+                List<SysMenuDto> sysMenuList = buildTreeUseStream(menuDtoList, "0").get(0).getChildren();
+                List<MenuDto> list = changToMenuDto(sysMenuList, menuKeys);
+                try {
+                    //写入缓存
+                    redisTemplate.opsForValue().set("jd-menu-project-" + authorization, JSONArray.toJSONString(list), userCache, TimeUnit.HOURS);
+                } catch (Exception e) {
+                    log.error("用户项目菜单写入缓存失败", e);
+                }
+                return jsonResult.setData(list);
+            }
+        } catch (Exception e) {
+            log.error("获取项目菜单出现异常，用户token：{}，", authorization, e);
+            //查询redis数据
+            try {
+                String data = redisTemplate.opsForValue().get("jd-menu-project-" + authorization);
+                log.warn("获取项目菜单列表出现异常-缓存中读取数据，用户token：{},菜单列表：{}", authorization, data);
+                if (StringUtils.isNotBlank(data)) {
+                    Gson gson = new Gson();
+                    Type listType = new TypeToken<List<MenuDto>>() {
+                    }.getType();
+
+                    return jsonResult.setData(gson.fromJson(data, listType));
+                }
+            } catch (Exception e1) {
+                log.error("读取项目菜单缓存数据失败", e1);
+            }
         }
+
         return jsonResult;
     }
 
