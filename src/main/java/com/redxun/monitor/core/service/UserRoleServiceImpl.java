@@ -126,15 +126,6 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
      * @return
      */
     public UserInfoVO getUserInfo(String authorization) {
-        //查询redis数据
-        try {
-            String data = redisTemplate.opsForValue().get("jd-token-" + authorization);
-            if (StringUtils.isNotBlank(data)) {
-                return JSONObject.parseObject(data, UserInfoVO.class);
-            }
-        } catch (Exception e) {
-            log.error("读取token缓存数据失败", e);
-        }
         //查询中台数据
         try {
             OkHttpClient client = new OkHttpClient().newBuilder()
@@ -148,11 +139,11 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                     .build();
             Response response = client.newCall(request).execute();
             if (!response.isSuccessful()) {
-                log.error("验证用户token:{},失败，返回数据:{}", authorization, response.body().string());
-                return null;
+                log.error("验证用户token:{}，失败，返回数据：{}", authorization, response.body().string());
+                return getUserRedis(authorization);
             }
             JSONObject userData = JSON.parseObject(response.body().string()).getJSONObject("data").getJSONObject("user");
-            log.warn("验证用户token:{},返回数据:{}", authorization, userData.toJSONString());
+            log.warn("验证用户token：{}，返回数据：{}", authorization, userData.toJSONString());
             try {
                 //写入缓存
                 redisTemplate.opsForValue().set("jd-token-" + authorization, userData.toJSONString(), userCache, TimeUnit.HOURS);
@@ -161,7 +152,26 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
             }
             return JSONObject.parseObject(userData.toJSONString(), UserInfoVO.class);
         } catch (Exception e) {
-            log.error("验证用户token:{},出现异常:{}", authorization, e);
+            log.error("验证用户token:{}，出现异常：{}", authorization, e);
+        }
+        return getUserRedis(authorization);
+    }
+
+    /**
+     * 从缓存中获取用户信息
+     *
+     * @param authorization
+     * @return
+     */
+    public UserInfoVO getUserRedis(String authorization) {
+        try {
+            String data = redisTemplate.opsForValue().get("jd-token-" + authorization);
+            log.warn("验证用户token:{}，失败，从缓存中读取数据:{}", authorization, data);
+            if (StringUtils.isNotBlank(data)) {
+                return JSONObject.parseObject(data, UserInfoVO.class);
+            }
+        } catch (Exception e) {
+            log.error("读取token缓存数据失败", e);
         }
         return null;
     }
@@ -174,19 +184,6 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
      * @return
      */
     public List<MenuDto> getMenuList(UserInfoVO userInfoVo, String authorization) {
-        //查询redis数据
-        try {
-            String data = redisTemplate.opsForValue().get("jd-menu-" + authorization);
-            if (StringUtils.isNotBlank(data)) {
-                Gson gson = new Gson();
-                Type listType = new TypeToken<List<MenuDto>>() {
-                }.getType();
-                return gson.fromJson(data, listType);
-            }
-        } catch (Exception e) {
-            log.error("读取menu缓存数据失败", e);
-        }
-
         try {
             List<SysMenuDto> menuDtoList = userClient.getMenusByAppId(wztHuiyunAppId);
             log.warn("获取中台菜单列表-用户id:{},用户token：{},菜单列表：{}", userInfoVo.getAccount(), authorization, menuDtoList.size());
@@ -204,7 +201,20 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
                 return list;
             }
         } catch (Exception e) {
-            log.error("查询用户权限菜单出现异常", e);
+            log.error("获取中台菜单列表出现异常-用户id：{}，用户token：{}，", userInfoVo.getAccount(), authorization, e);
+            //查询redis数据
+            try {
+                String data = redisTemplate.opsForValue().get("jd-menu-" + authorization);
+                log.warn("获取中台菜单列表出现异常-缓存中读取数据-用户id:{},用户token：{},菜单列表：{}", userInfoVo.getAccount(), authorization, data);
+                if (StringUtils.isNotBlank(data)) {
+                    Gson gson = new Gson();
+                    Type listType = new TypeToken<List<MenuDto>>() {
+                    }.getType();
+                    return gson.fromJson(data, listType);
+                }
+            } catch (Exception e1) {
+                log.error("读取menu缓存数据失败", e1);
+            }
         }
         return null;
     }
@@ -217,24 +227,11 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
      * @return
      */
     public List<ProjectInfoVO> getProjectList(UserInfoVO userInfoVo, String authorization) {
-        //查询redis数据
-        try {
-            String data = redisTemplate.opsForValue().get("jd-projectList-" + authorization);
-            if (StringUtils.isNotBlank(data)) {
-                Gson gson = new Gson();
-                Type listType = new TypeToken<List<ProjectInfoVO>>() {
-                }.getType();
-                return gson.fromJson(data, listType);
-            }
-        } catch (Exception e) {
-            log.error("读取用户项目列表缓存数据失败", e);
-        }
-
         try {
             List<ProjectInfoVO> projectList = this.getProjectByUserId(userInfoVo.getUserId(), userInfoVo.getTenantId());
             //过滤重复的项目id
             projectList = projectList.stream().distinct().collect(Collectors.toList());
-            log.warn("获取项目列表,用户id:{},projectList：{}", userInfoVo.getUserId(), JSONObject.toJSONString(projectList));
+            log.warn("获取项目列表,用户id：{},projectList：{}", userInfoVo.getUserId(), JSONObject.toJSONString(projectList));
             try {
                 //写入缓存
                 redisTemplate.opsForValue().set("jd-projectList-" + authorization, JSONArray.toJSONString(projectList), userCache, TimeUnit.HOURS);
@@ -243,9 +240,21 @@ public class UserRoleServiceImpl extends SuperServiceImpl<UserRoleMapper, UserRo
             }
             return projectList;
         } catch (Exception e) {
-            log.error("查询用户项目列表出现异常", e);
+            log.error("查询用户项目列表出现异常，用户id：{}", userInfoVo.getUserId(), e);
+            //查询redis数据
+            try {
+                String data = redisTemplate.opsForValue().get("jd-projectList-" + authorization);
+                log.warn("获取项目列表-缓存中读取数据,用户id：{}，projectList：{}", userInfoVo.getUserId(), data);
+                if (StringUtils.isNotBlank(data)) {
+                    Gson gson = new Gson();
+                    Type listType = new TypeToken<List<ProjectInfoVO>>() {
+                    }.getType();
+                    return gson.fromJson(data, listType);
+                }
+            } catch (Exception e1) {
+                log.error("读取用户项目列表缓存数据失败", e1);
+            }
         }
-
         return null;
     }
 
