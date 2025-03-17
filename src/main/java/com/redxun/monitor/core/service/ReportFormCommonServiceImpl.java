@@ -30,6 +30,7 @@ import com.redxun.monitor.feign.SystemDiagramClient;
 import com.redxun.monitor.util.ConvertUtil;
 import com.redxun.monitor.util.DateConvertUtil;
 import com.redxun.monitor.util.IotDBUtil;
+import com.redxun.monitor.util.RedisUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.streaming.SXSSFSheet;
@@ -76,6 +77,9 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
 
     @Autowired
     private ConfigFeignClient configFeignClient;
+
+    @Autowired
+    private RedisUtil redisUtil;
 
 
     private static final Joiner JOINER = Joiner.on(":").skipNulls();
@@ -327,7 +331,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
             mode.setObjectId(info.getString("id"));
             mode.setName(info.getString("localName"));
             mode.setSort1(info.get("sort1") == null ? 99 : info.getInteger("sort1"));
-            mode.setSort2(info.get("sort2") == null ? 9999 :info.getInteger("sort2"));
+            mode.setSort2(info.get("sort2") == null ? 9999 : info.getInteger("sort2"));
             equipList.add(mode);
         }
         //排序
@@ -749,7 +753,7 @@ public class ReportFormCommonServiceImpl extends ServiceImpl<ReportFormCommonMap
         if (StringUtils.isEmpty(projectId)) {
             return JsonResult.Fail("projectId不能为空");
         }
-        Set<String> keys = redisTemplate.keys(JOINER.join("DMP_POINT", projectId, "*"));
+        Set<String> keys = redisUtil.scan(JOINER.join("DMP_POINT", projectId, "*"));
         Map<String, Integer> map = new HashMap<>(16);
         if (!CollectionUtils.isEmpty(keys)) {
             for (String key : keys) {
