@@ -32,6 +32,7 @@ import com.redxun.monitor.influx.entity.InfluxDBQueryParam;
 import com.redxun.monitor.util.ConvertUtil;
 import com.redxun.monitor.util.DateConvertUtil;
 import com.redxun.monitor.util.IotDBUtil;
+import com.redxun.monitor.util.RedisUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.streaming.SXSSFSheet;
@@ -88,6 +89,9 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
 
     @Autowired
     private InfluxDBUtil influxDBUtil;
+
+    @Autowired
+    private RedisUtil redisUtil;
 
 
     private static final Joiner JOINER = Joiner.on(":").skipNulls();
@@ -862,7 +866,7 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
         if (StringUtils.isEmpty(projectId)) {
             return JsonResult.Fail("projectId不能为空");
         }
-        Set<String> keys = redisTemplate.keys(JOINER.join("DMP_POINT", projectId, "*"));
+        Set<String> keys = redisUtil.scan(JOINER.join("DMP_POINT", projectId, "*"));
         Map<String, Integer> map = new HashMap<>(16);
         if (!CollectionUtils.isEmpty(keys)) {
             for (String key : keys) {
