@@ -43,7 +43,7 @@ public class SysLogJob extends IJobHandler {
             if (CollectionUtil.isNotEmpty(systemLogList)) {
                 systemLogList.forEach(systemLogSendMessage -> {
                     log.info("推送DMP系统运行日志数据体：{}", JSONObject.toJSONString(systemLogSendMessage));
-                    kafkaXinkeProducer.send("huiyun3_anjian_RandCdata", systemLogSendMessage);
+                    //kafkaXinkeProducer.send("huiyun3_anjian_RandCdata", systemLogSendMessage);
                     kafkaXinkeCloudProducer.send("huiyun3_anjian_RandCdata", systemLogSendMessage);
                 });
             }
