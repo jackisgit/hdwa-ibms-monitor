@@ -6,6 +6,7 @@ import com.redxun.api.feign.ObjectClient;
 import com.redxun.api.feign.SpaceClient;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.core.entity.DmpInParam;
+import com.redxun.core.entity.DmpResult;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.monitor.constants.Constant;
 import com.redxun.monitor.influx.entity.InfluxDBQueryParam;
@@ -13,6 +14,7 @@ import com.redxun.monitor.influx.service.InfluxDBService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 
 import java.util.*;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -190,7 +192,7 @@ public class StatisticsServiceImpl {
 
                     if (resultData.size() > 0) {
                         double temp = Double.parseDouble(resultData.get(0).get("temp"));
-                        if (temp > 26.00) {
+                        if (temp > 28.00) {
                             count.getAndIncrement();
                         }
                     }
@@ -201,22 +203,7 @@ public class StatisticsServiceImpl {
                 log.error("查询数据出现异常，projectId：{}", projectId, e);
             }
         });
-
-        projectData.get(0).put("city", "南昌城市公司");
-        projectData.get(0).put("region", "南区公司");
-        projectData.get(0).put("count", 10);
-
-        projectData.get(1).put("city", "武汉城市公司");
-        projectData.get(1).put("region", "北区公司");
-        projectData.get(1).put("count", 20);
-
-
-        projectData.get(2).put("city", "武汉城市公司");
-        projectData.get(2).put("region", "北区公司");
-        projectData.get(2).put("count", 30);
-
         List<Map<String, Object>> result;
-
         //广场
         if (type == 1) {
             //list中的count进行降序排序
@@ -290,6 +277,66 @@ public class StatisticsServiceImpl {
         }
 
         return projectData;
+    }
+
+
+    /**
+     * 设备故障率
+     *
+     * @return
+     */
+    public JSONObject equipmentFault() {
+        JSONObject jsonObject = new JSONObject();
+        //项目信息
+        JsonResult jsonResult = spaceClient.getJdProjectList("JD");
+        List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
+
+        List<Map<String, Object>> resData = new ArrayList<>();
+
+        data.forEach(item -> {
+            String projectId = item.get("jdProjectId").toString();
+
+            List<String> equipment = queryEquipByClassCode(projectId, "ACCC");
+            equipment.addAll(queryEquipByClassCode(projectId, "HVAC"));
+            //equipment.addAll(queryEquipByClassCode(projectId, "SELT"));
+            //equipment.addAll(queryEquipByClassCode(projectId, "SEYJ"));
+
+            //查询报表故障数据
+            AtomicInteger faultCount = new AtomicInteger();
+            equipment.forEach(s -> {
+                //查询报表数据
+                InfluxDBQueryParam param = new InfluxDBQueryParam();
+                param.setProjectId(projectId);
+                param.setObjectId(s);
+                param.setPoint("faultStatus");
+                List<Map<String, String>> result = influxDBService.queryLastData(param);
+                if (result.size() > 0) {
+                    String status = result.get(0).get("faultStatus");
+                    if ("1".equals(status)) {
+                        faultCount.incrementAndGet();
+                    }
+                }
+            });
+
+            Map<String, Object> map = new HashMap<>(6);
+            map.put("projectId", projectId);
+            map.put("projectName", item.get("name"));
+            map.put("city", item.get("cityName") == null ? "" : item.get("cityName"));
+            map.put("region", item.get("regionName") == null ? "" : item.get("regionName"));
+            map.put("allCount", equipment.size());
+            map.put("count", faultCount.get());
+
+            if (equipment.size() + faultCount.get() == 0) {
+                map.put("rate", 100);
+            } else {
+                double rate = (double) faultCount.get() / equipment.size() * 100;
+                map.put("rate", (int) Math.round(rate));
+            }
+
+            resData.add(map);
+        });
+
+        return jsonObject;
     }
 
 
@@ -375,6 +422,51 @@ public class StatisticsServiceImpl {
             });
         });
         return hourlySum;
+    }
+
+
+    /**
+     * 查询设备id
+     *
+     * @param projectId
+     * @param classCode
+     * @return
+     */
+    public List<String> queryEquipByClassCode(String projectId, String classCode) {
+        //查询系统
+        List<String> result = new ArrayList<>();
+
+        DmpInParam dmpInParam = new DmpInParam();
+        dmpInParam.setGroupCode("WD");
+        dmpInParam.setProjectId(projectId);
+        JSONObject condition = new JSONObject();
+        JSONObject criteria = new JSONObject();
+        criteria.put("classCode", classCode);
+        condition.put("criteria", criteria);
+        dmpInParam.setCondition(condition);
+        DmpResult<JSONArray> dmpResult = dmpFeignClient.listObjectDataFeign(dmpInParam);
+
+        //查询系统下的设备
+        JSONArray jsonArray = new JSONArray();
+        if (dmpResult != null && !CollectionUtils.isEmpty(dmpResult.getData())) {
+            JSONArray objArr = dmpResult.getData();
+            for (int i = 0; i < objArr.size(); i++) {
+                JSONObject obj = objArr.getJSONObject(i);
+                criteria = new JSONObject();
+                criteria.put("所属系统-id", obj.getString("id"));
+                criteria.put("objType", "equipment");
+                condition.put("criteria", criteria);
+                dmpInParam.setCondition(condition);
+                jsonArray.addAll(dmpFeignClient.listObjectDataFeign(dmpInParam).getData());
+            }
+        }
+
+        //jsonArray转换为 list
+        for (int i = 0; i < jsonArray.size(); i++) {
+            JSONObject obj = jsonArray.getJSONObject(i);
+            result.add(obj.getString("id"));
+        }
+        return result;
     }
 
 
