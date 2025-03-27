@@ -36,7 +36,6 @@ public class StatisticsController {
         return new JsonResult<JSONObject>().setData(statisticsService.basicInfo());
     }
 
-
     @ApiOperation(value = "子系统在线状态", notes = "子系统在线状态")
     @GetMapping("/systemStatus")
     public JsonResult<JSONObject> systemStatus() {
@@ -47,7 +46,6 @@ public class StatisticsController {
         map.put("northArea", 100);
         return new JsonResult<JSONObject>().setData(map);
     }
-
 
     @ApiOperation(value = "模块子系统在线状态", notes = "模块子系统在线状态")
     @GetMapping("/moduleStatus")
@@ -70,11 +68,17 @@ public class StatisticsController {
         return new JsonResult<JSONObject>().setData(statisticsService.passengerFlow(time.substring(0, 8) + "0000", time));
     }
 
-
     @ApiOperation(value = "查询环境品质", notes = "查询环境品质")
     @GetMapping("/environmentalQuality")
     public JsonResult environmentalQuality(@RequestParam() Integer type) {
         return new JsonResult<>().setData(statisticsService.environmentalQuality(type));
+    }
+
+
+    @ApiOperation(value = "查询环境品质合格率", notes = "查询环境品质合格率")
+    @GetMapping("/environmentalQualityProject")
+    public JsonResult environmentalQualityProject() {
+        return new JsonResult<>().setData(statisticsService.environmentalQualityProject());
     }
 
 
@@ -84,5 +88,17 @@ public class StatisticsController {
         return new JsonResult<>().setData(statisticsService.equipmentFault());
     }
 
+
+    @ApiOperation(value = "查询子系统在线状态", notes = "查询子系统在线状态")
+    @GetMapping("/systemStatusProject")
+    public JsonResult systemStatusProject() {
+        return new JsonResult<>().setData(statisticsService.systemStatusProject());
+    }
+
+    @ApiOperation(value = "查询能源使用率", notes = "查询能源使用率")
+    @GetMapping("/queryEnergyQuotaData")
+    public JsonResult queryEnergyQuotaData() {
+        return new JsonResult<>().setData(statisticsService.queryEnergyQuotaData());
+    }
 
 }
