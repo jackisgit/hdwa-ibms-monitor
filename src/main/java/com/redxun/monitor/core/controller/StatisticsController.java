@@ -78,4 +78,11 @@ public class StatisticsController {
     }
 
 
+    @ApiOperation(value = "查询故障率", notes = "查询故障率")
+    @GetMapping("/equipmentFault")
+    public JsonResult equipmentFault() {
+        return new JsonResult<>().setData(statisticsService.equipmentFault());
+    }
+
+
 }
