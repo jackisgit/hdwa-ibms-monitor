@@ -1,7 +1,10 @@
 package com.redxun.monitor.core.service;
 
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.redxun.api.feign.ObjectClient;
 import com.redxun.api.feign.SpaceClient;
 import com.redxun.common.base.entity.JsonResult;
@@ -9,14 +12,21 @@ import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.entity.DmpResult;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.monitor.constants.Constant;
+import com.redxun.monitor.core.entity.EnergyQuotaData;
+import com.redxun.monitor.core.mapper.EnergyQuotaDataMapper;
 import com.redxun.monitor.influx.entity.InfluxDBQueryParam;
 import com.redxun.monitor.influx.service.InfluxDBService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -41,6 +51,12 @@ public class StatisticsServiceImpl {
 
     @Autowired
     private InfluxDBService influxDBService;
+
+    @Autowired
+    private RedisTemplate<String, Object> redisTemplate;
+
+    @Autowired
+    private EnergyQuotaDataMapper energyQuotaDataMapper;
 
 
     /**
@@ -164,46 +180,8 @@ public class StatisticsServiceImpl {
      * @return
      */
     public List<Map<String, Object>> environmentalQuality(Integer type) {
-        //项目信息
-        JsonResult jsonResult = spaceClient.getJdProjectList(Constant.JD);
-        List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
-        List<Map<String, Object>> projectData = new ArrayList<>();
-
-        data.forEach(item -> {
-            String projectId = item.get(Constant.JD_PROJECT_ID).toString();
-            try {
-                Map<String, Object> map = new HashMap<>(16);
-                map.put(Constant.PROJECT_ID, projectId);
-                map.put("projectName", item.get("name"));
-                map.put("city", item.get("cityName") == null ? "" : item.get("cityName"));
-                map.put("region", item.get("regionName") == null ? "" : item.get("regionName"));
-                //查询温度设备
-                JSONArray equipment = queryEquipment(projectId, "TPS");
-                //查询报表数据
-                AtomicInteger count = new AtomicInteger();
-                equipment.forEach(equipmentItem -> {
-                    JSONObject equipmentJson = (JSONObject) equipmentItem;
-                    //查询报表数据
-                    InfluxDBQueryParam param = new InfluxDBQueryParam();
-                    param.setProjectId(projectId);
-                    param.setObjectId(equipmentJson.getString("id"));
-                    param.setPoint("temp");
-                    List<Map<String, String>> resultData = influxDBService.queryLastData(param);
-
-                    if (resultData.size() > 0) {
-                        double temp = Double.parseDouble(resultData.get(0).get("temp"));
-                        if (temp > 28.00) {
-                            count.getAndIncrement();
-                        }
-                    }
-                });
-                map.put("count", count.intValue());
-                projectData.add(map);
-            } catch (Exception e) {
-                log.error("查询数据出现异常，projectId：{}", projectId, e);
-            }
-        });
-        List<Map<String, Object>> result;
+        //查询广场数据
+        List<Map<String, Object>> projectData = environmentalQualityData();
         //广场
         if (type == 1) {
             //list中的count进行降序排序
@@ -212,13 +190,12 @@ public class StatisticsServiceImpl {
                 Integer count2 = (Integer) o2.get("count");
                 return count2.compareTo(count1);
             });
-
             return projectData;
         }
         //城市公司
         else if (type == 2) {
             // 按 city 分组统计 count 总和，并保留 region
-            result = projectData.stream()
+            return projectData.stream()
                     .collect(Collectors.groupingBy(
                             project -> (String) project.get("city"),
                             Collectors.collectingAndThen(
@@ -244,12 +221,11 @@ public class StatisticsServiceImpl {
                     .sorted((a, b) -> (Integer) b.get("count") - (Integer) a.get("count"))
                     .collect(Collectors.toList());
 
-            return result;
         }
         //大区
         else if (type == 3) {
             // 按 region 分组统计 count 总和
-            result = projectData.stream()
+            return projectData.stream()
                     .collect(Collectors.groupingBy(
                             project -> (String) project.get("region"),
                             Collectors.collectingAndThen(
@@ -273,9 +249,82 @@ public class StatisticsServiceImpl {
                     // 按 count 降序排序
                     .sorted((a, b) -> (Integer) b.get("count") - (Integer) a.get("count"))
                     .collect(Collectors.toList());
-            return result;
         }
 
+        return projectData;
+    }
+
+
+    /**
+     * 环境品质合格率
+     *
+     * @return
+     */
+    public Object environmentalQualityProject() {
+        //查询广场数据
+        List<Map<String, Object>> projectData = environmentalQualityData();
+        //写入到redis
+        redisTemplate.opsForValue().set("jd-largeScreen-environmentalQuality", JSON.toJSONString(projectData), 60, TimeUnit.MINUTES);
+        return projectData;
+    }
+
+
+    /**
+     * 环境品质项目数据
+     *
+     * @return
+     */
+    public List<Map<String, Object>> environmentalQualityData() {
+        //项目信息
+        JsonResult jsonResult = spaceClient.getJdProjectList(Constant.JD);
+        List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
+        List<Map<String, Object>> projectData = new ArrayList<>();
+
+        data.forEach(item -> {
+            String projectId = item.get(Constant.JD_PROJECT_ID).toString();
+            try {
+                Map<String, Object> map = new HashMap<>(16);
+                map.put(Constant.PROJECT_ID, projectId);
+                map.put("projectName", item.get("name"));
+                map.put("city", item.get("cityName") == null ? "" : item.get("cityName"));
+                map.put("region", item.get("regionName") == null ? "" : item.get("regionName"));
+                //查询温度设备
+                JSONArray equipment = queryEquipment(projectId, "TPS");
+                //查询报表数据
+                AtomicInteger count = new AtomicInteger();
+                equipment.forEach(equipmentItem -> {
+                    LinkedHashMap<String, Object> equipmentJson = (LinkedHashMap<String, Object>) equipmentItem;
+                    //查询报表数据
+                    InfluxDBQueryParam param = new InfluxDBQueryParam();
+                    param.setProjectId(projectId);
+                    param.setObjectId(equipmentJson.get("id").toString());
+                    param.setPoint("temp");
+                    Map<String, String> resultData = influxDBService.queryLastData(param);
+
+                    if (resultData.size() > 0) {
+                        double temp = Double.parseDouble(resultData.get("temp"));
+                        if (temp > 28.00) {
+                            count.getAndIncrement();
+                        }
+                    } else { //没查到数据也算红灯
+                        count.getAndIncrement();
+                    }
+                });
+                map.put("count", count.get());
+                map.put("allCount", equipment.size());
+
+                if (equipment.size() == 0 || count.intValue() == 0) {
+                    map.put("rate", 100);
+                } else {
+                    double rate = 100 - (count.get() / equipment.size() * 100);
+                    map.put("rate", (int) Math.round(rate));
+                }
+
+                projectData.add(map);
+            } catch (Exception e) {
+                log.error("查询数据出现异常，projectId：{}", projectId, e);
+            }
+        });
         return projectData;
     }
 
@@ -285,8 +334,7 @@ public class StatisticsServiceImpl {
      *
      * @return
      */
-    public JSONObject equipmentFault() {
-        JSONObject jsonObject = new JSONObject();
+    public Object equipmentFault() {
         //项目信息
         JsonResult jsonResult = spaceClient.getJdProjectList("JD");
         List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
@@ -309,15 +357,16 @@ public class StatisticsServiceImpl {
                 param.setProjectId(projectId);
                 param.setObjectId(s);
                 param.setPoint("faultStatus");
-                List<Map<String, String>> result = influxDBService.queryLastData(param);
+                Map<String, String> result = influxDBService.queryLastData(param);
                 if (result.size() > 0) {
-                    String status = result.get(0).get("faultStatus");
+                    String status = result.get("faultStatus");
                     if ("1".equals(status)) {
                         faultCount.incrementAndGet();
                     }
+                } else {//没查到数据也算红灯
+                    faultCount.incrementAndGet();
                 }
             });
-
             Map<String, Object> map = new HashMap<>(6);
             map.put("projectId", projectId);
             map.put("projectName", item.get("name"));
@@ -328,15 +377,49 @@ public class StatisticsServiceImpl {
 
             if (equipment.size() + faultCount.get() == 0) {
                 map.put("rate", 100);
+            } else if (equipment.size() == faultCount.get()) {
+                map.put("rate", 0);
             } else {
-                double rate = (double) faultCount.get() / equipment.size() * 100;
+                double rate = 100 - (faultCount.get() / equipment.size() * 100);
                 map.put("rate", (int) Math.round(rate));
             }
 
             resData.add(map);
         });
 
-        return jsonObject;
+        //写入到redis
+        redisTemplate.opsForValue().set("jd-largeScreen-equipmentFault", JSON.toJSONString(resData), 60, TimeUnit.MINUTES);
+        return resData;
+    }
+
+    /**
+     * 项目在线状态
+     *
+     * @return
+     */
+    public Object systemStatusProject() {
+        //项目信息
+        JsonResult jsonResult = spaceClient.getJdProjectList("JD");
+        List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
+        List<Map<String, Object>> resData = new ArrayList<>();
+
+        data.forEach(item -> {
+            String projectId = item.get("jdProjectId").toString();
+            Map<String, Object> map = new HashMap<>(6);
+            map.put("projectId", projectId);
+            map.put("projectName", item.get("name"));
+            map.put("city", item.get("cityName") == null ? "" : item.get("cityName"));
+            map.put("region", item.get("regionName") == null ? "" : item.get("regionName"));
+            map.put("allCount", 1);
+            map.put("count", 1);
+            map.put("rate", 100);
+            resData.add(map);
+        });
+
+        //写入到redis
+        redisTemplate.opsForValue().set("jd-largeScreen-systemOnlineStatus", JSON.toJSONString(resData), 60, TimeUnit.MINUTES);
+        return resData;
+
     }
 
 
@@ -426,6 +509,65 @@ public class StatisticsServiceImpl {
 
 
     /**
+     * 查询能耗
+     * @return
+     */
+    public Object queryEnergyQuotaData() {
+        //项目信息
+        JsonResult jsonResult = spaceClient.getJdProjectList("JD");
+        List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
+        List<Map<String, Object>> resData = new ArrayList<>();
+
+        LocalDateTime now = LocalDateTime.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd 00:00:00");
+        String time = now.format(formatter);
+
+        data.forEach(item -> {
+            String projectId = item.get("jdProjectId").toString();
+            Map<String, Object> map = new HashMap<>(6);
+            map.put("projectId", projectId);
+            map.put("projectName", item.get("name"));
+            map.put("city", item.get("cityName") == null ? "" : item.get("cityName"));
+            map.put("region", item.get("regionName") == null ? "" : item.get("regionName"));
+
+            // 今天的定额数据
+            LambdaUpdateWrapper<EnergyQuotaData> wrapper = Wrappers.lambdaUpdate();
+            wrapper.eq(EnergyQuotaData::getTime, time);
+            wrapper.eq(EnergyQuotaData::getProjectId, projectId);
+            EnergyQuotaData energyQuotaData = energyQuotaDataMapper.selectOne(wrapper);
+
+            map.put("allCount", 0);
+            map.put("count", 0);
+            map.put("rate", 0);
+
+            if (energyQuotaData != null) {
+                map.put("allCount", energyQuotaData.getRatedValue());
+                String systemId = querySystemClassCode(projectId, "WEEM");
+                if (!StringUtils.isEmpty(systemId)) {
+                    //查询能源数据
+                    InfluxDBQueryParam param = new InfluxDBQueryParam();
+                    param.setProjectId(projectId);
+                    //查询能源子系统
+                    param.setObjectId(systemId);
+                    param.setPoint("dailyAccE");
+                    Map<String, String> result = influxDBService.queryLastData(param);
+                    if (result.size() > 0) {
+                        double dailyAccE = Double.parseDouble(result.get("dailyAccE"));
+                        map.put("count", dailyAccE);
+                        double rate = dailyAccE / energyQuotaData.getRatedValue() * 100;
+                        map.put("rate", (int) Math.round(rate));
+                    }
+                }
+            }
+            resData.add(map);
+        });
+
+        //写入到redis
+        redisTemplate.opsForValue().set("jd-largeScreen-queryEnergyQuotaData", JSON.toJSONString(resData), 60, TimeUnit.MINUTES);
+        return resData;
+    }
+
+    /**
      * 查询设备id
      *
      * @param projectId
@@ -489,9 +631,9 @@ public class StatisticsServiceImpl {
             param.setProjectId(s);
             param.setObjectId(id);
             param.setPoint("accInNum");
-            List<Map<String, String>> result = influxDBService.queryLastData(param);
+            Map<String, String> result = influxDBService.queryLastData(param);
             if (result.size() > 0) {
-                eastAreaCount.addAndGet(Integer.parseInt(result.get(0).get("accInNum")));
+                eastAreaCount.addAndGet(Integer.parseInt(result.get("accInNum")));
             }
         });
         return eastAreaCount.get();
