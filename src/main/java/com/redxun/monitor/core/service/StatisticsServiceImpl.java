@@ -58,6 +58,32 @@ public class StatisticsServiceImpl {
     @Autowired
     private EnergyQuotaDataMapper energyQuotaDataMapper;
 
+    /**
+     * 项目列表缓存key
+     */
+    private static final String PROJECT_LIST_KEY = "jd-largeScreen-projectList";
+
+
+    /**
+     * 查询中台项目列表
+     *
+     * @return
+     */
+    public List<Map<String, Object>> getProjectList() {
+        List<Map<String, Object>> data;
+        if (Boolean.TRUE.equals(redisTemplate.hasKey(PROJECT_LIST_KEY))) {
+            return (List<Map<String, Object>>) JSON.parse(redisTemplate.opsForValue().get(PROJECT_LIST_KEY).toString());
+        }
+
+        //项目信息
+        JsonResult jsonResult = spaceClient.getJdProjectList(Constant.JD);
+        data = (List<Map<String, Object>>) jsonResult.getData();
+        if (data.size() > 0) {
+            redisTemplate.opsForValue().set(PROJECT_LIST_KEY, JSON.toJSONString(data));
+        }
+
+        return data;
+    }
 
     /**
      * 基础信息
@@ -67,8 +93,8 @@ public class StatisticsServiceImpl {
     public JSONObject basicInfo() {
         JSONObject jsonObject = new JSONObject();
         //项目信息
-        JsonResult jsonResult = spaceClient.getJdProjectList(Constant.JD);
-        List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
+        List<Map<String, Object>> data = getProjectList();
+
         jsonObject.put("projectCount", data.size());
 
         //统计每个广场的面积 projArea
@@ -106,10 +132,8 @@ public class StatisticsServiceImpl {
      */
     public JSONObject passengerFlow(String startTime, String endTime) {
         JSONObject jsonObject = new JSONObject();
-
         //项目信息
-        JsonResult jsonResult = spaceClient.getJdProjectList(Constant.JD);
-        List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
+        List<Map<String, Object>> data = getProjectList();
 
         List<String> eastArea = new ArrayList<>();
         List<String> westArea = new ArrayList<>();
@@ -276,8 +300,7 @@ public class StatisticsServiceImpl {
      */
     public List<Map<String, Object>> environmentalQualityData() {
         //项目信息
-        JsonResult jsonResult = spaceClient.getJdProjectList(Constant.JD);
-        List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
+        List<Map<String, Object>> data = getProjectList();
         List<Map<String, Object>> projectData = new ArrayList<>();
 
         data.forEach(item -> {
@@ -338,8 +361,7 @@ public class StatisticsServiceImpl {
      */
     public Object equipmentFault() {
         //项目信息
-        JsonResult jsonResult = spaceClient.getJdProjectList("JD");
-        List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
+        List<Map<String, Object>> data = getProjectList();
 
         List<Map<String, Object>> resData = new ArrayList<>();
 
@@ -401,8 +423,7 @@ public class StatisticsServiceImpl {
      */
     public Object systemStatusProject() {
         //项目信息
-        JsonResult jsonResult = spaceClient.getJdProjectList("JD");
-        List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
+        List<Map<String, Object>> data = getProjectList();
         List<Map<String, Object>> resData = new ArrayList<>();
 
         data.forEach(item -> {
@@ -517,8 +538,7 @@ public class StatisticsServiceImpl {
      */
     public Object queryEnergyQuotaData() {
         //项目信息
-        JsonResult jsonResult = spaceClient.getJdProjectList("JD");
-        List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
+        List<Map<String, Object>> data = getProjectList();
         List<Map<String, Object>> resData = new ArrayList<>();
 
         LocalDateTime now = LocalDateTime.now();
