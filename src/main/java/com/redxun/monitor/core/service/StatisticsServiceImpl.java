@@ -62,6 +62,7 @@ public class StatisticsServiceImpl {
      * 项目列表缓存key
      */
     private static final String PROJECT_LIST_KEY = "jd-largeScreen-projectList";
+    private static final String PROJECT_INFO_KEY = "jd-largeScreen-projectInfo";
 
 
     /**
@@ -70,18 +71,15 @@ public class StatisticsServiceImpl {
      * @return
      */
     public List<Map<String, Object>> getProjectList() {
-        List<Map<String, Object>> data;
         if (Boolean.TRUE.equals(redisTemplate.hasKey(PROJECT_LIST_KEY))) {
             return (List<Map<String, Object>>) JSON.parse(redisTemplate.opsForValue().get(PROJECT_LIST_KEY).toString());
         }
-
         //项目信息
         JsonResult jsonResult = spaceClient.getJdProjectList(Constant.JD);
-        data = (List<Map<String, Object>>) jsonResult.getData();
+        List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
         if (data.size() > 0) {
             redisTemplate.opsForValue().set(PROJECT_LIST_KEY, JSON.toJSONString(data));
         }
-
         return data;
     }
 
@@ -91,10 +89,13 @@ public class StatisticsServiceImpl {
      * @return
      */
     public JSONObject basicInfo() {
-        JSONObject jsonObject = new JSONObject();
+        if (Boolean.TRUE.equals(redisTemplate.hasKey(PROJECT_INFO_KEY))) {
+            return (JSONObject) JSON.parse(redisTemplate.opsForValue().get(PROJECT_INFO_KEY).toString());
+        }
+
         //项目信息
         List<Map<String, Object>> data = getProjectList();
-
+        JSONObject jsonObject = new JSONObject();
         jsonObject.put("projectCount", data.size());
 
         //统计每个广场的面积 projArea
@@ -118,6 +119,9 @@ public class StatisticsServiceImpl {
             equipmentCount.addAndGet((int) objectClient.queryObjectNum(param).getData());
         });
         jsonObject.put("equipmentCount", equipmentCount.intValue());
+
+        //写入缓存
+        redisTemplate.opsForValue().set(PROJECT_INFO_KEY, JSON.toJSONString(jsonObject));
 
         return jsonObject;
     }
