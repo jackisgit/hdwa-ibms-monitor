@@ -101,4 +101,16 @@ public class StatisticsController {
         return new JsonResult<>().setData(statisticsService.queryEnergyQuotaData());
     }
 
+    @ApiOperation(value = "综合评分排行", notes = "综合评分排行")
+    @GetMapping("/comprehensiveScore")
+    public JsonResult comprehensiveScore() {
+        return new JsonResult<>().setData(statisticsService.comprehensiveScore());
+    }
+
+    @ApiOperation(value = "大区综合评分", notes = "大区综合评分")
+    @GetMapping("/regionComprehensiveScore")
+    public JsonResult regionComprehensiveScore() {
+        return new JsonResult<>().setData(statisticsService.regionComprehensiveScore());
+    }
+
 }

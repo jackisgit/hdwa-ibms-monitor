@@ -26,9 +26,9 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * 机电数据看板
@@ -264,7 +264,7 @@ public class StatisticsServiceImpl {
         //查询广场数据
         List<Map<String, Object>> projectData = environmentalQualityData();
         //写入到redis
-        redisTemplate.opsForValue().set("jd-largeScreen-environmentalQuality", JSON.toJSONString(projectData), 60, TimeUnit.MINUTES);
+        redisTemplate.opsForValue().set("jd-largeScreen-environmentalQuality", JSON.toJSONString(projectData));
         return projectData;
     }
 
@@ -315,9 +315,11 @@ public class StatisticsServiceImpl {
 
                 if (equipment.size() == 0 || count.intValue() == 0) {
                     map.put("rate", 100);
+                    map.put("qualityRate", 100);
                 } else {
                     double rate = 100 - (count.get() / equipment.size() * 100);
                     map.put("rate", (int) Math.round(rate));
+                    map.put("qualityRate", (int) Math.round(rate));
                 }
 
                 projectData.add(map);
@@ -376,19 +378,19 @@ public class StatisticsServiceImpl {
             map.put("count", faultCount.get());
 
             if (equipment.size() + faultCount.get() == 0) {
-                map.put("rate", 100);
+                map.put("faultRate", 100);
             } else if (equipment.size() == faultCount.get()) {
-                map.put("rate", 0);
+                map.put("faultRate", 0);
             } else {
                 double rate = 100 - (faultCount.get() / equipment.size() * 100);
-                map.put("rate", (int) Math.round(rate));
+                map.put("faultRate", (int) Math.round(rate));
             }
 
             resData.add(map);
         });
 
         //写入到redis
-        redisTemplate.opsForValue().set("jd-largeScreen-equipmentFault", JSON.toJSONString(resData), 60, TimeUnit.MINUTES);
+        redisTemplate.opsForValue().set("jd-largeScreen-equipmentFault", JSON.toJSONString(resData));
         return resData;
     }
 
@@ -412,12 +414,12 @@ public class StatisticsServiceImpl {
             map.put("region", item.get("regionName") == null ? "" : item.get("regionName"));
             map.put("allCount", 1);
             map.put("count", 1);
-            map.put("rate", 100);
+            map.put("systemRate", 100);
             resData.add(map);
         });
 
         //写入到redis
-        redisTemplate.opsForValue().set("jd-largeScreen-systemOnlineStatus", JSON.toJSONString(resData), 60, TimeUnit.MINUTES);
+        redisTemplate.opsForValue().set("jd-largeScreen-systemOnlineStatus", JSON.toJSONString(resData));
         return resData;
 
     }
@@ -510,6 +512,7 @@ public class StatisticsServiceImpl {
 
     /**
      * 查询能耗
+     *
      * @return
      */
     public Object queryEnergyQuotaData() {
@@ -538,7 +541,7 @@ public class StatisticsServiceImpl {
 
             map.put("allCount", 0);
             map.put("count", 0);
-            map.put("rate", 0);
+            map.put("energyRate", 0);
 
             if (energyQuotaData != null) {
                 map.put("allCount", energyQuotaData.getRatedValue());
@@ -555,7 +558,7 @@ public class StatisticsServiceImpl {
                         double dailyAccE = Double.parseDouble(result.get("dailyAccE"));
                         map.put("count", dailyAccE);
                         double rate = dailyAccE / energyQuotaData.getRatedValue() * 100;
-                        map.put("rate", (int) Math.round(rate));
+                        map.put("energyRate", (int) Math.round(rate));
                     }
                 }
             }
@@ -563,9 +566,136 @@ public class StatisticsServiceImpl {
         });
 
         //写入到redis
-        redisTemplate.opsForValue().set("jd-largeScreen-queryEnergyQuotaData", JSON.toJSONString(resData), 60, TimeUnit.MINUTES);
+        redisTemplate.opsForValue().set("jd-largeScreen-queryEnergyQuotaData", JSON.toJSONString(resData));
         return resData;
     }
+
+    /**
+     * @return
+     */
+    public List<Map<String, Object>> comprehensiveScore() {
+        //报警处理率
+        List<Map<String, Object>> alarmProcessing = (List<Map<String, Object>>) JSON.parse(redisTemplate.opsForValue().get("jd-largeScreen-alarmProcessing").toString());
+        //设备故障率
+        List<Map<String, Object>> equipmentFault = (List<Map<String, Object>>) JSON.parse(redisTemplate.opsForValue().get("jd-largeScreen-equipmentFault").toString());
+        //子系统在线率
+        List<Map<String, Object>> systemOnlineStatus = (List<Map<String, Object>>) JSON.parse(redisTemplate.opsForValue().get("jd-largeScreen-systemOnlineStatus").toString());
+        //设备自动化率
+        List<Map<String, Object>> equipPlanStatus = (List<Map<String, Object>>) JSON.parse(redisTemplate.opsForValue().get("jd-largeScreen-equipPlanStatus").toString());
+        //品质合格率
+        List<Map<String, Object>> environmentalQuality = (List<Map<String, Object>>) JSON.parse(redisTemplate.opsForValue().get("jd-largeScreen-environmentalQuality").toString());
+        //能源使用率
+        List<Map<String, Object>> queryEnergyQuotaData = (List<Map<String, Object>>) JSON.parse(redisTemplate.opsForValue().get("jd-largeScreen-queryEnergyQuotaData").toString());
+
+        // 合并所有列表
+        List<Map<String, Object>> mergedList = Stream.of(alarmProcessing, equipmentFault, systemOnlineStatus, equipPlanStatus, environmentalQuality, queryEnergyQuotaData)
+                .flatMap(List::stream)
+                .collect(Collectors.groupingBy(
+                        map -> (String) map.get("projectId"),
+                        Collectors.reducing(new HashMap<String, Object>(16), (map1, map2) -> {
+                            // 合并逻辑：保留所有字段，不覆盖已有值
+                            Map<String, Object> merged = new HashMap<>(map1);
+                            map2.forEach((key, value) -> {
+                                if (!merged.containsKey(key) || merged.get(key) == null) {
+                                    merged.put(key, value);
+                                }
+                            });
+                            return merged;
+                        })
+                ))
+                .values().stream()
+                .collect(Collectors.toList());
+
+        // 定义需要移除的字段集合
+        Set<String> keysToRemove = new HashSet<>(Arrays.asList(
+                "allCount", "planClose", "planOpen", "normalPlanClose",
+                "count", "planException", "normalPlanOpen", "rate"
+        ));
+
+        // 过滤并移除指定字段
+        mergedList = mergedList.stream()
+                .map(originalMap -> {
+                    Map<String, Object> filteredMap = new HashMap<>(originalMap);
+                    keysToRemove.forEach(filteredMap::remove);
+                    return filteredMap;
+                })
+                .collect(Collectors.toList());
+
+        mergedList.forEach(element -> {
+            int avg = calculateTruncatedAverage(element);
+            element.put("averageScore", avg);
+        });
+
+        // 按每个元素的数值字段平均分降序排序
+        mergedList = mergedList.stream()
+                .sorted((map1, map2) ->
+                        Integer.compare(
+                                (Integer) map2.get("averageScore"),
+                                (Integer) map1.get("averageScore")
+                        )
+                )
+                .collect(Collectors.toList());
+        return mergedList;
+    }
+
+
+    /**
+     * 大区综合分
+     *
+     * @return
+     */
+    public Object regionComprehensiveScore() {
+        List<Map<String, Object>> data = comprehensiveScore();
+
+        // 按 region 分组统计 systemRate 和 qualityRate 的平均值
+        // 步骤1: 动态识别所有数值字段（以 "Rate" 结尾）
+        Set<String> rateKeys = data.stream()
+                .flatMap(map -> map.keySet().stream())
+                .filter(key -> key.endsWith("Rate"))
+                .collect(Collectors.toSet());
+
+        // 步骤2: 按 region 分组统计所有 Rate 字段的平均值
+        return data.stream()
+                .collect(Collectors.groupingBy(
+                        map -> (String) map.get("region"),
+                        Collectors.collectingAndThen(
+                                Collectors.toList(),
+                                list -> {
+                                    // 初始化统计结果 Map
+                                    Map<String, Integer> stats = new HashMap<>(16);
+                                    // 遍历每个 Rate 字段计算平均值
+                                    rateKeys.forEach(key -> {
+                                        int sum = list.stream()
+                                                .mapToInt(map -> (Integer) map.getOrDefault(key, 0))
+                                                .sum();
+                                        int avg = sum / list.size(); // 直接截断小数
+                                        stats.put(key, avg);
+                                    });
+                                    return stats;
+                                }
+                        )
+                ));
+    }
+
+    /**
+     * 计算单个元素的数值字段平均分（截断小数，不四舍五入）
+     *
+     * @param element
+     * @return
+     */
+    private int calculateTruncatedAverage(Map<String, Object> element) {
+        double sum = 0.0;
+        int count = 0;
+        for (Object value : element.values()) {
+            if (value instanceof Number) {
+                sum += ((Number) value).doubleValue();
+                count++;
+            }
+        }
+        // 直接截断小数
+        return count == 0 ? 0 : (int) (sum / count);
+    }
+
 
     /**
      * 查询设备id
