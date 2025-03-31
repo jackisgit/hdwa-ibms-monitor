@@ -26,6 +26,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -83,7 +84,7 @@ public class StatisticsServiceImpl {
         JsonResult jsonResult = spaceClient.getJdProjectList(Constant.JD);
         List<Map<String, Object>> data = (List<Map<String, Object>>) jsonResult.getData();
         if (data.size() > 0) {
-            redisTemplate.opsForValue().set(PROJECT_LIST_KEY, JSON.toJSONString(data));
+            redisTemplate.opsForValue().set(PROJECT_LIST_KEY, JSON.toJSONString(data), 24, TimeUnit.HOURS);
         }
         return data;
     }
@@ -126,7 +127,7 @@ public class StatisticsServiceImpl {
         jsonObject.put("equipmentCount", equipmentCount.intValue());
 
         //写入缓存
-        redisTemplate.opsForValue().set(PROJECT_INFO_KEY, JSON.toJSONString(jsonObject));
+        redisTemplate.opsForValue().set(PROJECT_INFO_KEY, JSON.toJSONString(jsonObject), 24, TimeUnit.HOURS);
 
         return jsonObject;
     }
@@ -135,11 +136,9 @@ public class StatisticsServiceImpl {
     /**
      * 客流数据
      *
-     * @param startTime
-     * @param endTime
      * @return
      */
-    public JSONObject passengerFlow(String startTime, String endTime) {
+    public JSONObject passengerFlow() {
         if (Boolean.TRUE.equals(redisTemplate.hasKey(PASSENGER_FLOW_KEY))) {
             return (JSONObject) JSON.parse(redisTemplate.opsForValue().get(PASSENGER_FLOW_KEY).toString());
         }
@@ -176,13 +175,13 @@ public class StatisticsServiceImpl {
             }
         });
 
-        log.warn("查询客流数据,东区广场项目id：{}", eastArea);
-        log.warn("查询客流数据,西区广场项目id：{}", westArea);
-        log.warn("查询客流数据,南区广场项目id：{}", southArea);
-        log.warn("查询客流数据,北区广场项目id：{}", northArea);
-
         //所有广场总客流
         jsonObject.put("sum", getCustomerNumber(projectIds));
+
+        LocalDateTime now = LocalDateTime.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
+        String endTime = now.format(formatter);
+        String startTime = endTime.substring(0, 8) + "0000";
 
         Map<String, Integer> eastAreaCount = getCustomerNumberByTime(eastArea, startTime, endTime);
         Map<String, Integer> westAreaCount = getCustomerNumberByTime(westArea, startTime, endTime);
@@ -802,7 +801,7 @@ public class StatisticsServiceImpl {
             param.setPoint("accInNum");
             Map<String, String> result = influxDBService.queryLastData(param);
             if (result.size() > 0) {
-                eastAreaCount.addAndGet(Integer.parseInt(result.get("accInNum")));
+                eastAreaCount.addAndGet((int) Double.parseDouble(result.get("accInNum")));
             }
         });
         return eastAreaCount.get();
