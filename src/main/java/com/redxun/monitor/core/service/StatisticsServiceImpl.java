@@ -539,7 +539,7 @@ public class StatisticsServiceImpl {
             // 将当前项目的每小时客流数据累加到 hourlySum 中
             result.forEach(hourlyData -> {
                 String hour = hourlyData.get("time");
-                int accInNum = Integer.parseInt(hourlyData.get("accInNum"));
+                int accInNum = (int) Double.parseDouble(hourlyData.get("accInNum"));
                 // 每小时的累加
                 hourlySum.put(hour, hourlySum.getOrDefault(hour, 0) + accInNum);
             });
