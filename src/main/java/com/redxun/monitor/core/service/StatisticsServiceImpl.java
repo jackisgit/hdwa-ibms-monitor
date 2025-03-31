@@ -354,11 +354,11 @@ public class StatisticsServiceImpl {
                 map.put("count", count.get());
                 map.put("allCount", equipment.size());
 
-                if (equipment.size() == 0 || count.intValue() == 0) {
+                if (equipment.size() == 0 || count.get() == 0) {
                     map.put("rate", 100);
                     map.put("qualityRate", 100);
                 } else {
-                    double rate = 100 - (count.get() / equipment.size() * 100);
+                    double rate = 100 - (((double) count.get() / equipment.size()) * 100);
                     map.put("rate", (int) Math.round(rate));
                     map.put("qualityRate", (int) Math.round(rate));
                 }
@@ -382,7 +382,6 @@ public class StatisticsServiceImpl {
     public Object equipmentFault() {
         //项目信息
         List<Map<String, Object>> data = getProjectList();
-
         List<Map<String, Object>> resData = new ArrayList<>();
 
         data.forEach(item -> {
@@ -424,7 +423,7 @@ public class StatisticsServiceImpl {
             } else if (equipment.size() == faultCount.get()) {
                 map.put("faultRate", 0);
             } else {
-                double rate = 100 - (faultCount.get() / equipment.size() * 100);
+                double rate = 100 - (((double) faultCount.get() / equipment.size()) * 100);
                 map.put("faultRate", (int) Math.round(rate));
             }
 
@@ -485,7 +484,7 @@ public class StatisticsServiceImpl {
         JSONArray jsonArray = dmpFeignClient.listObjectDataFeign(dmpInParam).getData();
 
         if (jsonArray.size() > 0) {
-            return ((JSONObject) jsonArray.get(0)).getString("id");
+            return ((LinkedHashMap<String, Object>) jsonArray.get(0)).get("id").toString();
         }
 
         return null;
