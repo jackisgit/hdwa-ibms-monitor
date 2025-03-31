@@ -71,7 +71,6 @@ public class OpenApiController {
     @Value("${useInfluxDB}")
     private boolean useInfluxDB;
 
-
     /**
      * 查询专业-系统类型-逻辑编组
      * 使用方：sdk
