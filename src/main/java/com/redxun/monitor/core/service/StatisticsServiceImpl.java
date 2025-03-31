@@ -194,15 +194,16 @@ public class StatisticsServiceImpl {
         allTimes.addAll(southAreaCount.keySet());
         allTimes.addAll(northAreaCount.keySet());
 
-        // 转换为 time, List<Integer> 结构
-        Map<String, List<Integer>> result = new HashMap<>(16);
+        List<Map<String, Object>> result = new ArrayList<>();
+
         for (String time : allTimes) {
-            List<Integer> counts = new ArrayList<>();
-            counts.add(eastAreaCount.getOrDefault(time, 0));
-            counts.add(westAreaCount.getOrDefault(time, 0));
-            counts.add(southAreaCount.getOrDefault(time, 0));
-            counts.add(northAreaCount.getOrDefault(time, 0));
-            result.put(time, counts);
+            Map<String, Object> map = new HashMap<>(5);
+            map.put("time", time);
+            map.put(Constant.EAST_AREA, eastAreaCount.getOrDefault(time, 0));
+            map.put(Constant.WEST_AREA, westAreaCount.getOrDefault(time, 0));
+            map.put(Constant.SOUTH_AREA, southAreaCount.getOrDefault(time, 0));
+            map.put(Constant.NORTH_AREA, northAreaCount.getOrDefault(time, 0));
+            result.add(map);
         }
         jsonObject.put("list", result);
 
@@ -518,7 +519,7 @@ public class StatisticsServiceImpl {
      * @return
      */
     public Map<String, Integer> getCustomerNumberByTime(List<String> projectIds, String startTime, String endTime) {
-        // 用于存储每个小时的客流总和
+        // 用于存储每个小时的客流数据
         Map<String, Integer> hourlySum = new HashMap<>(16);
         projectIds.forEach(s -> {
             String id = querySystemClassCode(s, "WEPM");
@@ -534,14 +535,14 @@ public class StatisticsServiceImpl {
             param.setPoint("accInNum");
             param.setAvgTimeType("1h");
             param.setFillType(0);
+            param.setResultTimeType(1);
             List<Map<String, String>> result = influxDBService.queryData(param);
 
-            // 将当前项目的每小时客流数据累加到 hourlySum 中
             result.forEach(hourlyData -> {
                 String hour = hourlyData.get("time");
                 int accInNum = (int) Double.parseDouble(hourlyData.get("accInNum"));
                 // 每小时的累加
-                hourlySum.put(hour, hourlySum.getOrDefault(hour, 0) + accInNum);
+                hourlySum.put(hour, accInNum);
             });
         });
         return hourlySum;
