@@ -205,6 +205,14 @@ public class StatisticsServiceImpl {
             map.put(Constant.NORTH_AREA, northAreaCount.getOrDefault(time, 0));
             result.add(map);
         }
+
+        // 按时间排序
+        result.sort((o1, o2) -> {
+            String time1 = (String) o1.get("time");
+            String time2 = (String) o2.get("time");
+            return time1.compareTo(time2);
+        });
+
         jsonObject.put("list", result);
 
         //写入缓存
@@ -519,7 +527,7 @@ public class StatisticsServiceImpl {
      * @return
      */
     public Map<String, Integer> getCustomerNumberByTime(List<String> projectIds, String startTime, String endTime) {
-        // 用于存储每个小时的客流数据
+        // 用于存储每个小时的客流总和
         Map<String, Integer> hourlySum = new HashMap<>(16);
         projectIds.forEach(s -> {
             String id = querySystemClassCode(s, "WEPM");
@@ -538,11 +546,12 @@ public class StatisticsServiceImpl {
             param.setResultTimeType(1);
             List<Map<String, String>> result = influxDBService.queryData(param);
 
+            // 将当前项目的每小时客流数据累加到 hourlySum 中
             result.forEach(hourlyData -> {
                 String hour = hourlyData.get("time");
                 int accInNum = (int) Double.parseDouble(hourlyData.get("accInNum"));
                 // 每小时的累加
-                hourlySum.put(hour, accInNum);
+                hourlySum.put(hour, hourlySum.getOrDefault(hour, 0) + accInNum);
             });
         });
         return hourlySum;
