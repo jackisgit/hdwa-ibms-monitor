@@ -177,10 +177,11 @@ public class StatisticsServiceImpl {
         //所有广场总客流
         jsonObject.put("sum", getCustomerNumber(projectIds));
 
+        //查询6点后的客流数据
         LocalDateTime now = LocalDateTime.now();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
         String endTime = now.format(formatter);
-        String startTime = endTime.substring(0, 8) + "0000";
+        String startTime = endTime.substring(0, 8) + "0600";
 
         Map<String, Integer> eastAreaCount = getCustomerNumberByTime(eastArea, startTime, endTime);
         Map<String, Integer> westAreaCount = getCustomerNumberByTime(westArea, startTime, endTime);
@@ -215,8 +216,8 @@ public class StatisticsServiceImpl {
 
         jsonObject.put("list", result);
 
-        //写入缓存
-        redisTemplate.opsForValue().set(PASSENGER_FLOW_KEY, JSON.toJSONString(jsonObject));
+        //写入缓存，
+        redisTemplate.opsForValue().set(PASSENGER_FLOW_KEY, JSON.toJSONString(jsonObject), 1, TimeUnit.HOURS);
         return jsonObject;
     }
 
