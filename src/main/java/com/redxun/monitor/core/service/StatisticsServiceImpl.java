@@ -127,8 +127,7 @@ public class StatisticsServiceImpl {
         jsonObject.put("equipmentCount", equipmentCount.intValue());
 
         //写入缓存
-        redisTemplate.opsForValue().set(PROJECT_INFO_KEY, JSON.toJSONString(jsonObject), 24, TimeUnit.HOURS);
-
+        redisTemplate.opsForValue().set(PROJECT_INFO_KEY, JSON.toJSONString(jsonObject));
         return jsonObject;
     }
 

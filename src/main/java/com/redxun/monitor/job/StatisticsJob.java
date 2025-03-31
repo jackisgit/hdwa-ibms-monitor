@@ -19,6 +19,8 @@ public class StatisticsJob extends IJobHandler {
     @Autowired
     private StatisticsServiceImpl statisticsService;
 
+    private static final String PROJECT_INFO_KEY = "jd-largeScreen-projectInfo";
+
     private static final String PASSENGER_FLOW_KEY = "jd-largeScreen-passengerFlow";
 
     private static final String ENVIRONMENTAL_QUALITY_KEY = "jd-largeScreen-environmentalQualityData";
@@ -27,6 +29,10 @@ public class StatisticsJob extends IJobHandler {
     @XxlJob("reloadData")
     public void execute() {
         log.warn("-------------------开始刷新数据-----------------");
+        //项目信息
+        redisTemplate.delete(PROJECT_INFO_KEY);
+        statisticsService.basicInfo();
+
         //客流统计
         redisTemplate.delete(PASSENGER_FLOW_KEY);
         statisticsService.passengerFlow();
