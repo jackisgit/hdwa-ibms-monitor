@@ -38,7 +38,7 @@ public class InfluxDBService {
      * @param param
      * @return
      */
-    public List<Map<String, String>> queryLastData(InfluxDBQueryParam param) {
+    public Map<String, String> queryLastData(InfluxDBQueryParam param) {
         processingParam(param);
         // 拼接sql
         StringBuffer sql = new StringBuffer();
@@ -61,7 +61,9 @@ public class InfluxDBService {
         if (StringUtils.isNotBlank(param.getEndTime())) {
             sql.append(" and time<=").append(param.getEndTime());
         }
-        return processingData(param, sql);
+
+        List<Map<String, String>> res = processingData(param, sql);
+        return res.size() == 0 ? new HashMap<>() : res.get(0);
     }
 
 
@@ -72,8 +74,7 @@ public class InfluxDBService {
      * @return
      */
     public List<Map<String, String>> queryPushDmpData(InfluxDBQueryParam param) {
-        // TODO: 2024/11/7  需要限定时间范围，开发先去掉
-        //processingParam(param);
+        processingParam(param);
         // 拼接sql
         StringBuffer sql = new StringBuffer();
         sql.append("select ");
