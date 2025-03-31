@@ -34,8 +34,9 @@ public class StatisticsJob extends IJobHandler {
         statisticsService.basicInfo();
 
         //客流统计
-        redisTemplate.delete(PASSENGER_FLOW_KEY);
-        statisticsService.passengerFlow();
+        //redisTemplate.delete(PASSENGER_FLOW_KEY);
+        //statisticsService.passengerFlow();
+
         //环境品质
         redisTemplate.delete(ENVIRONMENTAL_QUALITY_KEY);
         statisticsService.environmentalQualityData();
@@ -46,8 +47,5 @@ public class StatisticsJob extends IJobHandler {
         statisticsService.environmentalQualityProject();
         statisticsService.queryEnergyQuotaData();
         log.warn("-------------------刷新数据结束-----------------");
-
-
     }
-
 }
