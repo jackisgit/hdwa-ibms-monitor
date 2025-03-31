@@ -62,7 +62,12 @@ public class StatisticsServiceImpl {
      * 项目列表缓存key
      */
     private static final String PROJECT_LIST_KEY = "jd-largeScreen-projectList";
+
     private static final String PROJECT_INFO_KEY = "jd-largeScreen-projectInfo";
+
+    private static final String PASSENGER_FLOW_KEY = "jd-largeScreen-passengerFlow";
+
+    private static final String ENVIRONMENTAL_QUALITY_KEY = "jd-largeScreen-environmentalQualityData";
 
 
     /**
@@ -135,6 +140,10 @@ public class StatisticsServiceImpl {
      * @return
      */
     public JSONObject passengerFlow(String startTime, String endTime) {
+        if (Boolean.TRUE.equals(redisTemplate.hasKey(PASSENGER_FLOW_KEY))) {
+            return (JSONObject) JSON.parse(redisTemplate.opsForValue().get(PASSENGER_FLOW_KEY).toString());
+        }
+
         JSONObject jsonObject = new JSONObject();
         //项目信息
         List<Map<String, Object>> data = getProjectList();
@@ -197,8 +206,10 @@ public class StatisticsServiceImpl {
             counts.add(northAreaCount.getOrDefault(time, 0));
             result.put(time, counts);
         }
-
         jsonObject.put("list", result);
+
+        //写入缓存
+        redisTemplate.opsForValue().set(PASSENGER_FLOW_KEY, JSON.toJSONString(jsonObject));
         return jsonObject;
     }
 
@@ -303,6 +314,9 @@ public class StatisticsServiceImpl {
      * @return
      */
     public List<Map<String, Object>> environmentalQualityData() {
+        if (Boolean.TRUE.equals(redisTemplate.hasKey(ENVIRONMENTAL_QUALITY_KEY))) {
+            return (List<Map<String, Object>>) JSON.parse(redisTemplate.opsForValue().get(ENVIRONMENTAL_QUALITY_KEY).toString());
+        }
         //项目信息
         List<Map<String, Object>> data = getProjectList();
         List<Map<String, Object>> projectData = new ArrayList<>();
@@ -354,6 +368,8 @@ public class StatisticsServiceImpl {
                 log.error("查询数据出现异常，projectId：{}", projectId, e);
             }
         });
+
+        redisTemplate.opsForValue().set(ENVIRONMENTAL_QUALITY_KEY, JSON.toJSONString(projectData));
         return projectData;
     }
 
