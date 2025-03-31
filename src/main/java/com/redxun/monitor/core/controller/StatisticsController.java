@@ -13,9 +13,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-
 /**
  * @author abao
  * @since 2025/3/24
@@ -62,10 +59,7 @@ public class StatisticsController {
     @ApiOperation(value = "查询客流数据", notes = "查询客流数据")
     @GetMapping("/passengerFlow")
     public JsonResult<JSONObject> passengerFlow() {
-        LocalDateTime now = LocalDateTime.now();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
-        String time = now.format(formatter);
-        return new JsonResult<JSONObject>().setData(statisticsService.passengerFlow(time.substring(0, 8) + "0000", time));
+        return new JsonResult<JSONObject>().setData(statisticsService.passengerFlow());
     }
 
     @ApiOperation(value = "查询环境品质", notes = "查询环境品质")
