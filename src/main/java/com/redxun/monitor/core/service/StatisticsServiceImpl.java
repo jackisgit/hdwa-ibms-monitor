@@ -556,7 +556,7 @@ public class StatisticsServiceImpl {
             // 将当前项目的每小时客流数据累加到 hourlySum 中
             result.forEach(hourlyData -> {
                 String hour = hourlyData.get("time");
-                int accInNum = (int) Double.parseDouble(hourlyData.get("accInNum"));
+                int accInNum = (int) Double.parseDouble(StringUtils.isEmpty(hourlyData.get("accInNum")) ? "0.00" : hourlyData.get("accInNum"));
                 // 每小时的累加
                 hourlySum.put(hour, hourlySum.getOrDefault(hour, 0) + accInNum);
             });
