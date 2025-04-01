@@ -94,9 +94,11 @@ public class StatisticsServiceImpl {
      *
      * @return
      */
-    public JSONObject basicInfo() {
-        if (Boolean.TRUE.equals(redisTemplate.hasKey(PROJECT_INFO_KEY))) {
-            return (JSONObject) JSON.parse(redisTemplate.opsForValue().get(PROJECT_INFO_KEY).toString());
+    public JSONObject basicInfo(Integer flag) {
+        if (flag == 0) {
+            if (Boolean.TRUE.equals(redisTemplate.hasKey(PROJECT_INFO_KEY))) {
+                return (JSONObject) JSON.parse(redisTemplate.opsForValue().get(PROJECT_INFO_KEY).toString());
+            }
         }
 
         //项目信息
@@ -137,9 +139,11 @@ public class StatisticsServiceImpl {
      *
      * @return
      */
-    public JSONObject passengerFlow() {
-        if (Boolean.TRUE.equals(redisTemplate.hasKey(PASSENGER_FLOW_KEY))) {
-            return (JSONObject) JSON.parse(redisTemplate.opsForValue().get(PASSENGER_FLOW_KEY).toString());
+    public JSONObject passengerFlow(Integer flag) {
+        if (flag == 0) {
+            if (Boolean.TRUE.equals(redisTemplate.hasKey(PASSENGER_FLOW_KEY))) {
+                return (JSONObject) JSON.parse(redisTemplate.opsForValue().get(PASSENGER_FLOW_KEY).toString());
+            }
         }
 
         JSONObject jsonObject = new JSONObject();
@@ -216,8 +220,8 @@ public class StatisticsServiceImpl {
 
         jsonObject.put("list", result);
 
-        //写入缓存，
-        redisTemplate.opsForValue().set(PASSENGER_FLOW_KEY, JSON.toJSONString(jsonObject), 1, TimeUnit.HOURS);
+        //写入缓存
+        redisTemplate.opsForValue().set(PASSENGER_FLOW_KEY, JSON.toJSONString(jsonObject));
         return jsonObject;
     }
 
@@ -228,7 +232,7 @@ public class StatisticsServiceImpl {
      */
     public List<Map<String, Object>> environmentalQuality(Integer type) {
         //查询广场数据
-        List<Map<String, Object>> projectData = environmentalQualityData();
+        List<Map<String, Object>> projectData = environmentalQualityData(0);
         //广场
         if (type == 1) {
             //list中的count进行降序排序
@@ -309,7 +313,7 @@ public class StatisticsServiceImpl {
      */
     public Object environmentalQualityProject() {
         //查询广场数据
-        List<Map<String, Object>> projectData = environmentalQualityData();
+        List<Map<String, Object>> projectData = environmentalQualityData(0);
         //写入到redis
         redisTemplate.opsForValue().set("jd-largeScreen-environmentalQuality", JSON.toJSONString(projectData));
         return projectData;
@@ -321,9 +325,11 @@ public class StatisticsServiceImpl {
      *
      * @return
      */
-    public List<Map<String, Object>> environmentalQualityData() {
-        if (Boolean.TRUE.equals(redisTemplate.hasKey(ENVIRONMENTAL_QUALITY_KEY))) {
-            return (List<Map<String, Object>>) JSON.parse(redisTemplate.opsForValue().get(ENVIRONMENTAL_QUALITY_KEY).toString());
+    public List<Map<String, Object>> environmentalQualityData(Integer type) {
+        if (type == 0) {
+            if (Boolean.TRUE.equals(redisTemplate.hasKey(ENVIRONMENTAL_QUALITY_KEY))) {
+                return (List<Map<String, Object>>) JSON.parse(redisTemplate.opsForValue().get(ENVIRONMENTAL_QUALITY_KEY).toString());
+            }
         }
         //项目信息
         List<Map<String, Object>> data = getProjectList();

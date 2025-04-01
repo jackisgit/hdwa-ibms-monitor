@@ -30,7 +30,7 @@ public class StatisticsController {
     @ApiOperation(value = "查询基础信息", notes = "查询基础信息")
     @GetMapping("/basicInfo")
     public JsonResult<JSONObject> basicInfo() {
-        return new JsonResult<JSONObject>().setData(statisticsService.basicInfo());
+        return new JsonResult<JSONObject>().setData(statisticsService.basicInfo(0));
     }
 
     @ApiOperation(value = "子系统在线状态", notes = "子系统在线状态")
@@ -59,7 +59,7 @@ public class StatisticsController {
     @ApiOperation(value = "查询客流数据", notes = "查询客流数据")
     @GetMapping("/passengerFlow")
     public JsonResult<JSONObject> passengerFlow() {
-        return new JsonResult<JSONObject>().setData(statisticsService.passengerFlow());
+        return new JsonResult<JSONObject>().setData(statisticsService.passengerFlow(0));
     }
 
     @ApiOperation(value = "查询环境品质", notes = "查询环境品质")
