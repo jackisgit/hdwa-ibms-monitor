@@ -5,47 +5,48 @@ import com.xxl.job.core.handler.IJobHandler;
 import com.xxl.job.core.handler.annotation.XxlJob;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Slf4j
 @Component
 public class StatisticsJob extends IJobHandler {
 
     @Autowired
-    private RedisTemplate<String, Object> redisTemplate;
-
-    @Autowired
     private StatisticsServiceImpl statisticsService;
 
-    private static final String PROJECT_INFO_KEY = "jd-largeScreen-projectInfo";
-
-    private static final String PASSENGER_FLOW_KEY = "jd-largeScreen-passengerFlow";
-
-    private static final String ENVIRONMENTAL_QUALITY_KEY = "jd-largeScreen-environmentalQualityData";
+    private final ExecutorService executorService = Executors.newFixedThreadPool(4);
 
     @Override
     @XxlJob("reloadData")
     public void execute() {
         log.warn("-------------------开始刷新数据-----------------");
-        //项目信息
-        redisTemplate.delete(PROJECT_INFO_KEY);
-        statisticsService.basicInfo();
 
-        //客流统计
-        //redisTemplate.delete(PASSENGER_FLOW_KEY);
-        //statisticsService.passengerFlow();
+        // 项目信息
+        executorService.submit(() -> {
+            statisticsService.basicInfo(1);
+        });
 
-        //环境品质
-        redisTemplate.delete(ENVIRONMENTAL_QUALITY_KEY);
-        statisticsService.environmentalQualityData();
+        // 客流统计
+        executorService.submit(() -> {
+            statisticsService.passengerFlow(1);
+        });
 
-        //加载使用率数据
-        statisticsService.systemStatusProject();
-        statisticsService.equipmentFault();
-        statisticsService.environmentalQualityProject();
-        statisticsService.queryEnergyQuotaData();
+        // 环境品质
+        executorService.submit(() -> {
+            statisticsService.environmentalQualityData(1);
+            statisticsService.environmentalQualityProject();
+        });
+
+        // 加载使用率数据
+        executorService.submit(() -> {
+            statisticsService.systemStatusProject();
+            statisticsService.equipmentFault();
+            statisticsService.queryEnergyQuotaData();
+        });
+
         log.warn("-------------------刷新数据结束-----------------");
     }
 }
