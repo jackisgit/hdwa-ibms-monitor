@@ -17,7 +17,7 @@ public class StatisticsJob extends IJobHandler {
     @Autowired
     private StatisticsServiceImpl statisticsService;
 
-    private final ExecutorService executorService = Executors.newFixedThreadPool(4);
+    private final ExecutorService executorService = Executors.newFixedThreadPool(1);
 
     @Override
     @XxlJob("reloadData")
@@ -30,22 +30,14 @@ public class StatisticsJob extends IJobHandler {
         });
 
         // 客流统计
-        executorService.submit(() -> {
-            statisticsService.passengerFlow(1);
-        });
-
+        statisticsService.passengerFlow(1);
         // 环境品质
-        executorService.submit(() -> {
-            statisticsService.environmentalQualityData(1);
-            statisticsService.environmentalQualityProject();
-        });
-
+        statisticsService.environmentalQualityData(1);
         // 加载使用率数据
-        executorService.submit(() -> {
-            statisticsService.systemStatusProject();
-            statisticsService.equipmentFault();
-            statisticsService.queryEnergyQuotaData();
-        });
+        statisticsService.environmentalQualityProject();
+        statisticsService.systemStatusProject();
+        statisticsService.equipmentFault();
+        statisticsService.queryEnergyQuotaData();
 
         log.warn("-------------------刷新数据结束-----------------");
     }
