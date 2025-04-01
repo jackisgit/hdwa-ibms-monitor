@@ -547,7 +547,7 @@ public class StatisticsServiceImpl {
             param.setObjectId(id);
             param.setStartTime(startTime);
             param.setEndTime(endTime);
-            param.setPoint("accInNum");
+            param.setPoint("bdExsitPeopleNum");
             param.setAvgTimeType("1h");
             param.setFillType(0);
             param.setResultTimeType(1);
@@ -556,9 +556,9 @@ public class StatisticsServiceImpl {
             // 将当前项目的每小时客流数据累加到 hourlySum 中
             result.forEach(hourlyData -> {
                 String hour = hourlyData.get("time");
-                int accInNum = (int) Double.parseDouble(StringUtils.isEmpty(hourlyData.get("accInNum")) ? "0.00" : hourlyData.get("accInNum"));
+                int bdExsitPeopleNum = (int) Double.parseDouble(StringUtils.isEmpty(hourlyData.get("bdExsitPeopleNum")) ? "0.00" : hourlyData.get("bdExsitPeopleNum"));
                 // 每小时的累加
-                hourlySum.put(hour, hourlySum.getOrDefault(hour, 0) + accInNum);
+                hourlySum.put(hour, hourlySum.getOrDefault(hour, 0) + bdExsitPeopleNum);
             });
         });
         return hourlySum;
