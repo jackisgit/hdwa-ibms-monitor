@@ -94,6 +94,7 @@ public class CustomerNumberServiceImpl {
                 resData.put("flow", flow);
                 resData.put("stay", stay);
                 resData.put("stayCount", stayCount);
+                resData.put("store_retention", Integer.parseInt(stay) - stayCount);
             } else {
                 log.error("获取客流数据失败：{}", res);
             }
