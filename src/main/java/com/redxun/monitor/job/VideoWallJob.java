@@ -45,14 +45,14 @@ public class VideoWallJob extends QuartzJobBean {
             String id = String.valueOf(map.get("id"));
             String windowNum = String.valueOf(map.get("windowNum"));
             Integer index = getNextPatrol(windowNum, patrols);
-            log.info("巡视计划[{}]窗口[{}]开始{},设置时间[{}]",id, DateUtil.format(context.getScheduledFireTime(), DatePattern.NORM_DATETIME_MS_PATTERN));
+            //log.info("巡视计划[{}]窗口[{}]开始{},设置时间[{}]",id, DateUtil.format(context.getScheduledFireTime(), DatePattern.NORM_DATETIME_MS_PATTERN));
             mergedJobDataMap.put("index",index-1);
-            log.info("巡视计划[{}]窗口[{}]:{}----------------结束---------------------",id,windowNum);
+            //log.info("巡视计划[{}]窗口[{}]:{}----------------结束---------------------",id,windowNum);
             VideoScreenDTO videoScreen = new VideoScreenDTO();
             videoScreen.setCode(2);
             videoScreen.setWindowNum(windowNum);
             videoScreen.setObjectId(patrols.get(index).getId());
-            log.info("执行轮询计划获取项目ID：{}",mergedJobDataMap.getString("projectId"));
+            //log.info("执行轮询计划获取项目ID：{}",mergedJobDataMap.getString("projectId"));
             videoScreen.setProjectId(mergedJobDataMap.getString("projectId"));
             JSONObject jsonObject = (JSONObject) JSONObject.toJSON(videoScreen);
             log.info("巡视计划数据体：{}", JSONObject.toJSONString(jsonObject));
