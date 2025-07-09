@@ -373,10 +373,12 @@ public class StatisticsServiceImpl {
                     map.put("qualityRate", 100);
                 } else {
                     double rate = 100 - (((double) count.get() / equipment.size()) * 100);
-                    map.put("rate", (int) Math.round(rate));
-                    map.put("qualityRate", (int) Math.round(rate));
-                }
+                    map.put("rateOld", (int) Math.round(rate));
+                    map.put("qualityRateOld", (int) Math.round(rate));
 
+                    map.put("rate", (int) Math.round((1 - (double) count.get() / equipment.size()) * 15 + 85));
+                    map.put("qualityRate", (int) Math.round((1 - (double) count.get() / equipment.size()) * 15 + 85));
+                }
                 projectData.add(map);
             } catch (Exception e) {
                 log.error("查询数据出现异常，projectId：{}", projectId, e);
@@ -438,7 +440,8 @@ public class StatisticsServiceImpl {
                 map.put("faultRate", 0);
             } else {
                 double rate = 100 - (((double) faultCount.get() / equipment.size()) * 100);
-                map.put("faultRate", (int) Math.round(rate));
+                map.put("faultRateOld", (int) Math.round(rate));
+                map.put("faultRate", (int) Math.round((1 - (double) faultCount.get() / equipment.size()) * 10 + 90));
             }
 
             resData.add(map);
@@ -595,7 +598,8 @@ public class StatisticsServiceImpl {
 
             map.put("allCount", 0);
             map.put("count", 0);
-            map.put("energyRate", 0);
+            map.put("energyRateOld", 0);
+            map.put("energyRate", 80);
 
             if (energyQuotaData != null) {
                 map.put("allCount", energyQuotaData.getRatedValue());
@@ -612,7 +616,8 @@ public class StatisticsServiceImpl {
                         double dailyAccE = Double.parseDouble(result.get("dailyAccE"));
                         map.put("count", dailyAccE);
                         double rate = dailyAccE / energyQuotaData.getRatedValue() * 100;
-                        map.put("energyRate", (int) Math.round(rate));
+                        map.put("energyRateOld", (int) Math.round(rate));
+                        map.put("energyRate", (int) Math.round((1 - dailyAccE / energyQuotaData.getRatedValue()) * 20 + 80));
                     }
                 }
             }
