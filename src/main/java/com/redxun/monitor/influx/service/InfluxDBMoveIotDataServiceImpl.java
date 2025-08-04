@@ -234,8 +234,8 @@ public class InfluxDBMoveIotDataServiceImpl {
                                 totalCount.addAndGet(data.size());
                             }
 
-                            log.warn("{}_{}: 迁移数据完成-SQL: {},时间范围: ({} - {}),迁移条数: {}",
-                                    projectId, objectId, sql, originalStartTime, originalEndTime, data.size());
+                            log.warn("{}_{}: 迁移数据完成-SQL: {},迁移条数: {}",
+                                    projectId, objectId, sql, data.size());
                         } catch (Exception e) {
                             log.error("{}: 迁移数据失败 - SQL: {}", measurementName, sql, e);
                         }
