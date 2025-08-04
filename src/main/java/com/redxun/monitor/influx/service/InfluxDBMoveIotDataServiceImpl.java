@@ -180,6 +180,12 @@ public class InfluxDBMoveIotDataServiceImpl {
                     List<Long> influxTimes = new ArrayList<>();
                     Map<String, Object> objectData = (LinkedHashMap<String, Object>) o;
                     String objectId = (String) objectData.get("id");
+
+                    //不迁移楼层数据和空间数据
+                    if (objectId.startsWith("Fl") || objectId.startsWith("Sp")){
+                        return;
+                    }
+
                     sql = new StringBuilder("select * from ");
                     sql.append(projectId);
                     sql.append("_");
