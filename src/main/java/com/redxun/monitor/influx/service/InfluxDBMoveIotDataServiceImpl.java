@@ -15,6 +15,8 @@ import org.apache.iotdb.session.pool.SessionPool;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -145,9 +147,8 @@ public class InfluxDBMoveIotDataServiceImpl {
         String[] projectIds = param.get("projectIds").split("#");
         String startTime = param.get("startTime");
         String endTime = param.get("endTime");
-        startTime = String.valueOf(ConvertUtil.StrFormat2Millis(startTime, "yyyy-MM-dd HH:mm:ss"));
-        endTime = String.valueOf(ConvertUtil.StrFormat2Millis(endTime, "yyyy-MM-dd HH:mm:ss"));
-
+        startTime = startTime.replace(" ", "T") + "Z";
+        endTime = endTime.replace(" ", "T") + "Z";
         for (String projectId : projectIds) {
             log.warn("------------" + projectId + "：迁移数据到influxDB开始");
             String finalStartTime1 = startTime;
@@ -183,12 +184,13 @@ public class InfluxDBMoveIotDataServiceImpl {
                     sql.append(projectId);
                     sql.append("_");
                     sql.append(objectId);
-                    sql.append(" where time>=").append(finalStartTime1);
-                    sql.append(" and time<=").append(finalEndTime1);
+                    sql.append(" where time>='").append(finalStartTime1).append("'");
+                    sql.append(" and time<='").append(finalEndTime1).append("'");
                     List<Map<String, Object>> data = influxDBMoveTemplate.queryData(sql.toString());
                     data.forEach(d -> {
                         influxMeasurements.add(projectId + "_" + objectId);
-                        influxTimes.add(Long.parseLong(d.get("time").toString()));
+                        Instant instant = Instant.from(DateTimeFormatter.ISO_INSTANT.parse(d.get("time").toString()));
+                        influxTimes.add(instant.getEpochSecond());
                         d.remove("time");
                         list.add(d);
                     });
@@ -197,7 +199,7 @@ public class InfluxDBMoveIotDataServiceImpl {
                         influxDBTemplate.insertMoveBatch(influxMeasurements, influxTimes, list);
                         count.addAndGet(list.size());
                     }
-                    log.warn(projectId + "_" + objectId + "，迁移数据完成，influxDb-sql：" + sql + "，迁移数据时间：" + finalStartTime1 + "（" + param.get("startTime") + "）～" + finalEndTime1 + "（" + param.get("endTime") + "），迁移数据条数：" + list.size());
+                    log.warn(projectId + "_" + objectId + "，迁移数据完成，influxDb-sql：" + sql + "，迁移数据时间：（" + param.get("startTime") + "）～（" + param.get("endTime") + "），迁移数据条数：" + list.size());
                 } catch (Exception e) {
                     log.error(projectId + "_influxDb-sql：" + sql + "，迁移数据出现异常", e);
                 }

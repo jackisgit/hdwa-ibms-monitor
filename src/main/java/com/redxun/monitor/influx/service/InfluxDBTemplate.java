@@ -102,7 +102,7 @@ public class InfluxDBTemplate {
             for (int i = 0; i < measurements.size(); i++) {
                 Point.Builder builder = Point.measurement(measurements.get(i));
                 //指定时间戳
-                builder.time(times.get(i), TimeUnit.MILLISECONDS);
+                builder.time(times.get(i), TimeUnit.SECONDS);
                 //设置field
                 builder.fields(fields.get(i));
                 lines.add(builder.build().lineProtocol());
