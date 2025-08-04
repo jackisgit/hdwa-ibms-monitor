@@ -40,6 +40,9 @@ public class InfluxDBMoveIotDataServiceImpl {
     private InfluxDBTemplate influxDBTemplate;
 
     @Autowired
+    private InfluxDBMoveTemplate influxDBMoveTemplate;
+
+    @Autowired
     private ThreadPoolExecutor influxDBMoveExecutor;
 
 
@@ -129,6 +132,76 @@ public class InfluxDBMoveIotDataServiceImpl {
                             log.error(projectId + "_iotDB-sql：" + sql + "，迁移数据出现异常", e);
                         }
                     }, influxDBMoveExecutor)).toArray(CompletableFuture[]::new)).join();
+            log.warn("------------" + projectId + "：迁移数据到influxDB成功，对象总数：" + objectArray.size() + "，总数据条数：" + count + "，耗时：" + (System.currentTimeMillis() - time) / 1000.0 + "秒");
+        }
+    }
+
+    /**
+     * 迁移InfluxDB到InfluxDB
+     *
+     * @param param
+     */
+    public void moveInfluxDB(Map<String, String> param) {
+        String[] projectIds = param.get("projectIds").split("#");
+        String startTime = param.get("startTime");
+        String endTime = param.get("endTime");
+        startTime = String.valueOf(ConvertUtil.StrFormat2Millis(startTime, "yyyy-MM-dd HH:mm:ss"));
+        endTime = String.valueOf(ConvertUtil.StrFormat2Millis(endTime, "yyyy-MM-dd HH:mm:ss"));
+
+        for (String projectId : projectIds) {
+            log.warn("------------" + projectId + "：迁移数据到influxDB开始");
+            String finalStartTime1 = startTime;
+            String finalEndTime1 = endTime;
+            DmpInParam dmpInParam = new DmpInParam();
+            dmpInParam.setProjectId(projectId);
+            JSONObject criteria = new JSONObject();
+            JSONObject jsonObject = new JSONObject();
+            jsonObject.put("projectId", projectId);
+            if (StringUtils.isNotBlank(param.get("objectId"))) {
+                jsonObject.put("id", param.get("objectId"));
+            }
+            criteria.put("criteria", jsonObject);
+            dmpInParam.setProjectId(projectId);
+            dmpInParam.setCondition(criteria);
+
+            JSONArray objectArray = dmpFeignClient.listObjectDataFeign(dmpInParam).getData();
+            if (objectArray == null || objectArray.size() == 0) {
+                log.warn(projectId + "：未查询到需要迁移的数据");
+                return;
+            }
+            AtomicInteger count = new AtomicInteger();
+            long time = System.currentTimeMillis();
+            CompletableFuture.allOf(objectArray.stream().map(o -> CompletableFuture.runAsync(() -> {
+                StringBuilder sql = new StringBuilder();
+                try {
+                    List<Map<String, Object>> list = new ArrayList<>();
+                    List<String> influxMeasurements = new ArrayList<>();
+                    List<Long> influxTimes = new ArrayList<>();
+                    Map<String, Object> objectData = (LinkedHashMap<String, Object>) o;
+                    String objectId = (String) objectData.get("id");
+                    sql = new StringBuilder("select * from ");
+                    sql.append(projectId);
+                    sql.append("_");
+                    sql.append(objectId);
+                    sql.append(" where time>=").append(finalStartTime1);
+                    sql.append(" and time<=").append(finalEndTime1);
+                    List<Map<String, Object>> data = influxDBMoveTemplate.queryData(sql.toString());
+                    data.forEach(d -> {
+                        influxMeasurements.add(projectId + "_" + objectId);
+                        influxTimes.add(Long.parseLong(d.get("time").toString()));
+                        d.remove("time");
+                        list.add(d);
+                    });
+                    if (influxMeasurements.size() > 0) {
+                        //插入到influxDB
+                        influxDBTemplate.insertMoveBatch(influxMeasurements, influxTimes, list);
+                        count.addAndGet(list.size());
+                    }
+                    log.warn(projectId + "_" + objectId + "，迁移数据完成，influxDb-sql：" + sql + "，迁移数据时间：" + finalStartTime1 + "（" + param.get("startTime") + "）～" + finalEndTime1 + "（" + param.get("endTime") + "），迁移数据条数：" + list.size());
+                } catch (Exception e) {
+                    log.error(projectId + "_influxDb-sql：" + sql + "，迁移数据出现异常", e);
+                }
+            }, influxDBMoveExecutor)).toArray(CompletableFuture[]::new)).join();
             log.warn("------------" + projectId + "：迁移数据到influxDB成功，对象总数：" + objectArray.size() + "，总数据条数：" + count + "，耗时：" + (System.currentTimeMillis() - time) / 1000.0 + "秒");
         }
     }

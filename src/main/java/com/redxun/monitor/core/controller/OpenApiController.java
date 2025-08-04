@@ -281,6 +281,19 @@ public class OpenApiController {
         influxDBMoveIotDataService.moveIotData(param);
     }
 
+    /**
+     * 迁移influxDB数据 influxDB->influxDB
+     *
+     * @param param
+     * @return
+     */
+    @ApiOperation(value = "迁移influxDB数据", notes = "迁移iot数据")
+    @PostMapping(value = "/moveInfluxDB", produces = "application/json")
+    public void moveInfluxDB(@RequestBody Map<String, String> param) {
+        influxDBMoveIotDataService.moveInfluxDB(param);
+    }
+
+
     @ApiOperation(value = "查询客流统计数据", notes = "查询客流统计数据")
     @GetMapping("/queryCustomerNumber")
     public JsonResult queryCustomerNumber(String projectId) {

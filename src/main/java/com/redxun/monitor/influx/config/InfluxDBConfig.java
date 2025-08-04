@@ -23,6 +23,9 @@ public class InfluxDBConfig {
     @Value("${influxdb.url}")
     private String influxDbUrl;
 
+    @Value("${influxdb.move.url}")
+    private String influxDbMoveUrl;
+
     @Value("${influxdb.username}")
     private String username;
 
@@ -77,6 +80,35 @@ public class InfluxDBConfig {
             client.connectionPool(new ConnectionPool(maxIdleConnections, keepAliveDuration, TimeUnit.SECONDS));
         }
         InfluxDB influxdb = InfluxDBFactory.connect(influxDbUrl, username, password, client);
+        influxdb.setDatabase(databaseName);
+        return influxdb;
+    }
+
+
+    /**
+     * 迁移数据的连接
+     *
+     * @return
+     */
+    @Bean
+    public InfluxDB influxMoveDB() {
+        OkHttpClient.Builder client = new OkHttpClient.Builder()
+                .connectTimeout(connectTimeout, TimeUnit.SECONDS)
+                .writeTimeout(writeTimeout, TimeUnit.SECONDS)
+                .readTimeout(readTimeout, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(true);
+        //是否启用短连接,实现InfluxDB各节点负载均衡
+        if (isShort) {
+            client.addNetworkInterceptor(chain -> {
+                Request newRequest = chain.request().newBuilder().header("Connection", "close").build();
+                return chain.proceed(newRequest);
+            });
+        }
+        //是否启用连接池
+        if (isPool) {
+            client.connectionPool(new ConnectionPool(maxIdleConnections, keepAliveDuration, TimeUnit.SECONDS));
+        }
+        InfluxDB influxdb = InfluxDBFactory.connect(influxDbMoveUrl, username, password, client);
         influxdb.setDatabase(databaseName);
         return influxdb;
     }

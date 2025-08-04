@@ -96,6 +96,26 @@ public class InfluxDBTemplate {
     }
 
 
+    public void insertMoveBatch(List<String> measurements, List<Long> times, List<Map<String, Object>> fields) {
+        try {
+            List<String> lines = new ArrayList<>();
+            for (int i = 0; i < measurements.size(); i++) {
+                Point.Builder builder = Point.measurement(measurements.get(i));
+                //指定时间戳
+                builder.time(times.get(i), TimeUnit.MILLISECONDS);
+                //设置field
+                builder.fields(fields.get(i));
+                lines.add(builder.build().lineProtocol());
+            }
+            influxDB.write(lines);
+        } catch (Exception e) {
+            log.error("批量插入数据失败", e);
+        } finally {
+            influxDB.close();
+        }
+    }
+
+
     /**
      * 批量插入数据,list中的数据顺序必须一致，数量必须相同
      *
