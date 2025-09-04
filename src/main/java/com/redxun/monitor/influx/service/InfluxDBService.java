@@ -436,25 +436,24 @@ public class InfluxDBService {
      * @param param
      */
     private void processingParam(InfluxDBQueryParam param) {
-        // 定义日期时间格式
-        LocalDateTime now = LocalDateTime.now();
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
-        String formattedDateTime = now.format(formatter);
-
-        // 默认开始时间为-10m
+        // 默认开始时间为
         if (StringUtils.isEmpty(param.getStartTime())) {
             param.setStartTime("now()+7h");
+        } else {
+            //yyyy-MM-ddTHH:mm:00Z
+            param.setStartTime(param.getStartTime().substring(0, 4) + "-" + param.getStartTime().substring(4, 6) + "-" + param.getStartTime().substring(6, 8) + "T" + param.getStartTime().substring(8, 10) + ":" + param.getStartTime().substring(10, 12) + ":00Z");
+            //加上''
+            param.setStartTime("'" + param.getStartTime() + "'");
         }
-        //yyyy-MM-ddTHH:mm:00Z
-        param.setStartTime(param.getStartTime().substring(0, 4) + "-" + param.getStartTime().substring(4, 6) + "-" + param.getStartTime().substring(6, 8) + "T" + param.getStartTime().substring(8, 10) + ":" + param.getStartTime().substring(10, 12) + ":00Z");
-        //加上''
-        param.setStartTime("'" + param.getStartTime() + "'");
+
         // 默认结束时间为当前时间
-        if (StringUtils.isEmpty(param.getEndTime()) || Long.parseLong(param.getEndTime()) > Long.parseLong(formattedDateTime + "00")) {
+        if (StringUtils.isEmpty(param.getEndTime())) {
             param.setEndTime("now()+8h");
+        } else {
+            //转换为yyyy-MM-ddTHH:mm:00Z
+            param.setEndTime(param.getEndTime().substring(0, 4) + "-" + param.getEndTime().substring(4, 6) + "-" + param.getEndTime().substring(6, 8) + "T" + param.getEndTime().substring(8, 10) + ":" + param.getEndTime().substring(10, 12) + ":00Z");
+            param.setEndTime("'" + param.getEndTime() + "'");
         }
-        //转换为yyyy-MM-ddTHH:mm:00Z
-        param.setEndTime(param.getEndTime().substring(0, 4) + "-" + param.getEndTime().substring(4, 6) + "-" + param.getEndTime().substring(6, 8) + "T" + param.getEndTime().substring(8, 10) + ":" + param.getEndTime().substring(10, 12) + ":00Z");
-        param.setEndTime("'" + param.getEndTime() + "'");
+
     }
 }
