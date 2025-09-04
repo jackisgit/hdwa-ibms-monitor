@@ -441,9 +441,9 @@ public class InfluxDBService {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
         String formattedDateTime = now.format(formatter);
 
-        // 默认开始时间为-10m
+        // 默认开始时间
         if (StringUtils.isEmpty(param.getStartTime())) {
-            param.setStartTime(now.minusMinutes(10).format(formatter));
+            param.setStartTime("now()+7h");
         }
         //yyyy-MM-ddTHH:mm:00Z
         param.setStartTime(param.getStartTime().substring(0, 4) + "-" + param.getStartTime().substring(4, 6) + "-" + param.getStartTime().substring(6, 8) + "T" + param.getStartTime().substring(8, 10) + ":" + param.getStartTime().substring(10, 12) + ":00Z");
