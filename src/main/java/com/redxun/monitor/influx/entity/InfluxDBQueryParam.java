@@ -60,6 +60,11 @@ public class InfluxDBQueryParam {
     private String point;
 
     /**
+     * 查询条件值
+     */
+    private String value;
+
+    /**
      * tag
      */
     private String tag;

@@ -18,8 +18,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
-import java.util.*;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ThreadPoolExecutor;
 
 
@@ -61,7 +65,7 @@ public class ParkTimeConfigServiceImpl extends SuperServiceImpl<ParkTimeConfigMa
      * @return
      */
     public List<Map<String, Object>> queryParkTimeDataListByToday(ParkTimeDTO parkTimeDTO) {
-        List<Map<String, Object>> list = new ArrayList<>();
+        List<Map<String, Object>> list = new CopyOnWriteArrayList<>();
         //查询楼层下的停车设备
         JSONArray parkEquipList = queryParkEquipList(parkTimeDTO);
         //查询时段
@@ -89,7 +93,49 @@ public class ParkTimeConfigServiceImpl extends SuperServiceImpl<ParkTimeConfigMa
                     resultMap.put(Constant.LOCAL_NAME, data.get(Constant.LOCAL_NAME));
                     resultMap.put("XX", data.get("XX"));
                     resultMap.put("YY", data.get("YY"));
-                    resultMap.put("parkTime", mapData.get("sum") == null ? 0 : Integer.parseInt(mapData.get("sum").replace(".0","")));
+                    resultMap.put("parkTime", mapData.get("sum") == null ? 0 : Integer.parseInt(mapData.get("sum").replace(".0", "")));
+                    list.add(resultMap);
+                }, influxDBQueryExecutor)).toArray(CompletableFuture[]::new)).join();
+        return list;
+    }
+
+    /**
+     * 查询停车数据列表
+     *
+     * @param parkTimeDTO
+     * @return
+     */
+    public List<Map<String, Object>> queryParkTimeDataListByHistory(ParkTimeDTO parkTimeDTO) {
+        List<Map<String, Object>> list = new CopyOnWriteArrayList<>();
+        //查询楼层下的停车设备
+        JSONArray parkEquipList = queryParkEquipList(parkTimeDTO);
+        //查询时段
+        ParkTimeConfig parkTimeConfig = parkTimeConfigMapper.selectById(parkTimeDTO.getParkTimeConfigId());
+        if (parkTimeConfig == null) {
+            log.warn("未查询到时段配置信息");
+            return list;
+        }
+        String startTime = parkTimeDTO.getStartDate().replace("-", "") + "000000";
+        String endTime = parkTimeDTO.getEndDate().replace("-", "") + "235959";
+
+        CompletableFuture.allOf(parkEquipList.stream()
+                .map(parkEquip -> CompletableFuture.runAsync(() -> {
+                    LinkedHashMap<String, Object> data = (LinkedHashMap) parkEquip;
+                    InfluxDBQueryParam param = new InfluxDBQueryParam();
+                    param.setProjectId(parkTimeDTO.getProjectId());
+                    param.setObjectId((String) data.get(Constant.ID));
+                    param.setStartTime(startTime);
+                    param.setEndTime(endTime);
+                    param.setValue(parkTimeConfig.getId());
+                    Map<String, String> mapData = influxDBService.queryParkTimeHistory(param);
+
+                    Map<String, Object> resultMap = new HashMap<>();
+                    resultMap.put(Constant.ID, data.get(Constant.ID));
+                    resultMap.put(Constant.LOCAL_ID, data.get(Constant.LOCAL_ID));
+                    resultMap.put(Constant.LOCAL_NAME, data.get(Constant.LOCAL_NAME));
+                    resultMap.put("XX", data.get("XX"));
+                    resultMap.put("YY", data.get("YY"));
+                    resultMap.put("parkTime", mapData.get("sum") == null ? 0 : Integer.parseInt(mapData.get("sum").replace(".0", "")));
                     list.add(resultMap);
                 }, influxDBQueryExecutor)).toArray(CompletableFuture[]::new)).join();
         return list;

@@ -56,7 +56,7 @@ public class ParkTimeConfigController extends BaseController<ParkTimeConfig> {
         if (parkTimeDTO.getDateTimeType() == 0) {
             return JsonResult.getSuccessResult(parkTimeConfigService.queryParkTimeDataListByToday(parkTimeDTO));
         } else {
-            return JsonResult.getSuccessResult(parkTimeConfigService.queryParkTimeDataListByToday(parkTimeDTO));
+            return JsonResult.getSuccessResult(parkTimeConfigService.queryParkTimeDataListByHistory(parkTimeDTO));
         }
     }
 
