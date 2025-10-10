@@ -56,7 +56,7 @@ public class CustomerNumberServiceImpl {
     public JSONObject getCustomerNumber(String projectId) {
         Map<String, String> plazaIdMap = configFeignClient.getProjectRelationInfo(projectId);
         if (plazaIdMap == null) {
-            log.error("获取总部客流数据-项目关联信息为空");
+            log.warn("获取总部客流数据-广场代码：{}，项目关联信息为空", projectId);
             return null;
         }
         String timestamp = String.valueOf(System.currentTimeMillis() / 1000);
@@ -65,7 +65,7 @@ public class CustomerNumberServiceImpl {
         OkHttpClient client = new OkHttpClient().newBuilder()
                 .build();
         String url = dataUrl + "?plazaId=" + plazaId + "&appKey=" + appKey + "&sign=" + sign + "&timestamp=" + timestamp;
-        log.warn("获取总部客流数据-请求广场：{}-地址参数：{}", projectId, url);
+        //log.warn("获取总部客流数据-请求广场：{}-地址参数：{}", projectId, url);
         Request request = new Request.Builder()
                 .url(url)
                 .get()
@@ -87,18 +87,21 @@ public class CustomerNumberServiceImpl {
                 for (int i = 0; i < stores.size(); i++) {
                     stayCount += stores.getJSONObject(i).getInteger("stay");
                 }
-                log.warn("获取总部客流数据-广场代码：{}-{}，广场名称：{}，广场当前累计客流量：{}，广场当前滞留人数：{}，店铺当前总滞留人数：{}", projectId, plazaId, name, flow, stay, stayCount);
+                //log.warn("获取总部客流数据-广场代码：{}-{}，广场名称：{}，广场当前累计客流量：{}，广场当前滞留人数：{}，店铺当前总滞留人数：{}", projectId, plazaId, name, flow, stay, stayCount);
                 resData.put("projectId", projectId);
                 resData.put("plazaId", plazaId);
                 resData.put("name", name);
                 resData.put("flow", flow);
                 resData.put("stay", stay);
                 resData.put("stayCount", stayCount);
+                int store_retention = Integer.parseInt(stay) - stayCount;
+                resData.put("store_retention", Math.max(store_retention, 0));
+                resData.put("store_retention_old", store_retention);
             } else {
                 log.error("获取客流数据失败：{}", res);
             }
         } catch (Exception e) {
-            log.error("获取客流数据异常", e);
+            log.error("获取客流数据异常-广场代码：{}", projectId, e);
         }
         return resData;
     }

@@ -28,9 +28,11 @@ import com.redxun.monitor.core.model.EquipListModel;
 import com.redxun.monitor.core.model.PointInfoModel;
 import com.redxun.monitor.feign.SystemDiagramClient;
 import com.redxun.monitor.influx.entity.InfluxDBQueryPageParam;
+import com.redxun.monitor.influx.entity.InfluxDBQueryParam;
 import com.redxun.monitor.util.ConvertUtil;
 import com.redxun.monitor.util.DateConvertUtil;
 import com.redxun.monitor.util.IotDBUtil;
+import com.redxun.monitor.util.RedisUtil;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.streaming.SXSSFSheet;
@@ -87,6 +89,9 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
 
     @Autowired
     private InfluxDBUtil influxDBUtil;
+
+    @Autowired
+    private RedisUtil redisUtil;
 
 
     private static final Joiner JOINER = Joiner.on(":").skipNulls();
@@ -201,6 +206,8 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
         influxDBQueryPageParam.setEndTime(equipListRequestDto.getEndTime());
         influxDBQueryPageParam.setAvgTimeType(equipListRequestDto.getPeriod());
         influxDBQueryPageParam.setSortWay(equipListRequestDto.getSort());
+        //先去掉数据补全
+        //influxDBQueryPageParam.setFillType(0);
 
         JSONArray header = new JSONArray();
         DmpInParam objectParam = new DmpInParam();
@@ -445,7 +452,8 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
                 influxDBQueryPageParam.setStartTime(formattedDateTime);
                 influxDBQueryPageParam.setObjectId(s);
                 influxDBQueryPageParam.setAvgTimeType("15m");
-                List<Map<String, String>> list = influxDBService.queryDataAvgGroupByTime(influxDBQueryPageParam);
+                influxDBQueryPageParam.setTag(queryReportHistoryCurveDto.getClassCode());
+                List<Map<String, String>> list = influxDBService.queryDataAvgGroupByTimeByTag(influxDBQueryPageParam);
                 if (!list.isEmpty()) {
                     data.put(s, list);
                 }
@@ -527,7 +535,7 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
             list = influxDBService.queryDataAvgGroupByTime(influxDBQueryPageParam);
             for (Map<String, String> map : list) {
                 map.put("signData", map.get("temp"));
-                map.put("time", map.get("time").substring(0,16));
+                map.put("time", map.get("time").substring(0, 16));
             }
         } catch (Exception e) {
             log.error("查询influxDB指定楼层历史温度（无温控广场）失败", e);
@@ -816,6 +824,8 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
     public void queryDmp() {
         Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
         if (CollectionUtil.isNotEmpty(projectMap)) {
+            LocalDateTime now = LocalDateTime.now();
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmm");
             for (Map.Entry<String, String> entry : projectMap.entrySet()) {
                 String projectId = entry.getKey();
                 Map<String, Object> dmpPointMap = systemDiagramClient.getIotParam(projectId);
@@ -830,7 +840,12 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
                                     String[] split = deviceId.split("\\.");
                                     if (split.length == 4) {
                                         List<String> property = (List<String>) pointMap.get(deviceId);
-                                        size += iotDBUtil.queryDmpData(deviceId, property);
+                                        InfluxDBQueryParam param = new InfluxDBQueryParam();
+                                        param.setStartTime(now.minusMinutes(60).format(formatter));
+                                        param.setProjectId(projectId);
+                                        param.setPointList(property);
+                                        param.setObjectId(deviceId.substring(deviceId.lastIndexOf(".") + 1));
+                                        size += influxDBService.queryColumnCount(param);
                                         redisTemplate.opsForValue().set(JOINER.join("DMP_POINT", projectId, classCode), size);
                                     }
                                 }
@@ -851,7 +866,7 @@ public class InfluxDBReportFormCommonServiceImpl extends ServiceImpl<ReportFormC
         if (StringUtils.isEmpty(projectId)) {
             return JsonResult.Fail("projectId不能为空");
         }
-        Set<String> keys = redisTemplate.keys(JOINER.join("DMP_POINT", projectId, "*"));
+        Set<String> keys = redisUtil.scan(JOINER.join("DMP_POINT", projectId, "*"));
         Map<String, Integer> map = new HashMap<>(16);
         if (!CollectionUtils.isEmpty(keys)) {
             for (String key : keys) {

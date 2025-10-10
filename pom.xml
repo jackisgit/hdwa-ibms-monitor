@@ -4,23 +4,23 @@
     <parent>
         <groupId>com.redxun</groupId>
         <artifactId>jpaas-ibms</artifactId>
-        <version>6.7.0-SNAPSHOT</version>
+        <version>6.7.1-SNAPSHOT</version>
     </parent>
 
     <packaging>jar</packaging>
     <artifactId>hdwa-ibms-monitor</artifactId>
-    <version>6.7.0-SNAPSHOT</version>
+    <version>6.7.1-SNAPSHOT</version>
     <description>综合服务</description>
-    <name>hdwa-ibms-monitor6.7.0-SNAPSHOT</name>
+    <name>hdwa-ibms-monitor6.7.1-SNAPSHOT</name>
 
     <properties>
-        <revision>6.7.0-SNAPSHOT</revision>
+        <revision>6.7.1-SNAPSHOT</revision>
         <!--依赖输出目录-->
-        <output.dependence.file.path>../release/lib/</output.dependence.file.path>
+        <output.dependence.file.path>./release/lib/</output.dependence.file.path>
         <!--jar输出目录-->
-        <output.jar.file.path>../release/fastjar/</output.jar.file.path>
+        <output.jar.file.path>./release/fastjar/</output.jar.file.path>
         <!--配置文件输出目录-->
-        <output.resource.file.path>../release/conf/jpaas/user/</output.resource.file.path>
+        <output.resource.file.path>./release/conf/jpaas/user/</output.resource.file.path>
     </properties>
 
 
@@ -221,7 +221,7 @@
         <dependency>
             <groupId>com.hdwa</groupId>
             <artifactId>hdwa-core-common</artifactId>
-            <version>1.0.0</version>
+            <version>1.2.0</version>
         </dependency>
 
         <dependency>

@@ -65,11 +65,11 @@ public class OpenApiController {
     @Autowired
     private EnergyQuotaDataServiceImpl energyQuotaDataService;
 
-    @Value("${useInfluxDB}")
-    private boolean useInfluxDB;
-
     @Autowired
     private CustomerNumberServiceImpl customerNumberService;
+
+    @Value("${useInfluxDB}")
+    private boolean useInfluxDB;
 
     /**
      * 查询专业-系统类型-逻辑编组
@@ -277,15 +277,26 @@ public class OpenApiController {
      */
     @ApiOperation(value = "迁移iot数据", notes = "迁移iot数据")
     @PostMapping(value = "/moveIotData", produces = "application/json")
-    public JsonResult moveIotData(@RequestBody Map<String, String> param) {
+    public void moveIotData(@RequestBody Map<String, String> param) {
         influxDBMoveIotDataService.moveIotData(param);
-        return JsonResult.Success();
     }
+
+    /**
+     * 迁移influxDB数据 influxDB->influxDB
+     *
+     * @param param
+     * @return
+     */
+    @ApiOperation(value = "迁移influxDB数据", notes = "迁移iot数据")
+    @PostMapping(value = "/moveInfluxDB", produces = "application/json")
+    public void moveInfluxDB(@RequestBody Map<String, String> param) {
+        influxDBMoveIotDataService.moveInfluxDB(param);
+    }
+
 
     @ApiOperation(value = "查询客流统计数据", notes = "查询客流统计数据")
     @GetMapping("/queryCustomerNumber")
     public JsonResult queryCustomerNumber(String projectId) {
         return JsonResult.Success().setData(customerNumberService.getCustomerNumber(projectId));
-
     }
 }

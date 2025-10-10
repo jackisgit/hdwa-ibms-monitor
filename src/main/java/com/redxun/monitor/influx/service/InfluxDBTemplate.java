@@ -1,5 +1,6 @@
 package com.redxun.monitor.influx.service;
 
+import com.ibm.icu.math.BigDecimal;
 import lombok.extern.slf4j.Slf4j;
 import org.influxdb.InfluxDB;
 import org.influxdb.dto.Point;
@@ -95,6 +96,26 @@ public class InfluxDBTemplate {
     }
 
 
+    public void insertMoveBatch(List<String> measurements, List<Long> times, List<Map<String, Object>> fields) {
+        try {
+            List<String> lines = new ArrayList<>();
+            for (int i = 0; i < measurements.size(); i++) {
+                Point.Builder builder = Point.measurement(measurements.get(i));
+                //指定时间戳
+                builder.time(times.get(i), TimeUnit.SECONDS);
+                //设置field
+                builder.fields(fields.get(i));
+                lines.add(builder.build().lineProtocol());
+            }
+            influxDB.write(lines);
+        } catch (Exception e) {
+            log.error("批量插入数据失败", e);
+        } finally {
+            influxDB.close();
+        }
+    }
+
+
     /**
      * 批量插入数据,list中的数据顺序必须一致，数量必须相同
      *
@@ -111,7 +132,7 @@ public class InfluxDBTemplate {
                 //指定时间戳
                 builder.time(times.get(i), TimeUnit.MILLISECONDS);
                 //设置field
-                builder.addField(fields.get(i), Float.parseFloat(values.get(i)));
+                builder.addField(fields.get(i), new BigDecimal(values.get(i)).setScale(2, BigDecimal.ROUND_HALF_UP).doubleValue());
                 lines.add(builder.build().lineProtocol());
             }
             influxDB.write(lines);
@@ -142,7 +163,7 @@ public class InfluxDBTemplate {
                 //指定索引
                 builder.tag(tags.get(i));
                 //设置field
-                builder.addField(fields.get(i), Float.parseFloat(values.get(i)));
+                builder.addField(fields.get(i), new BigDecimal(values.get(i)).setScale(2, BigDecimal.ROUND_HALF_UP).doubleValue());
                 lines.add(builder.build().lineProtocol());
             }
             influxDB.write(lines);
@@ -182,5 +203,36 @@ public class InfluxDBTemplate {
             influxDB.close();
         }
         return results;
+    }
+
+
+    /**
+     * 查询有数据的点位集合
+     *
+     * @param sql 查询语句
+     * @return
+     */
+    public List<String> queryColumn(String sql) {
+        try {
+            QueryResult queryResult = influxDB.query(new Query(sql));
+            if (queryResult.getResults() != null && queryResult.getResults().get(0).getSeries() != null) {
+                QueryResult.Series serial = queryResult.getResults().get(0).getSeries().get(0);
+                List<String> columns = serial.getColumns();
+                List<String> columnsToValue = new ArrayList<>();
+                serial.getValues().forEach(value -> {
+                    for (int i = 0; i < columns.size(); i++) {
+                        if (value.get(i) != null) {
+                            columnsToValue.add(columns.get(i));
+                        }
+                    }
+                });
+                return columnsToValue;
+            }
+        } catch (Exception e) {
+            log.error("查询InfluxDb数据失败-sql:{}", sql, e);
+        } finally {
+            influxDB.close();
+        }
+        return new ArrayList<>();
     }
 }

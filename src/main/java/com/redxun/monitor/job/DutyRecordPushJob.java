@@ -42,7 +42,7 @@ public class DutyRecordPushJob extends IJobHandler {
         JSONArray jsonArray = handoverShiftService.queryDutyRecordList();
         jsonArray.forEach(json -> {
             log.info("推送DMP交接班数据为{}", JSONObject.toJSON(json));
-            kafkaXinkeProducer.send("huiyun3_anjian_RandCdata", json);
+            //kafkaXinkeProducer.send("huiyun3_anjian_RandCdata", json);
             kafkaXinkeCloudProducer.send("huiyun3_anjian_RandCdata", json);
         });
     }

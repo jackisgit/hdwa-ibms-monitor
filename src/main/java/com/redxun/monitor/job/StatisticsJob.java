@@ -1,0 +1,44 @@
+package com.redxun.monitor.job;
+
+import com.redxun.monitor.core.service.StatisticsServiceImpl;
+import com.xxl.job.core.handler.IJobHandler;
+import com.xxl.job.core.handler.annotation.XxlJob;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+@Slf4j
+@Component
+public class StatisticsJob extends IJobHandler {
+
+    @Autowired
+    private StatisticsServiceImpl statisticsService;
+
+    private final ExecutorService executorService = Executors.newFixedThreadPool(1);
+
+    @Override
+    @XxlJob("reloadData")
+    public void execute() {
+        log.warn("-------------------开始刷新数据-----------------");
+
+        // 项目信息
+        executorService.submit(() -> {
+            statisticsService.basicInfo(1);
+        });
+
+        // 客流统计
+        statisticsService.passengerFlow(1);
+        // 环境品质
+        statisticsService.environmentalQualityData(1);
+        // 加载使用率数据
+        statisticsService.environmentalQualityProject();
+        statisticsService.systemStatusProject();
+        statisticsService.equipmentFault();
+        statisticsService.queryEnergyQuotaData();
+
+        log.warn("-------------------刷新数据结束-----------------");
+    }
+}
