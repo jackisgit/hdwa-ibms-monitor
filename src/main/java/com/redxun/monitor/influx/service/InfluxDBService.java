@@ -17,6 +17,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadPoolExecutor;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * @author abao
@@ -31,6 +33,10 @@ public class InfluxDBService {
 
     @Autowired
     private ThreadPoolExecutor influxDBQueryExecutor;
+
+    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ISO_ZONED_DATE_TIME.withZone(ZoneId.of("Asia/Shanghai"));
+
+    private static final Pattern FIELD_PREFIX_PATTERN = Pattern.compile("^(mean_|last_|first_|max_|sum_)");
 
     /**
      * 查询最后一条数据
@@ -287,6 +293,58 @@ public class InfluxDBService {
 
 
     /**
+     * 查询停车时长统计
+     *
+     * @param param
+     * @return
+     */
+    public Map<String, String> queryParkTime(InfluxDBQueryParam param) {
+        processingParam(param);
+        // 拼接sql
+        StringBuffer sql = new StringBuffer();
+        sql.append("select sum(isOccupy)*5");
+        sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
+
+        if (StringUtils.isNotBlank(param.getStartTime())) {
+            sql.append(" where time>=").append(param.getStartTime());
+        }
+        if (StringUtils.isNotBlank(param.getEndTime())) {
+            sql.append(" and time<=").append(param.getEndTime());
+        }
+        log.warn("操作sql----{}", sql);
+        List<Map<String, String>> res = processingData(param, sql);
+        return res.size() == 0 ? new HashMap<>() : res.get(0);
+    }
+
+    /**
+     * 查询停车时长统计
+     *
+     * @param param
+     * @return
+     */
+    public Map<String, String> queryParkTimeHistory(InfluxDBQueryParam param) {
+        processingParam(param);
+        // 拼接sql
+        StringBuffer sql = new StringBuffer();
+        sql.append("select sum(isOccupy)");
+        sql.append(" from ").append(param.getProjectId()).append("_parkTimeData");
+
+        if (StringUtils.isNotBlank(param.getStartTime())) {
+            sql.append(" where time>=").append(param.getStartTime());
+        }
+        if (StringUtils.isNotBlank(param.getEndTime())) {
+            sql.append(" and time<=").append(param.getEndTime());
+        }
+        sql.append(" and id='").append(param.getObjectId()).append("'");
+        sql.append(" and timeTypeId='").append(param.getValue()).append("'");
+
+        log.warn("操作sql----{}", sql);
+        List<Map<String, String>> res = processingData(param, sql);
+        return res.size() == 0 ? new HashMap<>() : res.get(0);
+    }
+
+
+    /**
      * 查询最新数据按tags
      *
      * @param param
@@ -393,39 +451,43 @@ public class InfluxDBService {
         if (resData == null || resData.size() == 0) {
             return new ArrayList<>();
         }
-        //处理返回时间格式
-        if (param.getResultTimeType() == 0) {
-            DateTimeFormatter formatter = DateTimeFormatter.ISO_ZONED_DATE_TIME.withZone(ZoneId.of("Asia/Shanghai"));
-            for (Map<String, String> resDatum : resData) {
-                // 使用 DateTimeFormatter 解析字符串为 ZonedDateTime
-                ZonedDateTime zonedDateTime = ZonedDateTime.parse(resDatum.get("time"), formatter);
-                // 将 ZonedDateTime 转换为 Instant
-                Instant instant = zonedDateTime.toInstant();
-                long time = instant.toEpochMilli();
-                resDatum.put("time", String.valueOf(time));
-            }
-        } else if (param.getResultTimeType() == 1) {
-            for (Map<String, String> resDatum : resData) {
-                resDatum.put("time", resDatum.get("time").replace("T", " ").replace("Z", ""));
-            }
-        }
-
-        //使用函数操作全部列时，列名会带上前缀如：mean_tempOutI，last_tempOutI 需要去掉
-        for (Map<String, String> resDatum : resData) {
-            List<String> keysToRemove = new ArrayList<>();
-            Map<String, String> newEntries = new HashMap<>(16);
-
-            for (String key : resDatum.keySet()) {
-                if (key.contains("mean_") || key.contains("last_")) {
-                    newEntries.put(key.replaceFirst("mean_", "").replace("last_", ""), resDatum.get(key));
-                    keysToRemove.add(key);
+        // 遍历处理每条数据记录
+        for (Map<String, String> record : resData) {
+            // 1. 处理时间字段格式
+            String originalTime = record.get("time");
+            if (originalTime != null) {
+                if (param.getResultTimeType() == 0) {
+                    ZonedDateTime zonedDateTime = ZonedDateTime.parse(originalTime, TIME_FORMATTER);
+                    long timestamp = zonedDateTime.toInstant().toEpochMilli();
+                    record.put("time", String.valueOf(timestamp));
+                } else if (param.getResultTimeType() == 1) {
+                    record.put("time", originalTime.replace("T", " ").replace("Z", ""));
                 }
             }
-            // 添加新键值对并删除旧键
-            resDatum.putAll(newEntries);
-            for (String key : keysToRemove) {
-                resDatum.remove(key);
+
+            // 2. 处理字段内容
+            Map<String, String> modifiedFields = new HashMap<>();
+            Iterator<Map.Entry<String, String>> iterator = record.entrySet().iterator();
+
+            while (iterator.hasNext()) {
+                Map.Entry<String, String> entry = iterator.next();
+                String key = entry.getKey();
+                String value = entry.getValue();
+
+                if (key == null || "time".equals(key)) {
+                    continue;
+                }
+
+                // 2.1 处理字段前缀
+                String newKey;
+                Matcher matcher = FIELD_PREFIX_PATTERN.matcher(key);
+                if (matcher.find()) {
+                    newKey = matcher.replaceFirst("");
+                    modifiedFields.put(newKey, value);
+                    iterator.remove();
+                }
             }
+            record.putAll(modifiedFields);
         }
         return resData;
     }
