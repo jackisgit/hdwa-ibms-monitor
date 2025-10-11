@@ -18,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,12 +75,15 @@ public class ParkTimeConfigServiceImpl extends SuperServiceImpl<ParkTimeConfigMa
             log.warn("未查询到时段配置信息");
             return list;
         }
+        //默认时间就是今天
+        parkTimeDTO.setStartDate(LocalDate.now().toString());
+        parkTimeDTO.setEndDate(LocalDate.now().toString());
 
         String startTime = parkTimeDTO.getStartDate().replace("-", "") + parkTimeConfig.getStartTime().replace(":", "");
         String endTime;
         //跨天的时间段，只查询到今天最后时间
         if (parkTimeConfig.getStrideDayFlag() == 1) {
-            endTime = parkTimeDTO.getEndDate().replace("-", "") + "23:59";
+            endTime = parkTimeDTO.getEndDate().replace("-", "") + "2359";
         } else {
             endTime = parkTimeDTO.getEndDate().replace("-", "") + parkTimeConfig.getEndTime().replace(":", "");
         }
