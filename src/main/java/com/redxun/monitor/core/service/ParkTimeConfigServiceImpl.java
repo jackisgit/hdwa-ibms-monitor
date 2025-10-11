@@ -74,8 +74,16 @@ public class ParkTimeConfigServiceImpl extends SuperServiceImpl<ParkTimeConfigMa
             log.warn("未查询到时段配置信息");
             return list;
         }
+
         String startTime = parkTimeDTO.getStartDate().replace("-", "") + parkTimeConfig.getStartTime().replace(":", "");
-        String endTime = parkTimeDTO.getEndDate().replace("-", "") + parkTimeConfig.getEndTime().replace(":", "");
+        String endTime;
+        //跨天的时间段，只查询到今天最后时间
+        if (parkTimeConfig.getStrideDayFlag() == 1) {
+            endTime = parkTimeDTO.getEndDate().replace("-", "") + "23:59";
+        } else {
+            endTime = parkTimeDTO.getEndDate().replace("-", "") + parkTimeConfig.getEndTime().replace(":", "");
+        }
+
 
         CompletableFuture.allOf(parkEquipList.stream()
                 .map(parkEquip -> CompletableFuture.runAsync(() -> {

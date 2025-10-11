@@ -62,6 +62,12 @@ public class ParkTimeConfig extends BaseExtEntity<String> implements Serializabl
     @TableField(value = "sort_")
     private Integer sort;
 
+    /***
+     * 跨天标识 0正常 1跨天
+     */
+    @TableField(value = "stride_day_flag_")
+    private Integer strideDayFlag;
+
 
     @Override
     public String getPkId() {
