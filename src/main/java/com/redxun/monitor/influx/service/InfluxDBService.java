@@ -311,7 +311,7 @@ public class InfluxDBService {
         if (StringUtils.isNotBlank(param.getEndTime())) {
             sql.append(" and time<=").append(param.getEndTime());
         }
-        log.warn("操作sql----{}", sql);
+        //log.warn("操作sql----{}", sql);
         List<Map<String, String>> res = processingData(param, sql);
         return res.size() == 0 ? new HashMap<>() : res.get(0);
     }
@@ -338,7 +338,7 @@ public class InfluxDBService {
         sql.append(" and id='").append(param.getObjectId()).append("'");
         sql.append(" and timeTypeId='").append(param.getValue()).append("'");
 
-        log.warn("操作sql----{}", sql);
+        //log.warn("操作sql----{}", sql);
         List<Map<String, String>> res = processingData(param, sql);
         return res.size() == 0 ? new HashMap<>() : res.get(0);
     }

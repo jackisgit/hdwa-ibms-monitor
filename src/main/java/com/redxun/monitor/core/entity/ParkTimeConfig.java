@@ -49,6 +49,13 @@ public class ParkTimeConfig extends BaseExtEntity<String> implements Serializabl
     @TableField(value = "end_time_")
     private String endTime;
 
+
+    /***
+     * 时间类型(1通用时间2其它时间)
+     */
+    @TableField(value = "time_type_")
+    private Integer timeType;
+
     /***
      * 序号
      */

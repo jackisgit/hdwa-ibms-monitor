@@ -178,7 +178,7 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
         try {
             JsonResult data = weatherClient.getWeatherInfo(param);
             if (data == null || data.getData() == null || data.getCode() == 500) {
-                log.error("调用中台天气区间接口失败，projectId：" + param.getProjectId() + "，resData：" + data);
+                log.error("调用中台天气区间接口失败，projectId：" + param.getJdProjectId() + "，resData：" + data);
                 return JsonResult.Fail("调用中台天气区间接口失败");
             }
             List<HashMap<String, Object>> listData = (List<HashMap<String, Object>>) data.getData();
