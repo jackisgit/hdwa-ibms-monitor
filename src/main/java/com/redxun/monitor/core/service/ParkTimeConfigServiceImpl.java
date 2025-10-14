@@ -65,16 +65,14 @@ public class ParkTimeConfigServiceImpl extends SuperServiceImpl<ParkTimeConfigMa
      * @param parkTimeDTO
      * @return
      */
-    public List<Map<String, Object>> queryParkTimeDataListByToday(ParkTimeDTO parkTimeDTO) {
+    public Map<String, Object> queryParkTimeDataListByToday(ParkTimeDTO parkTimeDTO) {
         List<Map<String, Object>> list = new CopyOnWriteArrayList<>();
+
         //查询楼层下的停车设备
         JSONArray parkEquipList = queryParkEquipList(parkTimeDTO);
         //查询时段
         ParkTimeConfig parkTimeConfig = parkTimeConfigMapper.selectById(parkTimeDTO.getParkTimeConfigId());
-        if (parkTimeConfig == null) {
-            log.warn("未查询到时段配置信息");
-            return list;
-        }
+
         //默认时间就是今天
         parkTimeDTO.setStartDate(LocalDate.now().toString());
         parkTimeDTO.setEndDate(LocalDate.now().toString());
@@ -87,7 +85,6 @@ public class ParkTimeConfigServiceImpl extends SuperServiceImpl<ParkTimeConfigMa
         } else {
             endTime = parkTimeDTO.getEndDate().replace("-", "") + parkTimeConfig.getEndTime().replace(":", "");
         }
-
 
         CompletableFuture.allOf(parkEquipList.stream()
                 .map(parkEquip -> CompletableFuture.runAsync(() -> {
@@ -108,7 +105,22 @@ public class ParkTimeConfigServiceImpl extends SuperServiceImpl<ParkTimeConfigMa
                     resultMap.put("parkTime", mapData.get("sum") == null ? 0 : Integer.parseInt(mapData.get("sum").replace(".0", "")));
                     list.add(resultMap);
                 }, influxDBQueryExecutor)).toArray(CompletableFuture[]::new)).join();
-        return list;
+
+        //最大值
+        int maxValue = list.stream()
+                .mapToInt(r -> Integer.parseInt(r.get("parkTime").toString()))
+                .max()
+                .orElse(0);
+        //最小值
+        int minValue = list.stream()
+                .mapToInt(r -> Integer.parseInt(r.get("parkTime").toString()))
+                .min()
+                .orElse(0);
+        Map<String, Object> map = new HashMap<>();
+        map.put("maxParkTime", maxValue);
+        map.put("minParkTime", minValue);
+        map.put("list", list);
+        return map;
     }
 
     /**
@@ -117,16 +129,13 @@ public class ParkTimeConfigServiceImpl extends SuperServiceImpl<ParkTimeConfigMa
      * @param parkTimeDTO
      * @return
      */
-    public List<Map<String, Object>> queryParkTimeDataListByHistory(ParkTimeDTO parkTimeDTO) {
+    public Map<String, Object> queryParkTimeDataListByHistory(ParkTimeDTO parkTimeDTO) {
         List<Map<String, Object>> list = new CopyOnWriteArrayList<>();
         //查询楼层下的停车设备
         JSONArray parkEquipList = queryParkEquipList(parkTimeDTO);
         //查询时段
         ParkTimeConfig parkTimeConfig = parkTimeConfigMapper.selectById(parkTimeDTO.getParkTimeConfigId());
-        if (parkTimeConfig == null) {
-            log.warn("未查询到时段配置信息");
-            return list;
-        }
+
         String startTime = parkTimeDTO.getStartDate().replace("-", "") + "000000";
         String endTime = parkTimeDTO.getEndDate().replace("-", "") + "235959";
 
@@ -150,7 +159,23 @@ public class ParkTimeConfigServiceImpl extends SuperServiceImpl<ParkTimeConfigMa
                     resultMap.put("parkTime", mapData.get("sum") == null ? 0 : Integer.parseInt(mapData.get("sum").replace(".0", "")));
                     list.add(resultMap);
                 }, influxDBQueryExecutor)).toArray(CompletableFuture[]::new)).join();
-        return list;
+
+        //最大值
+        int maxValue = list.stream()
+                .mapToInt(r -> Integer.parseInt(r.get("parkTime").toString()))
+                .max()
+                .orElse(0);
+        //最小值
+        int minValue = list.stream()
+                .mapToInt(r -> Integer.parseInt(r.get("parkTime").toString()))
+                .min()
+                .orElse(0);
+        Map<String, Object> map = new HashMap<>();
+        map.put("maxParkTime", maxValue);
+        map.put("minParkTime", minValue);
+        map.put("list", list);
+
+        return map;
     }
 
 
