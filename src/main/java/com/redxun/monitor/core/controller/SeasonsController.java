@@ -1,5 +1,6 @@
 package com.redxun.monitor.core.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.entity.JsonResult;
 import com.redxun.monitor.core.entity.Seasons;
@@ -31,7 +32,7 @@ public class SeasonsController {
      */
     @GetMapping("/queryList")
     public JsonResult<List<Seasons>> queryList() {
-        return JsonResult.Success().setData(seasonsService.list());
+        return JsonResult.Success().setData(seasonsService.list(new QueryWrapper<Seasons>().lambda().orderByAsc(Seasons::getSort)));
     }
 
 }
