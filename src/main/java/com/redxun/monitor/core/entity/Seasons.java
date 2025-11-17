@@ -51,7 +51,6 @@ public class Seasons extends BaseExtEntity<String> implements Serializable {
     @TableField(value = "VALID_")
     private Integer valid;
 
-
     /***
      * 排序
      */
