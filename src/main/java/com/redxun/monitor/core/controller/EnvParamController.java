@@ -18,7 +18,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/monitor/core/envParam")
 @Api(tags = "环境参数")
-@ClassDefine(title = "季节表", alias = "EnvParamController", path = "/monitor/core/envParam", packages = "core", packageName = "环境配置")
+@ClassDefine(title = "环境参数", alias = "EnvParamController", path = "/monitor/core/envParam", packages = "core", packageName = "环境配置")
 public class EnvParamController {
 
     @Autowired

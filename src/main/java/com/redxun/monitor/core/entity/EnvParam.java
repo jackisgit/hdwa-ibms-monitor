@@ -35,7 +35,7 @@ public class EnvParam extends BaseExtEntity<String> implements Serializable {
     private String name;
 
     /***
-     * 参数名称（temperature / co2）
+     * 参数类型（temperature / co2）
      */
     @TableField(value = "PARAM_TYPE_")
     private String paramType;
