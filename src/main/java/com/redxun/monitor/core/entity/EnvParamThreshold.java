@@ -29,10 +29,23 @@ public class EnvParamThreshold extends BaseExtEntity<String> implements Serializ
     private String id;
 
     /***
+     * 名称
+     */
+    @TableField(value = "NAME_")
+    private String name;
+
+    /***
      * 环境参数ID（关联 w_env_param）
      */
     @TableField(value = "PARAM_ID_")
     private String paramId;
+
+
+    /***
+     * 环境参数类型
+     */
+    @TableField(value = "PARAM_TYPE_")
+    private String paramType;
 
     /***
      * 阈值类型（low_limit / standard_min / standard_max / high_limit / comfortable_max / high_limit / extra_high）

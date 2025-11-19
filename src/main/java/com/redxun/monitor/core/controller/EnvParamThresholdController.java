@@ -44,4 +44,14 @@ public class EnvParamThresholdController {
         return JsonResult.Success().setData(envParamThresholdService.queryThresholdBySeason(projectId));
     }
 
+    /**
+     * 根据类型查询环境标准阈值
+     *
+     * @return
+     */
+    @GetMapping("/queryThresholdByType")
+    public JsonResult<List<EnvParamThreshold>> queryThresholdByType(@RequestParam @NotBlank(message = "请输入类型") String type) {
+        return JsonResult.Success().setData(envParamThresholdService.queryThresholdByType(type));
+    }
+
 }
