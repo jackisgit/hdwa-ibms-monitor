@@ -60,4 +60,14 @@ public class EnvParamThresholdServiceImpl extends SuperServiceImpl<EnvParamThres
         return envParamThresholdMapper.selectList(new QueryWrapper<EnvParamThreshold>().lambda().eq(EnvParamThreshold::getParamId, envParam.getId()).orderByAsc(EnvParamThreshold::getSort));
     }
 
+    /**
+     * 查询指定类型的阈值
+     *
+     * @param type
+     * @return
+     */
+    public List<EnvParamThreshold> queryThresholdByType(String type) {
+        return envParamThresholdMapper.selectList(new QueryWrapper<EnvParamThreshold>().lambda().eq(EnvParamThreshold::getParamType, type).orderByAsc(EnvParamThreshold::getSort));
+    }
+
 }
