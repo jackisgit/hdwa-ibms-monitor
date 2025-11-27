@@ -50,33 +50,23 @@ public class TemplateGroupController extends BaseController<TemplateGroup> {
         ));
     }
 
-    @ApiOperation(value = "新增或修改分组", notes = "新增或修改分组")
+    @ApiOperation(value = "新增分组", notes = "新增分组")
     @PostMapping("/add")
-    public JsonResult<?> addOrUpdate(@RequestBody TemplateGroup templateGroup) {
-        //查询最大排序号
-        TemplateGroup maxSort = templateGroupService.getOne(new QueryWrapper<TemplateGroup>().
-                lambda()
-                .and(wrapper -> wrapper
-                        .eq(TemplateGroup::getProjectId, "0")
-                        .or()
-                        .eq(TemplateGroup::getProjectId, templateGroup.getProjectId())
-                )
-                .orderByDesc(TemplateGroup::getSort).last("limit 1"));
-        templateGroup.setSort(maxSort == null ? 1 : maxSort.getSort() + 1);
-        return new JsonResult<>().setData(templateGroupService.saveOrUpdate(templateGroup));
+    public JsonResult<?> add(@RequestBody TemplateGroup templateGroup) {
+        return templateGroupService.addGroup(templateGroup);
     }
 
 
-    @ApiOperation(value = "新增或修改分组", notes = "新增或修改分组")
+    @ApiOperation(value = "修改分组", notes = "修改分组")
     @PostMapping("/update")
     public JsonResult<?> update(@RequestBody TemplateGroup templateGroup) {
-        if (templateGroup.getId() != null) {
-            TemplateGroup serviceOne = templateGroupService.getOne(new QueryWrapper<TemplateGroup>().lambda().eq(TemplateGroup::getId, templateGroup.getId()));
-            if (!serviceOne.getProjectId().equals(templateGroup.getProjectId())) {
-                return JsonResult.getErrorResult("只能修改本项目分组");
-            }
-        }
-        return new JsonResult<>().setData(templateGroupService.saveOrUpdate(templateGroup));
+        return templateGroupService.updateGroup(templateGroup);
+    }
+
+    @ApiOperation(value = "删除分组", notes = "删除分组")
+    @PostMapping("/delete")
+    public JsonResult<?> delete(@RequestBody TemplateGroup templateGroup) {
+        return templateGroupService.deleteGroup(templateGroup);
     }
 
 
