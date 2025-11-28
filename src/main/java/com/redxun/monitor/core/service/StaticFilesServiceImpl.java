@@ -98,17 +98,58 @@ public class StaticFilesServiceImpl extends SuperServiceImpl<StaticFilesMapper, 
         if (StringUtils.isEmpty(projectId)) {
             return JsonResult.Fail("项目id不可为空!");
         }
-        Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
-        String plazaId = projectMap.get(projectId);
-        if (!StringUtils.isEmpty(plazaId)) {
-            List<XjwbwotDat> lists = staticFilesMapper.queryEngineInfo(plazaId);
-            if (null != lists && lists.size() > 0) {
-                return JsonResult.Success().setData(lists.get(0));
+
+        //针对鄂尔多斯两个工程信息化数据，定制功能合并数据
+        if ("Pj2023000891".equals(projectId)) {
+            List<XjwbwotDat> lists1 = staticFilesMapper.queryEngineInfo("1001820");
+            List<XjwbwotDat> lists2 = staticFilesMapper.queryEngineInfo("1007226");
+
+            if (CollectionUtil.isNotEmpty(lists1) && CollectionUtil.isNotEmpty(lists2)) {
+                XjwbwotDat xjwbwotDat = lists1.get(0);
+                XjwbwotDat xjwbwotDat2 = lists2.get(0);
+
+                // 合并两个对象：只合并 int/Integer 类型字段，其它字段保留第一个对象的值
+                try {
+                    Class<?> clazz = XjwbwotDat.class;
+                    for (java.lang.reflect.Field field : clazz.getDeclaredFields()) {
+                        field.setAccessible(true);
+
+                        // 排除指定字段
+                        if ("xjwbwotDataid".equals(field.getName()) || "plazaid".equals(field.getName())) {
+                            continue;
+                        }
+
+                        Object value1 = field.get(xjwbwotDat);
+                        Object value2 = field.get(xjwbwotDat2);
+
+                        // 只处理 Integer/int 类型
+                        if (value1 instanceof Integer && value2 instanceof Integer) {
+                            Integer v1 = (Integer) value1;
+                            Integer v2 = (Integer) value2;
+                            field.set(xjwbwotDat, v1 + v2);
+                        }
+                    }
+                } catch (Exception e) {
+                    log.error("合并工程信息化数据失败", e);
+                }
+                return JsonResult.Success().setData(xjwbwotDat);
             } else {
                 return JsonResult.Fail("工程信息化数据为空");
             }
+
+        } else {
+            Map<String, String> projectMap = configFeignClient.getProjectRelationMap();
+            String plazaId = projectMap.get(projectId);
+            if (!StringUtils.isEmpty(plazaId)) {
+                List<XjwbwotDat> lists = staticFilesMapper.queryEngineInfo(plazaId);
+                if (null != lists && lists.size() > 0) {
+                    return JsonResult.Success().setData(lists.get(0));
+                } else {
+                    return JsonResult.Fail("工程信息化数据为空");
+                }
+            }
+            return JsonResult.Fail("项目id映射关系数据为空");
         }
-        return JsonResult.Fail("项目id映射关系数据为空");
     }
 
     /***
