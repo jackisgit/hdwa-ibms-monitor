@@ -2,24 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.redxun.monitor.core.mapper.TemplateInfoMapper">
 
-    <resultMap id="TemplateInfo" type="com.redxun.monitor.core.entity.TemplateInfo">
-        <id property="id" column="ID_" jdbcType="VARCHAR"/>
-        <result property="analyseParams" column="ANALYSE_PARAMS_" jdbcType="VARCHAR"/>
-        <result property="companyId" column="COMPANY_ID_" jdbcType="VARCHAR"/>
-        <result property="createBy" column="CREATE_BY_" jdbcType="VARCHAR"/>
-        <result property="createDepId" column="CREATE_DEP_ID_" jdbcType="VARCHAR"/>
-        <result property="createTime" column="CREATE_TIME_" jdbcType="TIMESTAMP"/>
-        <result property="groupId" column="GROUP_ID_" jdbcType="NUMERIC"/>
-        <result property="name" column="NAME_" jdbcType="VARCHAR"/>
-        <result property="projectId" column="PROJECT_ID_" jdbcType="VARCHAR"/>
-        <result property="sort" column="SORT_" jdbcType="NUMERIC"/>
-        <result property="tenantId" column="TENANT_ID_" jdbcType="VARCHAR"/>
-        <result property="type" column="TYPE_" jdbcType="NUMERIC"/>
-        <result property="updateBy" column="UPDATE_BY_" jdbcType="VARCHAR"/>
-        <result property="updateTime" column="UPDATE_TIME_" jdbcType="TIMESTAMP"/>
-        <result property="valid" column="VALID_" jdbcType="NUMERIC"/>
-    </resultMap>
-
 
     <select id="query" resultType="com.redxun.monitor.core.entity.TemplateInfo" parameterType="java.util.Map">
         select

@@ -16,17 +16,21 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.redxun.common.base.entity.BaseExtEntity;
+import com.redxun.monitor.core.dto.TemplateObjectDTO;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
+
+import java.util.List;
 
 
 @Setter
 @Getter
 @Accessors(chain = true)
-@TableName(value = "w_template_info")
+@TableName(value = "w_template_info", autoResultMap = true)
 public class TemplateInfo extends BaseExtEntity<java.lang.String> {
 
     @JsonCreator
@@ -42,8 +46,14 @@ public class TemplateInfo extends BaseExtEntity<java.lang.String> {
     /**
      * 分析参数
      */
-    @TableField(value = "ANALYSE_PARAMS_")
-    private String analyseParams;
+/*    @TableField(value = "ANALYSE_PARAMS_")
+    private String analyseParams;*/
+
+    /**
+     * 分析参数list
+     */
+    @TableField(value = "ANALYSE_PARAMS_", typeHandler = JacksonTypeHandler.class)
+    private List<TemplateObjectDTO> analyseParams;
 
     /**
      * 分组id

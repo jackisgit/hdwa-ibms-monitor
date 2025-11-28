@@ -22,6 +22,8 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 
+import java.util.List;
+
 
 @Setter
 @Getter
@@ -49,6 +51,9 @@ public class TemplateGroup extends BaseExtEntity<java.lang.Integer> {
     //有效状态
     @TableField(value = "VALID_")
     private Short valid;
+
+    @TableField(exist = false)
+    private List<TemplateInfo> templateInfoList;
 
 
     @Override

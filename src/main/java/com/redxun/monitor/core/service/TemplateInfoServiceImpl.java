@@ -2,6 +2,7 @@ package com.redxun.monitor.core.service;
 
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.service.impl.SuperServiceImpl;
@@ -12,13 +13,20 @@ import com.redxun.core.entity.DmpResult;
 import com.redxun.core.entity.GroupProjectParam;
 import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.core.feign.DmpFeignClient;
+import com.redxun.core.util.common.StringUtils;
+import com.redxun.monitor.core.dto.DataSourceDTO;
+import com.redxun.monitor.core.dto.TemplateObjectDTO;
+import com.redxun.monitor.core.dto.TemplatePointDTO;
+import com.redxun.monitor.core.entity.TemplateGroup;
 import com.redxun.monitor.core.entity.TemplateInfo;
 import com.redxun.monitor.core.mapper.TemplateInfoMapper;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * [数据分析-模版信息]业务服务类
@@ -35,10 +43,103 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
     @Resource
     private DmpFeignClient dmpFeignClient;
 
+    @Resource
+    private TemplateGroupServiceImpl templateGroupService;
+
     @Override
     public BaseDao<TemplateInfo> getRepository() {
         return templateInfoMapper;
     }
+
+
+    /**
+     * 新增模版
+     *
+     * @param templateInfo
+     * @return
+     */
+    public Object addTemplate(TemplateInfo templateInfo) {
+        //查询最大排序号
+        TemplateInfo maxSort = this.getOne(new QueryWrapper<TemplateInfo>().
+                lambda()
+                .eq(TemplateInfo::getProjectId, templateInfo.getProjectId())
+                .orderByDesc(TemplateInfo::getSort).last("limit 1"));
+        templateInfo.setSort(maxSort == null ? 1 : maxSort.getSort() + 1);
+        return this.save(templateInfo);
+    }
+
+
+    /**
+     * 查询模版列表
+     *
+     * @param templateInfo
+     * @return
+     */
+    public Object queryTemplateList(TemplateInfo templateInfo) {
+        //分组列表
+        List<TemplateGroup> groupList = templateGroupService.list(new QueryWrapper<TemplateGroup>()
+                .lambda()
+                .and(wrapper -> wrapper
+                        .eq(TemplateGroup::getProjectId, "0")
+                        .or()
+                        .eq(TemplateGroup::getProjectId, templateInfo.getProjectId())
+                )
+                .orderByAsc(TemplateGroup::getSort)
+        );
+
+        //模版列表
+        List<TemplateInfo> templateInfoList = this.list(new QueryWrapper<TemplateInfo>()
+                .lambda()
+                .eq(TemplateInfo::getProjectId, templateInfo.getProjectId())
+                .like(StringUtils.isNotEmpty(templateInfo.getName()), TemplateInfo::getName, templateInfo.getName())
+                .eq(templateInfo.getGroupId() != null && templateInfo.getGroupId() != -1, TemplateInfo::getGroupId, templateInfo.getGroupId())
+                .isNull(templateInfo.getGroupId() != null && templateInfo.getGroupId() == -1, TemplateInfo::getGroupId)
+                .eq(StringUtils.isNotEmpty(templateInfo.getType()), TemplateInfo::getType, templateInfo.getType())
+                .eq(StringUtils.isNotEmpty(templateInfo.getCreateBy()), TemplateInfo::getCreateBy, templateInfo.getCreateBy())
+                .orderByAsc(TemplateInfo::getSort)
+        );
+
+        //分组列表匹配模版（没有分组的归类到“未分组”）
+        Map<Integer, List<TemplateInfo>> templateGroupMap = templateInfoList.stream()
+                .collect(Collectors.groupingBy(t ->
+                        StringUtils.isEmpty(t.getGroupId()) ? -1 : t.getGroupId()
+                ));
+
+        List<JSONObject> result = new ArrayList<>();
+
+        // 处理已有分组
+        for (TemplateGroup group : groupList) {
+            if (templateGroupMap.get(group.getId()) == null) {
+                continue;
+            }
+
+            JSONObject groupJson = new JSONObject();
+            groupJson.put("groupId", group.getId());
+            groupJson.put("groupName", group.getName());
+            groupJson.put("templateList", templateGroupMap.getOrDefault(group.getId(), new ArrayList<>()));
+            result.add(groupJson);
+        }
+
+        // 处理未分组数据
+        if (templateGroupMap.get(-1) != null) {
+            JSONObject unGroupJson = new JSONObject();
+            unGroupJson.put("groupId", -1);
+            unGroupJson.put("groupName", "未分组");
+            unGroupJson.put("templateList", templateGroupMap.get(-1));
+            result.add(unGroupJson);
+        }
+
+        return result;
+    }
+
+    public Object updateTemplate(TemplateInfo templateInfo) {
+        return "";
+    }
+
+    public Object deleteTemplate(TemplateInfo templateInfo) {
+        return "";
+    }
+
 
     /**
      * 查询模块树下的设备类型列表
@@ -98,13 +199,12 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
 
 
     /**
-     * 查询设备列表
+     * 查询对象列表
      *
      * @param params
      * @return
      */
-    public Object queryEquipmentList(Map<String, String> params) {
-        // 构造请求参数
+    public Object queryObjectList(Map<String, String> params) {
         DmpInParam dmpInParam = new DmpInParam();
         dmpInParam.setProjectId(params.get(CommonConstant.PROJECT_ID));
         JSONObject condition = new JSONObject();
@@ -116,24 +216,23 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
         DmpResult<JSONArray> jsonArrayDmpResult = dmpFeignClient.listObjectDataFeign(dmpInParam);
 
         JSONArray sourceArray = jsonArrayDmpResult.getData();
-        JSONArray resultArray = new JSONArray();
+        List<TemplateObjectDTO> list = new ArrayList<>();
 
         if (sourceArray != null) {
             for (int i = 0; i < sourceArray.size(); i++) {
                 JSONObject src = sourceArray.getJSONObject(i);
-                JSONObject target = new JSONObject();
-                //只保留指定字段
-                target.put(CommonConstant.ID, src.get(CommonConstant.ID));
-                target.put(CommonConstant.LOCAL_ID, src.get(CommonConstant.LOCAL_ID));
-                target.put(CommonConstant.LOCAL_NAME, src.get(CommonConstant.LOCAL_NAME));
-                target.put(CommonConstant.IBMS_CLASS_CODE, src.get(CommonConstant.IBMS_CLASS_CODE));
-                target.put(CommonConstant.IBMS_SCENE_CODE, src.get(CommonConstant.IBMS_SCENE_CODE));
-                target.put(CommonConstant.CLASS_CODE, src.get(CommonConstant.CLASS_CODE));
-                target.put(CommonConstant.PROJECT_ID, src.get(CommonConstant.PROJECT_ID));
-                resultArray.add(target);
+                TemplateObjectDTO templateObjectDTO = new TemplateObjectDTO();
+                templateObjectDTO.setLocalName(src.getString(CommonConstant.LOCAL_NAME));
+                templateObjectDTO.setIbmsSceneCode(src.getString(CommonConstant.IBMS_SCENE_CODE));
+                templateObjectDTO.setClassCode(src.getString(CommonConstant.CLASS_CODE));
+                templateObjectDTO.setIbmsClassCode(src.getString(CommonConstant.IBMS_CLASS_CODE));
+                templateObjectDTO.setId(src.getString(CommonConstant.ID));
+                templateObjectDTO.setLocalId(src.getString(CommonConstant.LOCAL_ID));
+                templateObjectDTO.setProjectId(src.getString(CommonConstant.PROJECT_ID));
+                list.add(templateObjectDTO);
             }
         }
-        return resultArray;
+        return list;
     }
 
     /**
@@ -153,23 +252,24 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
         DmpResult<JSONArray> jsonArrayDmpResult = this.dmpFeignClient.listPointDefinerFeign(dmpInParam);
 
         JSONArray sourceArray = jsonArrayDmpResult.getData();
-        JSONArray resultArray = new JSONArray();
+        List<TemplatePointDTO> list = new ArrayList<>();
 
         if (sourceArray != null) {
             for (int i = 0; i < sourceArray.size(); i++) {
                 JSONObject src = sourceArray.getJSONObject(i);
-                JSONObject target = new JSONObject();
-                //只保留指定字段
-                target.put(CommonConstant.ID, src.get(CommonConstant.ID));
-                target.put("code", src.get("code"));
-                target.put(CommonConstant.NAME_STR, src.get(CommonConstant.NAME_STR));
-                target.put(CommonConstant.CLASS_CODE, src.get(CommonConstant.CLASS_CODE));
-                target.put(CommonConstant.PROJECT_ID, src.get(CommonConstant.PROJECT_ID));
-                target.put("dataSource", src.get("dataSource"));
-                target.put("dataType", src.get("dataType"));
-                resultArray.add(target);
+                TemplatePointDTO templatePointDTO = new TemplatePointDTO();
+                templatePointDTO.setId(src.getString(CommonConstant.ID));
+                templatePointDTO.setCode(src.getString("code"));
+                templatePointDTO.setName(src.getString(CommonConstant.NAME_STR));
+                templatePointDTO.setDataType(src.getString("dataType"));
+                templatePointDTO.setProjectId(src.getString(CommonConstant.PROJECT_ID));
+                templatePointDTO.setClassCode(src.getString(CommonConstant.CLASS_CODE));
+                templatePointDTO.setUnit(src.getString("unit"));
+                templatePointDTO.setDataSource(src.get("dataSource") == null ? null : src.getJSONArray("dataSource").toJavaList(DataSourceDTO.class));
+
+                list.add(templatePointDTO);
             }
         }
-        return resultArray;
+        return list;
     }
 }

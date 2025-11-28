@@ -10,6 +10,7 @@ import com.redxun.web.controller.BaseController;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.poi.ss.formula.functions.T;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -36,6 +37,32 @@ public class TemplateInfoController extends BaseController<TemplateInfo> {
         return "数据分析-模版信息";
     }
 
+
+    @ApiOperation(value = "添加模版", notes = "添加模版")
+    @PostMapping("/addTemplate")
+    public JsonResult<?> addTemplate(@RequestBody TemplateInfo templateInfo) {
+        return new JsonResult<>().setData(templateInfoService.addTemplate(templateInfo));
+    }
+
+    @ApiOperation(value = "查询模版列表", notes = "查询模版列表")
+    @PostMapping("/queryTemplateList")
+    public JsonResult<?> queryTemplateList(@RequestBody TemplateInfo templateInfo) {
+        return new JsonResult<>().setData(templateInfoService.queryTemplateList(templateInfo));
+    }
+
+    @ApiOperation(value = "修改模版", notes = "修改模版")
+    @PostMapping("/updateTemplate")
+    public JsonResult<?> updateTemplate(@RequestBody TemplateInfo templateInfo) {
+        return new JsonResult<>().setData(templateInfoService.updateTemplate(templateInfo));
+    }
+
+    @ApiOperation(value = "删除模版", notes = "删除模版")
+    @PostMapping("/deleteTemplate")
+    public JsonResult<?> deleteTemplate(@RequestBody TemplateInfo templateInfo) {
+        return new JsonResult<>().setData(templateInfoService.deleteTemplate(templateInfo));
+    }
+
+
     @ApiOperation(value = "查询模块设备树列表", notes = "查询模块设备树列表")
     @GetMapping("/queryModelEquipmentTreeList")
     public JsonResult<?> queryModelEquipmentTreeList(@RequestParam String projectId) {
@@ -48,13 +75,13 @@ public class TemplateInfoController extends BaseController<TemplateInfo> {
         return new JsonResult<>().setData(templateInfoService.queryModelSystemTreeList(projectId));
     }
 
-    @ApiOperation(value = "查询设备列表", notes = "查询设备列表")
-    @PostMapping("/queryEquipmentList")
+    @ApiOperation(value = "查询对象列表", notes = "查询设备列表")
+    @PostMapping("/queryObjectList")
     public JsonResult<?> queryEquipmentList(@RequestBody Map<String, String> params) {
-        return new JsonResult<>().setData(templateInfoService.queryEquipmentList(params));
+        return new JsonResult<>().setData(templateInfoService.queryObjectList(params));
     }
 
-    @ApiOperation(value = "查询点位列表", notes = "查询点位列表")
+    @ApiOperation(value = "查询对象点位列表", notes = "查询对象点位列表")
     @PostMapping("/queryPointList")
     public JsonResult<?> queryPointList(@RequestBody Map<String, String> params) {
         return new JsonResult<>().setData(templateInfoService.queryPointList(params));
