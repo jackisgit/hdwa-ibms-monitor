@@ -132,12 +132,27 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
         return result;
     }
 
+    /**
+     * 修改模版
+     *
+     * @param templateInfo
+     * @return
+     */
     public Object updateTemplate(TemplateInfo templateInfo) {
-        return "";
+        if (templateInfo.getGroupId() == null || templateInfo.getGroupId() == -1) {
+            templateInfo.setGroupId(null);
+        }
+        return this.update(templateInfo);
     }
 
-    public Object deleteTemplate(TemplateInfo templateInfo) {
-        return "";
+    /**
+     * 删除模版
+     *
+     * @param id
+     * @return
+     */
+    public Object deleteTemplate(String id) {
+        return this.removeById(id);
     }
 
 

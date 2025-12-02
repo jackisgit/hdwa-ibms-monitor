@@ -10,7 +10,6 @@ import com.redxun.web.controller.BaseController;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.poi.ss.formula.functions.T;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
@@ -50,6 +49,12 @@ public class TemplateInfoController extends BaseController<TemplateInfo> {
         return new JsonResult<>().setData(templateInfoService.queryTemplateList(templateInfo));
     }
 
+    @ApiOperation(value = "查询模版详情", notes = "查询模版详情")
+    @GetMapping("/queryTemplate")
+    public JsonResult<?> queryTemplate(@RequestParam String id) {
+        return new JsonResult<>().setData(templateInfoService.getById(id));
+    }
+
     @ApiOperation(value = "修改模版", notes = "修改模版")
     @PostMapping("/updateTemplate")
     public JsonResult<?> updateTemplate(@RequestBody TemplateInfo templateInfo) {
@@ -57,9 +62,9 @@ public class TemplateInfoController extends BaseController<TemplateInfo> {
     }
 
     @ApiOperation(value = "删除模版", notes = "删除模版")
-    @PostMapping("/deleteTemplate")
-    public JsonResult<?> deleteTemplate(@RequestBody TemplateInfo templateInfo) {
-        return new JsonResult<>().setData(templateInfoService.deleteTemplate(templateInfo));
+    @GetMapping("/deleteTemplate")
+    public JsonResult<?> deleteTemplate(@RequestParam String id) {
+        return new JsonResult<>().setData(templateInfoService.deleteTemplate(id));
     }
 
 
