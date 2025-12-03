@@ -55,6 +55,13 @@ public class TemplateInfoController extends BaseController<TemplateInfo> {
         return new JsonResult<>().setData(templateInfoService.getById(id));
     }
 
+    @ApiOperation(value = "查询模版分析参数", notes = "查询模版分析参数")
+    @GetMapping("/queryTemplateAnalyseParams")
+    public JsonResult<?> queryTemplateAnalyseParams(@RequestParam String id) {
+        return new JsonResult<>().setData(templateInfoService.queryTemplateAnalyseParams(id));
+    }
+
+
     @ApiOperation(value = "修改模版", notes = "修改模版")
     @PostMapping("/updateTemplate")
     public JsonResult<?> updateTemplate(@RequestBody TemplateInfo templateInfo) {

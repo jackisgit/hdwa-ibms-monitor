@@ -44,12 +44,6 @@ public class TemplateInfo extends BaseExtEntity<java.lang.String> {
     private String id;
 
     /**
-     * 分析参数
-     */
-/*    @TableField(value = "ANALYSE_PARAMS_")
-    private String analyseParams;*/
-
-    /**
      * 分析参数list
      */
     @TableField(value = "ANALYSE_PARAMS_", typeHandler = JacksonTypeHandler.class)

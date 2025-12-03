@@ -12,6 +12,7 @@ public class TemplateObjectDTO {
     private String localName;
     private String ibmsSceneCode;
     private String classCode;
+    private String className;
     private String ibmsClassCode;
     private String id;
     private String localId;

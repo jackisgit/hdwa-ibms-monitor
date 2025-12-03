@@ -3,6 +3,8 @@ package com.redxun.monitor.core.service;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.redxun.common.base.db.BaseDao;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.service.impl.SuperServiceImpl;
@@ -20,13 +22,18 @@ import com.redxun.monitor.core.dto.TemplatePointDTO;
 import com.redxun.monitor.core.entity.TemplateGroup;
 import com.redxun.monitor.core.entity.TemplateInfo;
 import com.redxun.monitor.core.mapper.TemplateInfoMapper;
+import com.redxun.monitor.influx.service.InfluxDBService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * [数据分析-模版信息]业务服务类
@@ -45,6 +52,12 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
 
     @Resource
     private TemplateGroupServiceImpl templateGroupService;
+
+    @Resource
+    private InfluxDBService influxDBService;
+
+    @Autowired
+    private ThreadPoolExecutor influxDBQueryExecutor;
 
     @Override
     public BaseDao<TemplateInfo> getRepository() {
@@ -157,6 +170,60 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
 
 
     /**
+     * 查询模版分析参数
+     *
+     * @param id
+     * @return
+     */
+    public Object queryTemplateAnalyseParams(String id) {
+        TemplateInfo templateInfo = this.getById(id);
+        List<TemplateObjectDTO> templateObjectDTOS = convertAnalyseParams(templateInfo.getAnalyseParams());
+
+        // 按 classCode 分组
+        Map<String, List<TemplateObjectDTO>> grouped = templateObjectDTOS.stream()
+                .collect(Collectors.groupingBy(TemplateObjectDTO::getClassCode));
+
+        List<Map<String, Object>> result = new ArrayList<>();
+
+        grouped.forEach((classCode, devices) -> {
+
+            // 1. 收集所有设备的 pointList
+            List<TemplatePointDTO> allPoints = devices.stream()
+                    .flatMap(d -> {
+                        List<TemplatePointDTO> pl = d.getPointList();
+                        return pl == null ? Stream.empty() : pl.stream();
+                    })
+                    .collect(Collectors.toList());
+
+            // 2. 去掉每个设备的原 pointList
+            devices.forEach(d -> d.setPointList(null));
+
+            // 3. 合并点位列表 + 去重(code 去重)
+            List<TemplatePointDTO> pointList = allPoints.stream()
+                    .collect(Collectors.collectingAndThen(
+                            Collectors.toMap(
+                                    TemplatePointDTO::getCode,   // 按 code 去重
+                                    p -> p,
+                                    (p1, p2) -> p1               // 冲突时保留第一个
+                            ),
+                            m -> new ArrayList<>(m.values())
+                    ));
+
+            // 4. 组装 Map 返回
+            Map<String, Object> groupMap = new HashMap<>();
+            groupMap.put("classCode", classCode);
+            groupMap.put("className", devices.get(0).getClassName());
+            groupMap.put("deviceList", devices);
+            groupMap.put("pointList", pointList);
+
+            result.add(groupMap);
+        });
+
+        return result;
+    }
+
+
+    /**
      * 查询模块树下的设备类型列表
      *
      * @param projectId
@@ -240,6 +307,7 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
                 templateObjectDTO.setLocalName(src.getString(CommonConstant.LOCAL_NAME));
                 templateObjectDTO.setIbmsSceneCode(src.getString(CommonConstant.IBMS_SCENE_CODE));
                 templateObjectDTO.setClassCode(src.getString(CommonConstant.CLASS_CODE));
+                templateObjectDTO.setClassName(src.getString("aliasName"));
                 templateObjectDTO.setIbmsClassCode(src.getString(CommonConstant.IBMS_CLASS_CODE));
                 templateObjectDTO.setId(src.getString(CommonConstant.ID));
                 templateObjectDTO.setLocalId(src.getString(CommonConstant.LOCAL_ID));
@@ -287,4 +355,28 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
         }
         return list;
     }
+
+    public List<TemplateObjectDTO> convertAnalyseParams(Object rawData) {
+        ObjectMapper mapper = new ObjectMapper();
+
+        try {
+            // 1. 先序列化成 JSON 字符串
+            String json = mapper.writeValueAsString(rawData);
+
+            // 2. 再反序列化成 List<TemplateObjectDTO>
+            List<TemplateObjectDTO> list = mapper.readValue(
+                    json,
+                    new TypeReference<List<TemplateObjectDTO>>() {
+                    }
+            );
+
+            return list;
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return new ArrayList<>();
+        }
+    }
+
+
 }
