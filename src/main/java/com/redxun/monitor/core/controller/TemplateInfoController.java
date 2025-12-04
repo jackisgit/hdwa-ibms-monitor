@@ -4,6 +4,7 @@ package com.redxun.monitor.core.controller;
 import com.redxun.common.annotation.ClassDefine;
 import com.redxun.common.base.db.BaseService;
 import com.redxun.common.base.entity.JsonResult;
+import com.redxun.monitor.core.dto.TemplateAnalyseDataDTO;
 import com.redxun.monitor.core.entity.TemplateInfo;
 import com.redxun.monitor.core.service.TemplateInfoServiceImpl;
 import com.redxun.web.controller.BaseController;
@@ -59,6 +60,13 @@ public class TemplateInfoController extends BaseController<TemplateInfo> {
     @GetMapping("/queryTemplateAnalyseParams")
     public JsonResult<?> queryTemplateAnalyseParams(@RequestParam String id) {
         return new JsonResult<>().setData(templateInfoService.queryTemplateAnalyseParams(id));
+    }
+
+
+    @ApiOperation(value = "查询分析数据", notes = "查询分析数据")
+    @PostMapping("/queryTemplateAnalyseData")
+    public JsonResult<?> queryTemplateAnalyseData(@RequestBody TemplateAnalyseDataDTO analyseDataDTO) {
+        return new JsonResult<>().setData(templateInfoService.queryTemplateAnalyseData(analyseDataDTO));
     }
 
 

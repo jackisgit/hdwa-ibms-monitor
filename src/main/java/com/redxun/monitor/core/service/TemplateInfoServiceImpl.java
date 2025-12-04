@@ -3,6 +3,7 @@ package com.redxun.monitor.core.service;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.redxun.common.base.db.BaseDao;
@@ -17,12 +18,15 @@ import com.redxun.core.feign.ConfigFeignClient;
 import com.redxun.core.feign.DmpFeignClient;
 import com.redxun.core.util.common.StringUtils;
 import com.redxun.monitor.core.dto.DataSourceDTO;
+import com.redxun.monitor.core.dto.TemplateAnalyseDataDTO;
 import com.redxun.monitor.core.dto.TemplateObjectDTO;
 import com.redxun.monitor.core.dto.TemplatePointDTO;
 import com.redxun.monitor.core.entity.TemplateGroup;
 import com.redxun.monitor.core.entity.TemplateInfo;
 import com.redxun.monitor.core.mapper.TemplateInfoMapper;
+import com.redxun.monitor.influx.entity.InfluxDBQueryParam;
 import com.redxun.monitor.influx.service.InfluxDBService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -31,6 +35,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -38,6 +43,7 @@ import java.util.stream.Stream;
 /**
  * [数据分析-模版信息]业务服务类
  */
+@Slf4j
 @Service
 public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper, TemplateInfo> implements BaseService<TemplateInfo> {
 
@@ -213,13 +219,112 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
             Map<String, Object> groupMap = new HashMap<>();
             groupMap.put("classCode", classCode);
             groupMap.put("className", devices.get(0).getClassName());
-            groupMap.put("deviceList", devices);
+            groupMap.put("objectList", devices);
             groupMap.put("pointList", pointList);
 
             result.add(groupMap);
         });
 
         return result;
+    }
+
+    /**
+     * 查询模版分析数据
+     *
+     * @param analyseDataDTO
+     * @return
+     */
+    public Object queryTemplateAnalyseData(TemplateAnalyseDataDTO analyseDataDTO) {
+        String startDate = analyseDataDTO.getStartTime() + "000000";
+        String endDate = analyseDataDTO.getEndTime() + "235959";
+        String projectId = analyseDataDTO.getProjectId();
+        String precision = analyseDataDTO.getPrecision();
+
+
+        List<Map<String, Object>> objectList = new ArrayList<>();
+        List<CompletableFuture<Void>> projectFutureList = new ArrayList<>();
+
+        List<String> pointCodeList = analyseDataDTO.getPointList().stream().map(TemplatePointDTO::getCode).collect(Collectors.toList());
+        // 查询数据
+        analyseDataDTO.getObjectList().forEach(objectDTO -> {
+            CompletableFuture<Void> projectFuture = CompletableFuture.runAsync(() -> {
+                objectDTO.setPointList(new ArrayList<>());
+                //每次查询一个点位的数据
+                List<Map<String, Object>> objectData = new ArrayList<>();
+                analyseDataDTO.getPointList().forEach(pointDTO -> {
+                    InfluxDBQueryParam influxDBQueryParam = new InfluxDBQueryParam();
+                    influxDBQueryParam.setPoint(pointDTO.getCode());
+                    influxDBQueryParam.setObjectId(objectDTO.getId());
+                    influxDBQueryParam.setProjectId(projectId);
+                    influxDBQueryParam.setStartTime(startDate);
+                    influxDBQueryParam.setEndTime(endDate);
+                    influxDBQueryParam.setAvgTimeType(precision);
+                    influxDBQueryParam.setResultTimeType(1);
+                    List<Map<String, String>> list = influxDBService.queryData(influxDBQueryParam);
+
+                    if (CollectionUtils.isNotEmpty(pointDTO.getDataSource())) {
+                        Map<String, String> dictMap = parseDictConfig(pointDTO.getDataSource());
+                        list.forEach(data -> {
+                            String originalValue = data.get(pointDTO.getCode());
+                            String normalizedValue = normalizeNumber(originalValue);
+                            // 转换显示值
+                            data.put(pointDTO.getCode(), dictMap.getOrDefault(normalizedValue, originalValue));
+                        });
+                    }
+
+                    Map<String,Object> pointMap = new HashMap<>();
+                    pointMap.put("dataList", list);
+                    pointMap.put("code", pointDTO.getCode());
+                    pointMap.put("name", pointDTO.getName());
+                    pointMap.put("unit", pointDTO.getUnit());
+                    objectData.add(pointMap);
+
+                    //objectDTO.getPointList().add(pointDTO);
+                });
+
+                Map<String,Object> objectMap = new HashMap<>();
+                objectMap.put("id", objectDTO.getId());
+                objectMap.put("localName", objectDTO.getLocalName());
+                objectMap.put("classCode", objectDTO.getClassCode());
+                objectMap.put("className", objectDTO.getClassName());
+
+                objectMap.put("pointList", objectData);
+                objectList.add(objectMap);
+            }, influxDBQueryExecutor);
+            projectFutureList.add(projectFuture);
+        });
+        CompletableFuture.allOf(projectFutureList.toArray(new CompletableFuture[0])).join();
+
+        return objectList;
+    }
+
+    // 数字标准化方法（统一处理0.0和0等格式）
+    private String normalizeNumber(String value) {
+        try {
+            // 统一转为Double再去除无效小数位
+            double num = Double.parseDouble(value);
+            if (num == (long) num) {
+                return String.format("%d", (long) num); // 整数格式
+            }
+            return String.format("%.1f", num); // 保留一位小数
+        } catch (Exception e) {
+            return value; // 非数字保持原样
+        }
+    }
+
+    /**
+     * 解析字典配置
+     *
+     * @param dataSource
+     * @return
+     */
+    private Map<String, String> parseDictConfig(List<DataSourceDTO> dataSource) {
+        return dataSource.stream()
+                .collect(Collectors.toMap(
+                        DataSourceDTO::getCode,
+                        DataSourceDTO::getName,
+                        (a, b) -> a
+                ));
     }
 
 
