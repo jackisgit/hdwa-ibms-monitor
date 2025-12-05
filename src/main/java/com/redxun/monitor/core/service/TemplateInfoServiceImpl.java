@@ -3,7 +3,6 @@ package com.redxun.monitor.core.service;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.baomidou.mybatisplus.core.toolkit.CollectionUtils;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.redxun.common.base.db.BaseDao;
@@ -27,10 +26,15 @@ import com.redxun.monitor.core.mapper.TemplateInfoMapper;
 import com.redxun.monitor.influx.entity.InfluxDBQueryParam;
 import com.redxun.monitor.influx.service.InfluxDBService;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -240,62 +244,280 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
         String projectId = analyseDataDTO.getProjectId();
         String precision = analyseDataDTO.getPrecision();
 
-
         List<Map<String, Object>> objectList = new ArrayList<>();
         List<CompletableFuture<Void>> projectFutureList = new ArrayList<>();
-
-        List<String> pointCodeList = analyseDataDTO.getPointList().stream().map(TemplatePointDTO::getCode).collect(Collectors.toList());
-        // 查询数据
-        analyseDataDTO.getObjectList().forEach(objectDTO -> {
-            CompletableFuture<Void> projectFuture = CompletableFuture.runAsync(() -> {
-                objectDTO.setPointList(new ArrayList<>());
-                //每次查询一个点位的数据
-                List<Map<String, Object>> objectData = new ArrayList<>();
-                analyseDataDTO.getPointList().forEach(pointDTO -> {
+        //日查询实时数据
+        if (analyseDataDTO.getDateType() == 1) {
+            //点位列表
+            List<String> pointCodeList = analyseDataDTO.getPointList().stream().map(TemplatePointDTO::getCode).collect(Collectors.toList());
+            analyseDataDTO.getObjectList().forEach(objectDTO -> {
+                CompletableFuture<Void> projectFuture = CompletableFuture.runAsync(() -> {
+                    //一次查询多个点数据
                     InfluxDBQueryParam influxDBQueryParam = new InfluxDBQueryParam();
-                    influxDBQueryParam.setPoint(pointDTO.getCode());
+                    influxDBQueryParam.setPointList(pointCodeList);
                     influxDBQueryParam.setObjectId(objectDTO.getId());
                     influxDBQueryParam.setProjectId(projectId);
                     influxDBQueryParam.setStartTime(startDate);
                     influxDBQueryParam.setEndTime(endDate);
                     influxDBQueryParam.setAvgTimeType(precision);
                     influxDBQueryParam.setResultTimeType(1);
+                    influxDBQueryParam.setFillType(0);
                     List<Map<String, String>> list = influxDBService.queryData(influxDBQueryParam);
+                    //拆分每个点位的数据
+                    List<Map<String, Object>> pointDataList = new ArrayList<>();
+                    for (TemplatePointDTO pointDTO : analyseDataDTO.getPointList()) {
+                        String code = pointDTO.getCode();
 
-                    if (CollectionUtils.isNotEmpty(pointDTO.getDataSource())) {
-                        Map<String, String> dictMap = parseDictConfig(pointDTO.getDataSource());
-                        list.forEach(data -> {
-                            String originalValue = data.get(pointDTO.getCode());
-                            String normalizedValue = normalizeNumber(originalValue);
-                            // 转换显示值
-                            data.put(pointDTO.getCode(), dictMap.getOrDefault(normalizedValue, originalValue));
-                        });
+                        // 提取该点位的所有数据
+                        List<Map<String, String>> singlePointList = list.stream()
+                                .filter(m -> m.containsKey(code))
+                                .map(m -> {
+                                    Map<String, String> filtered = new HashMap<>();
+                                    filtered.put(code, m.get(code));       // 当前点位的值
+                                    filtered.put("time", m.get("time"));   // 保留时间字段
+                                    return filtered;
+                                })
+                                .collect(Collectors.toList());
+                        // 如果是枚举类型，需要字典翻译
+                        if (("ENUM".equals(pointDTO.getDataType()) || "BOOLEAN".equals(pointDTO.getDataType())) && pointDTO.getDataSource() != null) {
+                            Map<String, String> dictMap = parseDictConfig(pointDTO.getDataSource());
+
+                            singlePointList.forEach(data -> {
+                                String originalValue = data.get(code);
+                                String normalizedValue = normalizeNumber(originalValue);
+                                data.put(code, dictMap.getOrDefault(normalizedValue, originalValue));
+                            });
+                        }
+
+                        // 封装返回结构
+                        Map<String, Object> pointMap = new HashMap<>();
+                        pointMap.put("code", pointDTO.getCode());
+                        pointMap.put("name", pointDTO.getName());
+                        pointMap.put("unit", pointDTO.getUnit());
+                        pointMap.put("dataType", pointDTO.getDataType());
+                        pointMap.put("dataList", singlePointList);
+
+                        pointDataList.add(pointMap);
                     }
 
-                    Map<String,Object> pointMap = new HashMap<>();
-                    pointMap.put("dataList", list);
-                    pointMap.put("code", pointDTO.getCode());
-                    pointMap.put("name", pointDTO.getName());
-                    pointMap.put("unit", pointDTO.getUnit());
-                    objectData.add(pointMap);
+                    // 将拆分好的数据放入 objectList
+                    Map<String, Object> objectMap = new HashMap<>();
+                    objectMap.put("id", objectDTO.getId());
+                    objectMap.put("localName", objectDTO.getLocalName());
+                    objectMap.put("classCode", objectDTO.getClassCode());
+                    objectMap.put("className", objectDTO.getClassName());
+                    objectMap.put("pointList", pointDataList);
 
-                    //objectDTO.getPointList().add(pointDTO);
-                });
+                    objectList.add(objectMap);
+                }, influxDBQueryExecutor);
+                projectFutureList.add(projectFuture);
+            });
+            CompletableFuture.allOf(projectFutureList.toArray(new CompletableFuture[0])).join();
+        }
+        //月，年查询汇总数据
+        else {
+            //枚举类型
+            List<String> enumPointCodeList = analyseDataDTO.getPointList().stream().filter(pointDTO -> "ENUM".equals(pointDTO.getDataType()) || "BOOLEAN".equals(pointDTO.getDataType())).map(TemplatePointDTO::getCode).collect(Collectors.toList());
+            //数值类型
+            List<String> numberPointCodeList = analyseDataDTO.getPointList().stream().filter(pointDTO -> "DOUBLE".equals(pointDTO.getDataType()) || "INTEGER".equals(pointDTO.getDataType())).map(TemplatePointDTO::getCode).collect(Collectors.toList());
 
-                Map<String,Object> objectMap = new HashMap<>();
-                objectMap.put("id", objectDTO.getId());
-                objectMap.put("localName", objectDTO.getLocalName());
-                objectMap.put("classCode", objectDTO.getClassCode());
-                objectMap.put("className", objectDTO.getClassName());
+            //枚举类型和数值类型统计方式不同
+            analyseDataDTO.getObjectList().forEach(objectDTO -> {
+                CompletableFuture<Void> projectFuture = CompletableFuture.runAsync(() -> {
+                    InfluxDBQueryParam influxDBQueryParam = new InfluxDBQueryParam();
+                    List<Map<String, Object>> pointDataList = new ArrayList<>();
 
-                objectMap.put("pointList", objectData);
-                objectList.add(objectMap);
-            }, influxDBQueryExecutor);
-            projectFutureList.add(projectFuture);
-        });
-        CompletableFuture.allOf(projectFutureList.toArray(new CompletableFuture[0])).join();
+                    //数值类型，按天统计最大值，最小值，平均值
+                    if (CollectionUtils.isNotEmpty(numberPointCodeList)) {
+                        influxDBQueryParam.setPointList(numberPointCodeList);
+                        influxDBQueryParam.setObjectId(objectDTO.getId());
+                        influxDBQueryParam.setProjectId(projectId);
+                        influxDBQueryParam.setStartTime(startDate);
+                        influxDBQueryParam.setEndTime(endDate);
+                        influxDBQueryParam.setAvgTimeType("1d");
+                        influxDBQueryParam.setResultTimeType(1);
+                        influxDBQueryParam.setFillType(0);
+                        List<Map<String, String>> statList = influxDBService.queryStatData(influxDBQueryParam);
 
+                        for (TemplatePointDTO pointDTO : analyseDataDTO.getPointList()) {
+                            // 当前点不属于数值型则跳过
+                            if (!numberPointCodeList.contains(pointDTO.getCode())) {
+                                continue;
+                            }
+
+                            String code = pointDTO.getCode();
+                            // 提取该点位的统计值
+                            List<Map<String, Object>> singleStatList = statList.stream()
+                                    .map(m -> {
+                                        Map<String, Object> filtered = new HashMap<>();
+                                        filtered.put("time", m.get("time"));
+                                        filtered.put("max", formatDouble(m.get("max1_" + code)));
+                                        filtered.put("min", formatDouble(m.get("min1_" + code)));
+                                        filtered.put("avg", formatDouble(m.get("mean1_" + code)));
+                                        return filtered;
+                                    })
+                                    .collect(Collectors.toList());
+                            // 填入该点位的统计数据
+                            Map<String, Object> pointMap = new HashMap<>();
+                            pointMap.put("code", pointDTO.getCode());
+                            pointMap.put("name", pointDTO.getName());
+                            pointMap.put("unit", pointDTO.getUnit());
+                            pointMap.put("dataType", pointDTO.getDataType());
+                            pointMap.put("dataList", singleStatList);
+
+                            pointDataList.add(pointMap);
+                        }
+                    }
+                    //枚举类型 分别查处枚举值的统计数量
+                    if (CollectionUtils.isNotEmpty(enumPointCodeList)) {
+                        for (TemplatePointDTO pointDTO : analyseDataDTO.getPointList()) {
+                            // 当前点不属于数值型则跳过
+                            if (!enumPointCodeList.contains(pointDTO.getCode())) {
+                                continue;
+                            }
+
+                            List<Map<String, String>> statList = new ArrayList<>();
+                            //查询统计每一个枚举值类型
+                            pointDTO.getDataSource().forEach(dataSourceDTO -> {
+                                influxDBQueryParam.setPoint(pointDTO.getCode());
+                                influxDBQueryParam.setObjectId(objectDTO.getId());
+                                influxDBQueryParam.setProjectId(projectId);
+                                influxDBQueryParam.setStartTime(startDate);
+                                influxDBQueryParam.setEndTime(endDate);
+                                influxDBQueryParam.setAvgTimeType("1d");
+                                influxDBQueryParam.setResultTimeType(1);
+                                influxDBQueryParam.setValue(dataSourceDTO.getCode());
+                                statList.addAll(influxDBService.queryStatDataEnum(influxDBQueryParam));
+                            });
+
+                            // 枚举统计处理
+                            List<Map<String, Object>> resultList = new ArrayList<>();
+                            if (statList.isEmpty()) {
+                                // 1. statList为空，填充每一天每个枚举值为0
+                                List<String> fullDays = getAllDays(startDate, endDate);
+                                for (String day : fullDays) {
+                                    Map<String, Object> result = new HashMap<>();
+                                    result.put("time", day);
+                                    List<Map<String, Object>> itemList = new ArrayList<>();
+                                    for (DataSourceDTO ds : pointDTO.getDataSource()) {
+                                        Map<String, Object> item = new HashMap<>();
+                                        item.put("code", ds.getCode());
+                                        item.put("name", ds.getName());
+                                        item.put("count", 0D);
+                                        item.put("percent", 0D);
+                                        itemList.add(item);
+                                    }
+                                    result.put("detail", itemList);
+                                    resultList.add(result);
+                                }
+                                // 填入该点位的统计数据
+                                Map<String, Object> pointMap = new HashMap<>();
+                                pointMap.put("code", pointDTO.getCode());
+                                pointMap.put("name", pointDTO.getName());
+                                pointMap.put("unit", pointDTO.getUnit());
+                                pointMap.put("dataType", pointDTO.getDataType());
+                                pointMap.put("dataList", resultList);
+                                pointDataList.add(pointMap);
+                            } else {
+                                // 2. statList有数据，使用原有逻辑并排序
+                                Map<String, Map<String, Double>> dayCountMap = new HashMap<>();
+                                for (Map<String, String> row : statList) {
+                                    String time = row.get("time"); // yyyy-MM-dd HH:mm:ss
+                                    dayCountMap.putIfAbsent(time, new HashMap<>());
+                                    Map<String, Double> countMap = dayCountMap.get(time);
+                                    for (Map.Entry<String, String> entry : row.entrySet()) {
+                                        String key = entry.getKey();
+                                        if (key.startsWith("count_")) {
+                                            String code = key.substring(key.lastIndexOf("_") + 1);
+                                            Double val = Double.valueOf(entry.getValue());
+                                            countMap.put(code, countMap.getOrDefault(code, 0D) + val);
+                                        }
+                                    }
+                                }
+                                // 计算百分比
+                                for (String day : dayCountMap.keySet()) {
+                                    Map<String, Double> countMap = dayCountMap.get(day);
+                                    double total = 288;
+                                    Map<String, Object> result = new HashMap<>();
+                                    result.put("time", day);
+                                    List<Map<String, Object>> itemList = new ArrayList<>();
+                                    for (DataSourceDTO ds : pointDTO.getDataSource()) {
+                                        String code = ds.getCode();
+                                        double count = countMap.getOrDefault(code, 0D);
+                                        double percent = count / total * 100;
+                                        Map<String, Object> item = new HashMap<>();
+                                        item.put("code", code);
+                                        item.put("name", ds.getName());
+                                        item.put("count", count);
+                                        item.put("percent", new BigDecimal(percent).setScale(2, RoundingMode.HALF_UP).doubleValue());
+                                        itemList.add(item);
+                                    }
+                                    result.put("detail", itemList);
+                                    resultList.add(result);
+                                }
+                                // 排序resultList按time升序
+                                resultList.sort((a, b) -> {
+                                    String t1 = (String) a.get("time");
+                                    String t2 = (String) b.get("time");
+                                    return t1.compareTo(t2);
+                                });
+                                // 填入该点位的统计数据
+                                Map<String, Object> pointMap = new HashMap<>();
+                                pointMap.put("code", pointDTO.getCode());
+                                pointMap.put("name", pointDTO.getName());
+                                pointMap.put("unit", pointDTO.getUnit());
+                                pointMap.put("dataType", pointDTO.getDataType());
+                                pointMap.put("dataList", resultList);
+                                pointDataList.add(pointMap);
+                            }
+                        }
+                    }
+
+                    // 将统计结果存入对象结果集中
+                    Map<String, Object> objectMap = new HashMap<>();
+                    objectMap.put("id", objectDTO.getId());
+                    objectMap.put("localName", objectDTO.getLocalName());
+                    objectMap.put("classCode", objectDTO.getClassCode());
+                    objectMap.put("className", objectDTO.getClassName());
+                    objectMap.put("pointList", pointDataList);
+
+                    objectList.add(objectMap);
+                }, influxDBQueryExecutor);
+                projectFutureList.add(projectFuture);
+            });
+            CompletableFuture.allOf(projectFutureList.toArray(new CompletableFuture[0])).join();
+        }
         return objectList;
+    }
+
+    /**
+     * 获取所有时间段
+     * @param start
+     * @param end
+     * @return
+     */
+    private List<String> getAllDays(String start, String end) {
+        List<String> days = new ArrayList<>();
+
+        // start: yyyyMMdd000000 → yyyy-MM-dd
+        String startDay = start.substring(0, 8);
+        String endDay = end.substring(0, 8);
+
+        LocalDate startDate = LocalDate.parse(startDay, DateTimeFormatter.ofPattern("yyyyMMdd"));
+        LocalDate endDate = LocalDate.parse(endDay, DateTimeFormatter.ofPattern("yyyyMMdd"));
+
+        while (!startDate.isAfter(endDate)) {
+            days.add(startDate.atStartOfDay().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+            startDate = startDate.plusDays(1);
+        }
+
+        return days;
+    }
+
+    // 保留两位小数格式化方法
+    private Double formatDouble(Object value) {
+        if (value == null) return null;
+        return new BigDecimal(value.toString()).setScale(2, RoundingMode.HALF_UP).doubleValue();
     }
 
     // 数字标准化方法（统一处理0.0和0等格式）
