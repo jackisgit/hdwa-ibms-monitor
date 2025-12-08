@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletResponse;
 import java.util.Map;
 
 @Slf4j
@@ -67,6 +68,12 @@ public class TemplateInfoController extends BaseController<TemplateInfo> {
     @PostMapping("/queryTemplateAnalyseData")
     public JsonResult<?> queryTemplateAnalyseData(@RequestBody TemplateAnalyseDataDTO analyseDataDTO) {
         return new JsonResult<>().setData(templateInfoService.queryTemplateAnalyseData(analyseDataDTO));
+    }
+
+    @ApiOperation(value = "导出分析数据", notes = "导出分析数据")
+    @PostMapping("/exportTemplateAnalyseData")
+    public void exportAnalyseData(@RequestBody TemplateAnalyseDataDTO dto, HttpServletResponse response) throws Exception {
+        templateInfoService.exportTemplateAnalyseData(dto, response);
     }
 
 

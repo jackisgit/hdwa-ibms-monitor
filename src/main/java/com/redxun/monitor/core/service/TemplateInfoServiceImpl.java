@@ -27,18 +27,19 @@ import com.redxun.monitor.influx.entity.InfluxDBQueryParam;
 import com.redxun.monitor.influx.service.InfluxDBService;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
+import javax.servlet.http.HttpServletResponse;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.stream.Collectors;
@@ -188,15 +189,11 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
     public Object queryTemplateAnalyseParams(String id) {
         TemplateInfo templateInfo = this.getById(id);
         List<TemplateObjectDTO> templateObjectDTOS = convertAnalyseParams(templateInfo.getAnalyseParams());
-
         // 按 classCode 分组
         Map<String, List<TemplateObjectDTO>> grouped = templateObjectDTOS.stream()
                 .collect(Collectors.groupingBy(TemplateObjectDTO::getClassCode));
-
         List<Map<String, Object>> result = new ArrayList<>();
-
         grouped.forEach((classCode, devices) -> {
-
             // 1. 收集所有设备的 pointList
             List<TemplatePointDTO> allPoints = devices.stream()
                     .flatMap(d -> {
@@ -204,10 +201,8 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
                         return pl == null ? Stream.empty() : pl.stream();
                     })
                     .collect(Collectors.toList());
-
             // 2. 去掉每个设备的原 pointList
             devices.forEach(d -> d.setPointList(null));
-
             // 3. 合并点位列表 + 去重(code 去重)
             List<TemplatePointDTO> pointList = allPoints.stream()
                     .collect(Collectors.collectingAndThen(
@@ -218,17 +213,13 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
                             ),
                             m -> new ArrayList<>(m.values())
                     ));
-
-            // 4. 组装 Map 返回
             Map<String, Object> groupMap = new HashMap<>();
             groupMap.put("classCode", classCode);
             groupMap.put("className", devices.get(0).getClassName());
             groupMap.put("objectList", devices);
             groupMap.put("pointList", pointList);
-
             result.add(groupMap);
         });
-
         return result;
     }
 
@@ -238,7 +229,7 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
      * @param analyseDataDTO
      * @return
      */
-    public Object queryTemplateAnalyseData(TemplateAnalyseDataDTO analyseDataDTO) {
+    public List<Map<String, Object>> queryTemplateAnalyseData(TemplateAnalyseDataDTO analyseDataDTO) {
         String startDate = analyseDataDTO.getStartTime() + "000000";
         String endDate = analyseDataDTO.getEndTime() + "235959";
         String projectId = analyseDataDTO.getProjectId();
@@ -492,6 +483,7 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
 
     /**
      * 获取所有时间段
+     *
      * @param start
      * @param end
      * @return
@@ -514,39 +506,15 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
         return days;
     }
 
-    // 保留两位小数格式化方法
+    /**
+     * 格式化数字
+     *
+     * @param value
+     * @return
+     */
     private Double formatDouble(Object value) {
         if (value == null) return null;
         return new BigDecimal(value.toString()).setScale(2, RoundingMode.HALF_UP).doubleValue();
-    }
-
-    // 数字标准化方法（统一处理0.0和0等格式）
-    private String normalizeNumber(String value) {
-        try {
-            // 统一转为Double再去除无效小数位
-            double num = Double.parseDouble(value);
-            if (num == (long) num) {
-                return String.format("%d", (long) num); // 整数格式
-            }
-            return String.format("%.1f", num); // 保留一位小数
-        } catch (Exception e) {
-            return value; // 非数字保持原样
-        }
-    }
-
-    /**
-     * 解析字典配置
-     *
-     * @param dataSource
-     * @return
-     */
-    private Map<String, String> parseDictConfig(List<DataSourceDTO> dataSource) {
-        return dataSource.stream()
-                .collect(Collectors.toMap(
-                        DataSourceDTO::getCode,
-                        DataSourceDTO::getName,
-                        (a, b) -> a
-                ));
     }
 
 
@@ -683,26 +651,286 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
         return list;
     }
 
+    /**
+     * 转换多参数对比分析参数
+     *
+     * @param rawData
+     * @return
+     */
     public List<TemplateObjectDTO> convertAnalyseParams(Object rawData) {
         ObjectMapper mapper = new ObjectMapper();
-
         try {
             // 1. 先序列化成 JSON 字符串
             String json = mapper.writeValueAsString(rawData);
-
             // 2. 再反序列化成 List<TemplateObjectDTO>
             List<TemplateObjectDTO> list = mapper.readValue(
                     json,
                     new TypeReference<List<TemplateObjectDTO>>() {
                     }
             );
-
             return list;
-
         } catch (Exception e) {
             e.printStackTrace();
             return new ArrayList<>();
         }
+    }
+
+
+    /**
+     * 导出多参数对比分析 Excel
+     */
+    public void exportTemplateAnalyseData(
+            TemplateAnalyseDataDTO analyseDataDTO,
+            HttpServletResponse response) throws Exception {
+
+        // 1. 先调用你已有的查询方法，拿到 objectList 数据
+        List<Map<String, Object>> objectList = queryTemplateAnalyseData(analyseDataDTO);
+
+        // 2. 创建 Excel
+        XSSFWorkbook wb = new XSSFWorkbook();
+        org.apache.poi.ss.usermodel.CellStyle titleStyle = wb.createCellStyle();
+        org.apache.poi.ss.usermodel.Font titleFont = wb.createFont();
+        titleFont.setBold(true);
+        titleFont.setFontHeightInPoints((short) 13);
+        titleStyle.setFont(titleFont);
+        titleStyle.setAlignment(org.apache.poi.ss.usermodel.HorizontalAlignment.CENTER);
+        titleStyle.setVerticalAlignment(org.apache.poi.ss.usermodel.VerticalAlignment.CENTER);
+        titleStyle.setWrapText(true);
+
+        org.apache.poi.ss.usermodel.CellStyle centerStyle = wb.createCellStyle();
+        centerStyle.setAlignment(org.apache.poi.ss.usermodel.HorizontalAlignment.CENTER);
+        centerStyle.setVerticalAlignment(org.apache.poi.ss.usermodel.VerticalAlignment.CENTER);
+        centerStyle.setWrapText(true);
+
+        org.apache.poi.ss.usermodel.CellStyle numberStyle = wb.createCellStyle();
+        numberStyle.cloneStyleFrom(centerStyle);
+        org.apache.poi.ss.usermodel.DataFormat format = wb.createDataFormat();
+        numberStyle.setDataFormat(format.getFormat("0.00"));
+
+        boolean isDay = analyseDataDTO.getDateType() == 1;
+
+        for (TemplatePointDTO pointDTO : analyseDataDTO.getPointList()) {
+
+            String sheetName = pointDTO.getName();
+            if (sheetName.length() > 25) sheetName = sheetName.substring(0, 25);
+            Sheet sheet = wb.createSheet(sheetName);
+
+            // 1. 写表头（带样式）
+            Row header = sheet.createRow(0);
+            org.apache.poi.ss.usermodel.Cell c0 = header.createCell(0);
+            c0.setCellValue("时间");
+            c0.setCellStyle(titleStyle);
+
+            int colIndex = 1;
+            // 设备列头
+            for (Map<String, Object> obj : objectList) {
+                String localName = obj.get("localName").toString();
+                if (isDay) {
+                    String title = localName + "-" + pointDTO.getName();
+                    if (StringUtils.isNotBlank(pointDTO.getUnit())) {
+                        title += "(" + pointDTO.getUnit() + ")";
+                    }
+                    org.apache.poi.ss.usermodel.Cell cell = header.createCell(colIndex++);
+                    cell.setCellValue(title);
+                    cell.setCellStyle(titleStyle);
+                } else {
+                    if ("DOUBLE".equals(pointDTO.getDataType()) || "INTEGER".equals(pointDTO.getDataType())) {
+                        String prefix = localName + "-" + pointDTO.getName();
+                        org.apache.poi.ss.usermodel.Cell cell1 = header.createCell(colIndex++);
+                        cell1.setCellValue(prefix + "-最大值（" + pointDTO.getUnit() + "）");
+                        cell1.setCellStyle(titleStyle);
+                        org.apache.poi.ss.usermodel.Cell cell2 = header.createCell(colIndex++);
+                        cell2.setCellValue(prefix + "-最小值（" + pointDTO.getUnit() + "）");
+                        cell2.setCellStyle(titleStyle);
+                        org.apache.poi.ss.usermodel.Cell cell3 = header.createCell(colIndex++);
+                        cell3.setCellValue(prefix + "-平均值（" + pointDTO.getUnit() + "）");
+                        cell3.setCellStyle(titleStyle);
+                    } else if ("ENUM".equals(pointDTO.getDataType()) || "BOOLEAN".equals(pointDTO.getDataType())) {
+                        for (DataSourceDTO ds : pointDTO.getDataSource()) {
+                            org.apache.poi.ss.usermodel.Cell cell = header.createCell(colIndex++);
+                            cell.setCellValue(localName + "-" + pointDTO.getName() + "-" + ds.getName() + "（%）");
+                            cell.setCellStyle(titleStyle);
+                        }
+                    }
+                }
+            }
+
+            // 2. 收集所有时间点（所有设备的时间并集）
+            Set<String> timeSet = new TreeSet<>();
+            for (Map<String, Object> obj : objectList) {
+                List<Map<String, Object>> pointList =
+                        (List<Map<String, Object>>) obj.get("pointList");
+                for (Map<String, Object> p : pointList) {
+                    if (p.get("code").equals(pointDTO.getCode())) {
+                        List<Map<String, Object>> dataList =
+                                (List<Map<String, Object>>) p.get("dataList");
+                        for (Map<String, Object> d : dataList) {
+                            timeSet.add(d.get("time").toString());
+                        }
+                    }
+                }
+            }
+
+            List<String> timeList = new ArrayList<>(timeSet);
+            Collections.sort(timeList);
+
+            // 3. 写入每一行（带内容样式/数值格式）
+            int rowIndex = 1;
+            for (String time : timeList) {
+                Row row = sheet.createRow(rowIndex++);
+                org.apache.poi.ss.usermodel.Cell timeCell = row.createCell(0);
+                timeCell.setCellValue(time);
+                timeCell.setCellStyle(centerStyle);
+
+                colIndex = 1;
+                for (Map<String, Object> obj : objectList) {
+                    List<Map<String, Object>> pointList =
+                            (List<Map<String, Object>>) obj.get("pointList");
+                    Map<String, Object> targetPoint = null;
+                    for (Map<String, Object> p : pointList) {
+                        if (p.get("code").equals(pointDTO.getCode())) {
+                            targetPoint = p;
+                            break;
+                        }
+                    }
+                    if (targetPoint == null) continue;
+                    List<Map<String, Object>> dataList =
+                            (List<Map<String, Object>>) targetPoint.get("dataList");
+                    Map<String, Object> rowData = dataList.stream()
+                            .filter(d -> time.equals(d.get("time")))
+                            .findFirst()
+                            .orElse(null);
+                    if (isDay) {
+                        String v = rowData == null ? "" :
+                                rowData.get(pointDTO.getCode()) == null ? "" :
+                                        rowData.get(pointDTO.getCode()).toString();
+                        org.apache.poi.ss.usermodel.Cell cell = row.createCell(colIndex++);
+                        cell.setCellValue(v);
+                        cell.setCellStyle(centerStyle);
+                    } else {
+                        if ("DOUBLE".equals(pointDTO.getDataType()) || "INTEGER".equals(pointDTO.getDataType())) {
+                            double max = getDouble(rowData, "max");
+                            double min = getDouble(rowData, "min");
+                            double avg = getDouble(rowData, "avg");
+                            org.apache.poi.ss.usermodel.Cell cell1 = row.createCell(colIndex++);
+                            cell1.setCellValue(max);
+                            cell1.setCellStyle(numberStyle);
+                            org.apache.poi.ss.usermodel.Cell cell2 = row.createCell(colIndex++);
+                            cell2.setCellValue(min);
+                            cell2.setCellStyle(numberStyle);
+                            org.apache.poi.ss.usermodel.Cell cell3 = row.createCell(colIndex++);
+                            cell3.setCellValue(avg);
+                            cell3.setCellStyle(numberStyle);
+                        } else {
+                            for (DataSourceDTO ds : pointDTO.getDataSource()) {
+                                List<Map<String, Object>> detailList =
+                                        rowData == null ? null : (List<Map<String, Object>>) rowData.get("detail");
+                                double percent = 0D;
+                                if (detailList != null) {
+                                    for (Map<String, Object> item : detailList) {
+                                        if (ds.getCode().equals(item.get("code"))) {
+                                            Object p = item.get("percent");
+                                            percent = p == null ? 0D : Double.parseDouble(p.toString());
+                                            break;
+                                        }
+                                    }
+                                }
+                                org.apache.poi.ss.usermodel.Cell cell = row.createCell(colIndex++);
+                                cell.setCellValue(percent);
+                                cell.setCellStyle(numberStyle);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 4. 列宽自适应（根据所有内容自动）
+            int totalCol = header.getLastCellNum();
+            for (int i = 0; i < totalCol; i++) {
+                int maxWidth = 0;
+                for (int r = 0; r <= sheet.getLastRowNum(); r++) {
+                    Row row = sheet.getRow(r);
+                    if (row != null) {
+                        org.apache.poi.ss.usermodel.Cell cell = row.getCell(i);
+                        if (cell != null) {
+                            String cellValue = "";
+                            switch (cell.getCellType()) {
+                                case STRING:
+                                    cellValue = cell.getStringCellValue();
+                                    break;
+                                case NUMERIC:
+                                    cellValue = String.valueOf(cell.getNumericCellValue());
+                                    break;
+                                default:
+                                    cellValue = "";
+                                    break;
+                            }
+                            int len = cellValue != null ? cellValue.getBytes().length : 0;
+                            if (len > maxWidth) maxWidth = len;
+                        }
+                    }
+                }
+                // 256 = 1字符
+                int width = (maxWidth + 2) * 256;
+                sheet.setColumnWidth(i, Math.min(width, 10000));
+            }
+        }
+
+        response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader("Content-Disposition",
+                "attachment; filename=分析数据.xlsx");
+        wb.write(response.getOutputStream());
+        wb.close();
+    }
+
+    /**
+     * 获取Double
+     * @param row
+     * @param key
+     * @return
+     */
+    private double getDouble(Map<String, Object> row, String key) {
+        if (row == null || row.get(key) == null) return 0D;
+        try {
+            return Double.parseDouble(row.get(key).toString());
+        } catch (Exception e) {
+            return 0D;
+        }
+    }
+
+
+    /**
+     * 去除无效小数位
+     *
+     * @param value
+     * @return
+     */
+    private String normalizeNumber(String value) {
+        try {
+            // 统一转为Double再去除无效小数位
+            double num = Double.parseDouble(value);
+            if (num == (long) num) {
+                return String.format("%d", (long) num); // 整数格式
+            }
+            return String.format("%.1f", num); // 保留一位小数
+        } catch (Exception e) {
+            return value; // 非数字保持原样
+        }
+    }
+
+    /**
+     * 解析字典配置
+     *
+     * @param dataSource
+     * @return
+     */
+    private Map<String, String> parseDictConfig(List<DataSourceDTO> dataSource) {
+        return dataSource.stream()
+                .collect(Collectors.toMap(
+                        DataSourceDTO::getCode,
+                        DataSourceDTO::getName,
+                        (a, b) -> a
+                ));
     }
 
 
