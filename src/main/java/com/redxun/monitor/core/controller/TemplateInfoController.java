@@ -63,6 +63,11 @@ public class TemplateInfoController extends BaseController<TemplateInfo> {
         return new JsonResult<>().setData(templateInfoService.queryTemplateAnalyseParams(id));
     }
 
+    @ApiOperation(value = "保存模版默认视图", notes = "保存模版默认视图")
+    @PostMapping("/savaTemplateView")
+    public JsonResult<?> savaTemplateView(@RequestBody TemplateInfo templateInfo) {
+        return new JsonResult<>().setData(templateInfoService.savaTemplateView(templateInfo));
+    }
 
     @ApiOperation(value = "查询分析数据", notes = "查询分析数据")
     @PostMapping("/queryTemplateAnalyseData")

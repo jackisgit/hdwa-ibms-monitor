@@ -224,6 +224,17 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
     }
 
     /**
+     * 保存模版视图
+     * @param templateInfo
+     * @return
+     */
+    public Object savaTemplateView(TemplateInfo templateInfo) {
+        TemplateInfo info = this.getById(templateInfo.getId());
+        info.setDefaultView(templateInfo.getDefaultView());
+        return this.update(info);
+    }
+
+    /**
      * 查询模版分析数据
      *
      * @param analyseDataDTO
@@ -885,6 +896,7 @@ public class TemplateInfoServiceImpl extends SuperServiceImpl<TemplateInfoMapper
 
     /**
      * 获取Double
+     *
      * @param row
      * @param key
      * @return

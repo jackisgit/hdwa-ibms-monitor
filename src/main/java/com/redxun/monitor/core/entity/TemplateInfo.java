@@ -19,6 +19,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.redxun.common.base.entity.BaseExtEntity;
+import com.redxun.monitor.core.dto.TemplateAnalyseDataDTO;
 import com.redxun.monitor.core.dto.TemplateObjectDTO;
 import lombok.Getter;
 import lombok.Setter;
@@ -48,6 +49,12 @@ public class TemplateInfo extends BaseExtEntity<java.lang.String> {
      */
     @TableField(value = "ANALYSE_PARAMS_", typeHandler = JacksonTypeHandler.class)
     private List<TemplateObjectDTO> analyseParams;
+
+    /**
+     * 默认视图
+     */
+    @TableField(value = "DEFAULT_VIEW_", typeHandler = JacksonTypeHandler.class)
+    private TemplateAnalyseDataDTO defaultView;
 
     /**
      * 分组id
