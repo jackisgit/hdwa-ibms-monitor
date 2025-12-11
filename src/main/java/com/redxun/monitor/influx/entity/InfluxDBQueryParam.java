@@ -89,5 +89,10 @@ public class InfluxDBQueryParam {
      */
     private Integer queryType = 1;
 
+    /**
+     * 统计类型
+     */
+    private String StatType;
+
 
 }
