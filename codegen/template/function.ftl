@@ -86,7 +86,7 @@ CLOB
 
 <#--是否为需要排除的列-->
 <#function isExcludeField colName>
-<#if colName!="createBy" && colName!="createTime" && colName!="updateBy" && colName!="updateTime" && colName!="tenantId" && colName!="createDepId" >
+<#if colName!="companyId" &&colName!="createBy" && colName!="createTime" && colName!="updateBy" && colName!="updateTime" && colName!="tenantId" && colName!="createDepId" >
 	<#return true>
 <#else>
 	<#return false>

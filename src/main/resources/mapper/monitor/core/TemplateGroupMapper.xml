@@ -19,7 +19,7 @@
 
 
     <select id="query" resultType="com.redxun.monitor.core.entity.TemplateGroup" parameterType="java.util.Map">
-        select COMPANY_ID_,CREATE_BY_,CREATE_DEP_ID_,CREATE_TIME_,ID_,NAME_,PROJECT_ID_,SORT_,TENANT_ID_,UPDATE_BY_,UPDATE_TIME_,VALID_ from template_group
+        select COMPANY_ID_,CREATE_BY_,CREATE_DEP_ID_,CREATE_TIME_,ID_,NAME_,PROJECT_ID_,SORT_,TENANT_ID_,UPDATE_BY_,UPDATE_TIME_,VALID_ from w_template_group
         <where>
             <if test="@rx.Ognl@isNotEmpty(w.whereSql)">
                 ${w.whereSql}
