@@ -76,6 +76,12 @@ public class SpreadsheetGroup extends BaseExtEntity<java.lang.String> {
     @TableField(exist = false)
     private List<SpreadsheetGroup> children;
 
+    /**
+     * 下属报表数量
+     */
+    @TableField(exist = false)
+    private Integer count;
+
     @Override
     public String getPkId() {
         return id;

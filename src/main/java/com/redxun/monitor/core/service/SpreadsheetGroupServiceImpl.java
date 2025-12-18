@@ -8,6 +8,7 @@ import com.redxun.common.base.entity.JsonResult;
 import com.redxun.common.service.impl.SuperServiceImpl;
 import com.redxun.core.util.common.StringUtils;
 import com.redxun.monitor.core.entity.SpreadsheetGroup;
+import com.redxun.monitor.core.entity.SpreadsheetInfo;
 import com.redxun.monitor.core.mapper.SpreadsheetGroupMapper;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +23,9 @@ public class SpreadsheetGroupServiceImpl extends SuperServiceImpl<SpreadsheetGro
 
     @Resource
     private SpreadsheetGroupMapper spreadsheetGroupMapper;
+
+    @Resource
+    private SpreadsheetInfoServiceImpl spreadsheetInfoService;
 
     @Override
     public BaseDao<SpreadsheetGroup> getRepository() {
@@ -55,6 +59,7 @@ public class SpreadsheetGroupServiceImpl extends SuperServiceImpl<SpreadsheetGro
 
     /**
      * 修改分组
+     *
      * @param spreadsheetGroup
      * @return
      */
@@ -101,15 +106,33 @@ public class SpreadsheetGroupServiceImpl extends SuperServiceImpl<SpreadsheetGro
                         .eq(SpreadsheetGroup::getProjectId, projectId)
                         .orderByAsc(SpreadsheetGroup::getSort)
         );
-        //子分组
+
         for (SpreadsheetGroup spreadsheetGroup : list) {
-            spreadsheetGroup.setChildren(
-                    this.list(new QueryWrapper<SpreadsheetGroup>()
-                            .lambda()
-                            .select(SpreadsheetGroup::getId, SpreadsheetGroup::getName, SpreadsheetGroup::getParentId, SpreadsheetGroup::getProjectId)
-                            .eq(SpreadsheetGroup::getParentId, spreadsheetGroup.getId())
-                            .orderByAsc(SpreadsheetGroup::getSort)
-                    ));
+            //查询下属报表数量
+            int count = spreadsheetInfoService.count(new QueryWrapper<SpreadsheetInfo>()
+                    .lambda()
+                    .eq(SpreadsheetInfo::getGroupId, spreadsheetGroup.getId())
+            );
+            spreadsheetGroup.setCount(count);
+
+
+            //子分组
+            List<SpreadsheetGroup> childrenList = this.list(new QueryWrapper<SpreadsheetGroup>()
+                    .lambda()
+                    .select(SpreadsheetGroup::getId, SpreadsheetGroup::getName, SpreadsheetGroup::getParentId, SpreadsheetGroup::getProjectId)
+                    .eq(SpreadsheetGroup::getParentId, spreadsheetGroup.getId())
+                    .orderByAsc(SpreadsheetGroup::getSort)
+            );
+
+            for (SpreadsheetGroup children : childrenList) {
+                //查询下属报表数量
+                int count2 = spreadsheetInfoService.count(new QueryWrapper<SpreadsheetInfo>()
+                        .lambda()
+                        .eq(SpreadsheetInfo::getGroupId, children.getId())
+                );
+                children.setCount(count2);
+            }
+            spreadsheetGroup.setChildren(childrenList);
         }
         return new JsonResult<>().setData(list);
     }
