@@ -42,6 +42,18 @@ public class SpreadsheetInfoController extends BaseController<SpreadsheetInfo> {
         return spreadsheetInfoService.queryObjectListByFloor(params);
     }
 
+    @ApiOperation(value = "报表列表", notes = "报表列表")
+    @PostMapping("/list")
+    public JsonResult<?> list(@RequestBody SpreadsheetInfo spreadsheetInfo) {
+        return spreadsheetInfoService.listData(spreadsheetInfo);
+    }
+
+    @ApiOperation(value = "查询报表详情", notes = "查询报表详情")
+    @GetMapping("/detail")
+    public JsonResult<?> detail(@RequestParam String id) {
+        return new JsonResult<>().setData(spreadsheetInfoService.getById(id));
+    }
+
     @ApiOperation(value = "添加报表", notes = "添加模版")
     @PostMapping("/add")
     public JsonResult<?> add(@RequestBody SpreadsheetInfo spreadsheetInfo) {
@@ -56,8 +68,15 @@ public class SpreadsheetInfoController extends BaseController<SpreadsheetInfo> {
 
     @ApiOperation(value = "删除报表", notes = "删除报表")
     @GetMapping("/delete")
-    public JsonResult<?> delete(String id) {
+    public JsonResult<?> delete(@RequestParam String id) {
         return spreadsheetInfoService.delete(id);
+    }
+
+
+    @ApiOperation(value = "复制报表", notes = "复制报表")
+    @GetMapping("/copy")
+    public JsonResult<?> copy(String id) {
+        return spreadsheetInfoService.copy(id);
     }
 
 }

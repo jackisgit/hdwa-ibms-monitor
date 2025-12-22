@@ -14,6 +14,8 @@ import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * [合规报表-报表分组]业务服务类
@@ -107,30 +109,42 @@ public class SpreadsheetGroupServiceImpl extends SuperServiceImpl<SpreadsheetGro
                         .orderByAsc(SpreadsheetGroup::getSort)
         );
 
+        // 查询分组下的报表数量
+        List<Map<String, Object>> listCount = spreadsheetInfoService.listMaps(
+                new QueryWrapper<SpreadsheetInfo>()
+                        .select("GROUP_ID_ as groupId, count(*) as count")
+                        .lambda()
+                        .eq(SpreadsheetInfo::getProjectId, projectId)
+                        .groupBy(SpreadsheetInfo::getGroupId)
+        );
+
+        // 转 Map
+        Map<String, Integer> countMap = listCount.stream()
+                .collect(Collectors.toMap(
+                        m -> String.valueOf(m.get("groupId")),
+                        m -> ((Number) m.get("count")).intValue()
+                ));
+
         for (SpreadsheetGroup spreadsheetGroup : list) {
-            //查询下属报表数量
-            int count = spreadsheetInfoService.count(new QueryWrapper<SpreadsheetInfo>()
-                    .lambda()
-                    .eq(SpreadsheetInfo::getGroupId, spreadsheetGroup.getId())
+            // 父分组 count
+            spreadsheetGroup.setCount(
+                    countMap.getOrDefault(spreadsheetGroup.getId(), 0)
             );
-            spreadsheetGroup.setCount(count);
 
-
-            //子分组
-            List<SpreadsheetGroup> childrenList = this.list(new QueryWrapper<SpreadsheetGroup>()
-                    .lambda()
-                    .select(SpreadsheetGroup::getId, SpreadsheetGroup::getName, SpreadsheetGroup::getParentId, SpreadsheetGroup::getProjectId)
-                    .eq(SpreadsheetGroup::getParentId, spreadsheetGroup.getId())
-                    .orderByAsc(SpreadsheetGroup::getSort)
+            // 子分组
+            List<SpreadsheetGroup> childrenList = this.list(
+                    new QueryWrapper<SpreadsheetGroup>()
+                            .lambda()
+                            .select(SpreadsheetGroup::getId, SpreadsheetGroup::getName,
+                                    SpreadsheetGroup::getParentId, SpreadsheetGroup::getProjectId)
+                            .eq(SpreadsheetGroup::getParentId, spreadsheetGroup.getId())
+                            .orderByAsc(SpreadsheetGroup::getSort)
             );
 
             for (SpreadsheetGroup children : childrenList) {
-                //查询下属报表数量
-                int count2 = spreadsheetInfoService.count(new QueryWrapper<SpreadsheetInfo>()
-                        .lambda()
-                        .eq(SpreadsheetInfo::getGroupId, children.getId())
+                children.setCount(
+                        countMap.getOrDefault(children.getId(), 0)
                 );
-                children.setCount(count2);
             }
             spreadsheetGroup.setChildren(childrenList);
         }

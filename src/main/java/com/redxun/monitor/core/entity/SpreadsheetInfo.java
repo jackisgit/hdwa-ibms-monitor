@@ -73,13 +73,19 @@ public class SpreadsheetInfo extends BaseExtEntity<java.lang.String> {
     private Integer queryType;
 
     /**
-     * 查询开始时间yyyyMMddHHmmss
+     * 查询时间间隔 时间类型为小时
+     */
+    @TableField(value = "TIME_INTERVAL_")
+    private Integer timeInterval;
+
+    /**
+     * 查询开始时间yyyyMMddHHmmss/yyyyMMdd/yyyyMM/yyyy
      */
     @TableField(value = "QUERY_TIME_START_")
     private String queryTimeStart;
 
     /**
-     * 查询结束时间yyyyMMddHHmmss
+     * 查询结束时间yyyyMMddHHmmss/yyyyMMdd/yyyyMM/yyyy
      */
     @TableField(value = "QUERY_TIME_END_")
     private String queryTimeEnd;

@@ -11,6 +11,7 @@ import com.redxun.common.service.impl.SuperServiceImpl;
 import com.redxun.core.constant.alarm.CommonConstant;
 import com.redxun.core.entity.DmpInParam;
 import com.redxun.core.feign.DmpFeignClient;
+import com.redxun.core.util.common.StringUtils;
 import com.redxun.monitor.core.dto.FloorTreeDTO;
 import com.redxun.monitor.core.dto.SpreadsheetObjectDTO;
 import com.redxun.monitor.core.entity.SpreadsheetInfo;
@@ -37,6 +38,26 @@ public class SpreadsheetInfoServiceImpl extends SuperServiceImpl<SpreadsheetInfo
         return spreadsheetInfoMapper;
     }
 
+    /**
+     * 查询报表列表
+     *
+     * @param spreadsheetInfo
+     * @return
+     */
+    public JsonResult<?> listData(SpreadsheetInfo spreadsheetInfo) {
+        List<SpreadsheetInfo> list = this.list(
+                new QueryWrapper<SpreadsheetInfo>()
+                        .lambda()
+                        .select(SpreadsheetInfo::getId, SpreadsheetInfo::getName, SpreadsheetInfo::getQueryTimeStart, SpreadsheetInfo::getQueryTimeEnd)
+                        .eq(SpreadsheetInfo::getProjectId, spreadsheetInfo.getProjectId())
+                        .eq(SpreadsheetInfo::getGroupId, spreadsheetInfo.getGroupId())
+                        .like(StringUtils.isNotEmpty(spreadsheetInfo.getName()), SpreadsheetInfo::getName, spreadsheetInfo.getName())
+                        .eq(StringUtils.isNotEmpty(spreadsheetInfo.getType()), SpreadsheetInfo::getType, spreadsheetInfo.getType())
+                        .eq(StringUtils.isNotEmpty(spreadsheetInfo.getQueryType()), SpreadsheetInfo::getQueryType, spreadsheetInfo.getQueryType())
+                        .eq(StringUtils.isNotEmpty(spreadsheetInfo.getQueryTimeStart()), SpreadsheetInfo::getQueryTimeStart, spreadsheetInfo.getQueryTimeStart())
+        );
+        return new JsonResult<>().setData(list);
+    }
 
     /**
      * 新增报表
@@ -82,6 +103,29 @@ public class SpreadsheetInfoServiceImpl extends SuperServiceImpl<SpreadsheetInfo
             return JsonResult.Fail("数据不存在");
         }
         return new JsonResult<>().setData(this.removeById(id));
+    }
+
+    /**
+     * 复制报表
+     *
+     * @param id
+     * @return
+     */
+    public JsonResult<?> copy(String id) {
+        SpreadsheetInfo spreadsheetInfo = this.getById(id);
+        if (spreadsheetInfo == null) {
+            return JsonResult.Fail("数据不存在");
+        }
+        SpreadsheetInfo maxSort = this.getOne(
+                new QueryWrapper<SpreadsheetInfo>()
+                        .lambda()
+                        .eq(SpreadsheetInfo::getProjectId, spreadsheetInfo.getProjectId())
+                        .orderByDesc(SpreadsheetInfo::getSort).last("limit 1"));
+        spreadsheetInfo.setSort(maxSort == null ? 1 : maxSort.getSort() + 1);
+        spreadsheetInfo.setId(null);
+        spreadsheetInfo.setCreateTime(null);
+        spreadsheetInfo.setUpdateTime(null);
+        return new JsonResult<>().setData(this.save(spreadsheetInfo));
     }
 
     /**
