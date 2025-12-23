@@ -516,7 +516,7 @@ public class InfluxDBService {
      */
     private List<Map<String, String>> processingData(InfluxDBQueryParam param, StringBuffer StringBuffer) {
         String sql = StringBuffer.toString();
-        //log.warn("操作sql----{}", sql);
+        log.warn("操作sql----{}", sql);
         List<Map<String, String>> resData = influxDBTemplate.queryData(sql);
         if (resData == null || resData.size() == 0) {
             return new ArrayList<>();

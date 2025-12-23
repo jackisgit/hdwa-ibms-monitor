@@ -79,5 +79,12 @@ public class SpreadsheetInfoController extends BaseController<SpreadsheetInfo> {
         return spreadsheetInfoService.copy(id);
     }
 
+
+    @ApiOperation(value = "查询报表", notes = "查询报表")
+    @GetMapping("/queryData")
+    public JsonResult<?> queryData(String id) {
+        return spreadsheetInfoService.queryData(id);
+    }
+
 }
 
