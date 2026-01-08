@@ -567,4 +567,32 @@ public class LogicalObjectInfoServiceImpl extends SuperServiceImpl<LogicalObject
             }
         }
     }
+
+    /**
+     * 移动编组排序
+     *
+     * @param params
+     * @return
+     */
+    public JsonResult<?> moveLogical(Map<String, String> params) {
+        if (StringUtils.isEmpty(params.get("logicalGroupingId_1")) || StringUtils.isEmpty(params.get("logicalGroupingId_2"))) {
+            return JsonResult.getFailResult("缺少编组id");
+        }
+        String logicalGroupingId_1 = params.get("logicalGroupingId_1");
+        String logicalGroupingId_2 = params.get("logicalGroupingId_2");
+
+        LogicalGrouping logicalGrouping_1 = logicalGroupingService.getById(logicalGroupingId_1);
+        LogicalGrouping logicalGrouping_2 = logicalGroupingService.getById(logicalGroupingId_2);
+        if (logicalGrouping_1 == null || logicalGrouping_2 == null) {
+            return JsonResult.getFailResult("编组不存在");
+        }
+        int l1 = logicalGrouping_1.getSequence();
+        int l2 = logicalGrouping_2.getSequence();
+
+        logicalGrouping_1.setSequence(l2);
+        logicalGrouping_2.setSequence(l1);
+        logicalGroupingService.updateById(logicalGrouping_1);
+        logicalGroupingService.updateById(logicalGrouping_2);
+        return JsonResult.Success();
+    }
 }

@@ -9,7 +9,6 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -155,6 +154,77 @@ public class InfluxDBService {
         }
 
         sql.append(" order by time ").append(param.getSortWay());
+
+        return processingData(param, sql);
+    }
+
+    /**
+     * 按精度统计数值型点位(max/min/mean)
+     */
+    public List<Map<String, String>> queryStatData(InfluxDBQueryParam param) {
+        processingParam(param);
+        // 拼接 SQL
+        StringBuffer sql = new StringBuffer();
+        sql.append("SELECT ");
+
+        // === 点位统计查询 ===
+        if (param.getPointList() != null && !param.getPointList().isEmpty()) {
+            param.getPointList().forEach(point -> {
+                sql.append("MAX(").append(point).append(") as max1_").append(point).append(",");
+                sql.append("MIN(").append(point).append(") as min1_").append(point).append(",");
+                sql.append("MEAN(").append(point).append(") as mean1_").append(point).append(",");
+            });
+            sql.deleteCharAt(sql.length() - 1); // 去掉最后逗号
+        } else if (StringUtils.isNotBlank(param.getPoint())) {
+            sql.append("MAX(").append(param.getPoint()).append(") as max1_").append(param.getPoint()).append(",");
+            sql.append("MIN(").append(param.getPoint()).append(") as min1_").append(param.getPoint()).append(",");
+            sql.append("MEAN(").append(param.getPoint()).append(") as mean1_").append(param.getPoint());
+        } else {
+            throw new RuntimeException("统计查询必须指定 point！");
+        }
+
+        // measurement
+        sql.append(" FROM ")
+                .append(param.getProjectId())
+                .append("_")
+                .append(param.getObjectId());
+
+        // 时间条件
+        sql.append(" WHERE time>=").append(param.getStartTime());
+        sql.append(" AND time<=").append(param.getEndTime());
+
+        // 分组精度（day/month/year）1d, 30d, 365d
+        sql.append(" GROUP BY time(").append(param.getAvgTimeType()).append(")");
+
+        // 排序
+        sql.append(" ORDER BY time ").append(param.getSortWay());
+
+        log.warn("统计SQL ---- {}", sql);
+
+        return processingData(param, sql);
+    }
+
+    /**
+     * 查询枚举点位统计数据
+     *
+     * @param param
+     * @return
+     */
+    public List<Map<String, String>> queryStatDataEnum(InfluxDBQueryParam param) {
+        processingParam(param);
+        // 拼接sql
+        StringBuffer sql = new StringBuffer();
+        sql.append("select ");
+        // 点位
+        sql.append(" count(").append(param.getPoint()).append(") as count_").append(param.getPoint()).append("_").append(param.getValue());
+        sql.append(" from ").append(param.getProjectId()).append("_").append(param.getObjectId());
+        sql.append(" where time>=").append(param.getStartTime());
+        sql.append(" and time<=").append(param.getEndTime());
+        sql.append(" and ").append(param.getPoint()).append("=").append(param.getValue());
+        sql.append(" group by time(").append(param.getAvgTimeType()).append(") ");
+        sql.append(" order by time ").append(param.getSortWay());
+
+        log.warn("操作sql----{}", sql);
         return processingData(param, sql);
     }
 

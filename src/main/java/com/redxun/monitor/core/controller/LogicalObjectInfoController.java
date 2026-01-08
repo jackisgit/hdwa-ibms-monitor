@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import javax.validation.Valid;
+import java.util.Map;
 
 
 @Slf4j
@@ -96,6 +97,12 @@ public class LogicalObjectInfoController extends BaseController<LogicalObjectInf
     @PostMapping("/batchUpdateLogicalObject")
     public JsonResult batchUpdateLogicalObject(@RequestBody LogicalObjectInfoDTO objectDTO) throws Exception {
         return logicalObjectService.batchUpdateLogicalObject(objectDTO);
+    }
+
+    @ApiOperation(value = "移动编组", notes = "移动编组")
+    @PostMapping("/moveLogical")
+    public JsonResult<?> moveLogical(@RequestBody Map<String, String> params) {
+        return  logicalObjectService.moveLogical(params);
     }
 }
 
