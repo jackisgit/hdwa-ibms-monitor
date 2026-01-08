@@ -594,14 +594,15 @@ public class StatisticsServiceImpl {
             LambdaUpdateWrapper<EnergyQuotaData> wrapper = Wrappers.lambdaUpdate();
             wrapper.eq(EnergyQuotaData::getTime, time);
             wrapper.eq(EnergyQuotaData::getProjectId, projectId);
-            EnergyQuotaData energyQuotaData = energyQuotaDataMapper.selectOne(wrapper);
+            List<EnergyQuotaData> energyQuotaDataList = energyQuotaDataMapper.selectList(wrapper);
 
             map.put("allCount", 0);
             map.put("count", 0);
             map.put("energyRateOld", 0);
             map.put("energyRate", 80);
 
-            if (energyQuotaData != null) {
+            if (energyQuotaDataList != null && energyQuotaDataList.size() > 0) {
+                EnergyQuotaData energyQuotaData = energyQuotaDataList.get(0);
                 map.put("allCount", energyQuotaData.getRatedValue());
                 String systemId = querySystemClassCode(projectId, "WEEM");
                 if (!StringUtils.isEmpty(systemId)) {
