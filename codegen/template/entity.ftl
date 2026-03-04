@@ -20,17 +20,7 @@
 	<#assign foreignField=model.foreignKey?lower_case>
 </#if>
 
-/**
- * <pre>
- *
- * 描述：${comment}实体类定义
- * 表:${tableName}
- * 作者：${vars.developer}
- * 邮箱: ${vars.email}
- * 日期:${date?string("yyyy-MM-dd HH:mm:ss")}
- * 版权：${vars.company}
- * </pre>
- */
+
 package ${domain}.${system}.${package}.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
@@ -45,27 +35,41 @@ import lombok.experimental.Accessors;
 import java.util.ArrayList;
 import java.util.List;
 
-
+/**
+* <pre>
+ *
+ * 描述：${comment}实体类定义
+ * 表：w_${tableName}
+ * 作者：${vars.developer}
+ * 日期:${date?string("yyyy-MM-dd HH:mm:ss")}
+ * 版权：${vars.company}
+ * </pre>
+*/
 @Setter
 @Getter
 @Accessors(chain = true)
-@TableName(value = "${tableName}")
+@TableName(value = "w_${tableName}")
 public class ${class}  extends BaseExtEntity<java.lang.String> {
 
     @JsonCreator
     public ${class}() {
     }
 
-    //${pkModel.comment}
+    /**
+    * ${pkModel.comment}
+    */
     @TableId(value = "${pkModel.columnName}",type = IdType.INPUT)
 	private ${pkModel.colType} ${func.convertUnderLine(pkModel.columnName)};
 
     <#list commonList as col>
     <#assign colName=func.convertUnderLine(col.columnName)>
     <#if func.isExcludeField( colName) >
-    //${col.comment}
+    /**
+    * ${col.comment}
+    */
     @TableField(value = "${col.columnName}")
     private ${col.colType} ${colName};
+
     </#if>
     </#list>
 

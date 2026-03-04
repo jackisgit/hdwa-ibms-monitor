@@ -1,0 +1,20 @@
+server:
+  port: 9804
+  max-http-header-size: 20480
+
+
+spring:
+  application:
+#    name: hdwa-ibms-monitor
+    name: hdwa-ibms-monitor-local
+
+
+# 配置 prometheus
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+  metrics:
+  tags:
+    application: ${spring.application.name}

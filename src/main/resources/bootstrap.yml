@@ -5,7 +5,8 @@ server:
 
 spring:
   application:
-    name: hdwa-ibms-monitor
+#    name: hdwa-ibms-monitor
+    name: hdwa-ibms-monitor-local
 
 
 # 配置 prometheus

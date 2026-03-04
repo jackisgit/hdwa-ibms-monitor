@@ -43,7 +43,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/${system}/${package}/${classVar}")
 @Api(tags = "${comment}")
-@ClassDefine(title = "${comment}",alias = "${class}Controller",path = "/${system}/${package}/${classVar}",packages = "${package}",packageName = "子系统名称")
+@ClassDefine(title = "${comment}",alias = "${class}Controller",path = "/${system}/${package}/${classVar}",packages = "${package}",packageName = "${comment}")
 public class ${class}Controller extends BaseController<${class}> {
 
 @Autowired
